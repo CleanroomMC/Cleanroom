@@ -61,7 +61,11 @@ public final class SDL {
     private static final Logger LOGGER = LoggerFactory.getLogger("SDL3");
     private static final Path NVIDIA_SYS_VERSION_FILE = Path.of("/sys/module/nvidia/version");
     private static final Path NVIDIA_PROC_VERSION_FILE = Path.of("/proc/driver/nvidia/version");
-    private static final Pattern NVIDIA_MAJOR_PATTERN = Pattern.compile("(\\d+)\\.\\d+");
+    private static final Pattern NVIDIA_SYS_VERSION_PATTERN = Pattern.compile("^(\\d{1,4}\\.\\d+(?:\\.\\d+)*)");
+    private static final Pattern NVIDIA_PROC_VERSION_PATTERN = Pattern.compile(
+        "^NVRM version:.*?\\s(\\d{1,4}\\.\\d+(?:\\.\\d+)*)", Pattern.MULTILINE
+    );
+    private static final String NVIDIA_UNKNOWN_VERSION = "unknown";
     private static final int NVIDIA_WORKAROUND_MAX_MAJOR_EXCLUSIVE = 600;
     /**
      * Every {@code com.cleanroommc.client.sdl.events} event is posted here, not on Forge's bus.
@@ -278,7 +282,8 @@ public final class SDL {
      * driver's application profile turns it on for anything that loads liblwjgl*.so before EGL is
      * initialized, which is why this is needed here at all.
      *
-     * <p>Only runs on Linux/Wayland with PRIME offload and NVIDIA drivers below 600. The cutoff is
+     * <p>Only runs on Linux/Wayland with PRIME offload, a loaded NVIDIA kernel module, and drivers
+     * below 600. An unreadable driver version keeps the workaround. The cutoff is
      * heuristic: 570.x/580.x are affected, 620.x was reported unaffected, and 590-599 have mixed/no
      * confirmed fix data. Opt out with {@code -Dcleanroom.sdl.nvidiaWaylandWorkaround=false}.
      */
@@ -299,7 +304,12 @@ public final class SDL {
         if (!nvidiaOffloadRequested()) {
             return;
         }
-        if (!needsNvidiaWorkaround()) {
+        String driver = nvidiaDriverVersion();
+        if (driver == null) {
+            return;
+        }
+        if (!NVIDIA_UNKNOWN_VERSION.equals(driver) &&
+            Integer.parseInt(driver.substring(0, driver.indexOf('.'))) >= NVIDIA_WORKAROUND_MAX_MAJOR_EXCLUSIVE) {
             return;
         }
         String threaded = System.getenv("__GL_THREADED_OPTIMIZATIONS");
@@ -312,12 +322,12 @@ public final class SDL {
         }
         if (threaded != null) {
             LOGGER.warn(
-                "Overriding __GL_THREADED_OPTIMIZATIONS={} because it breaks EGL on Wayland with PRIME offload; " +
+                "Overriding __GL_THREADED_OPTIMIZATIONS={} because it breaks EGL on Wayland with PRIME offload (driver {}); " +
                     "set -Dcleanroom.sdl.nvidiaWaylandWorkaround=false to keep it",
-                threaded
+                threaded, driver
             );
         } else {
-            LOGGER.info("Disabled NVIDIA Threaded Optimizations for the SDL Wayland window");
+            LOGGER.info("Disabled NVIDIA Threaded Optimizations for the SDL Wayland window (driver {})", driver);
         }
     }
 
@@ -330,29 +340,24 @@ public final class SDL {
         return vendor != null && "nvidia".equalsIgnoreCase(vendor.trim());
     }
 
-    private static boolean needsNvidiaWorkaround() {
-        Integer major = readNvidiaMajor(NVIDIA_SYS_VERSION_FILE);
-        if (major == null) {
-            major = readNvidiaMajor(NVIDIA_PROC_VERSION_FILE);
+    private static String nvidiaDriverVersion() {
+        String version = readNvidiaVersion(NVIDIA_SYS_VERSION_FILE, NVIDIA_SYS_VERSION_PATTERN);
+        if (version == null) {
+            version = readNvidiaVersion(NVIDIA_PROC_VERSION_FILE, NVIDIA_PROC_VERSION_PATTERN);
         }
-        if (major == null) {
-            // Unknown version: keep the workaround rather than restore the EGL_BAD_DISPLAY swap failure.
-            return true;
+        if (version == null && (Files.exists(NVIDIA_SYS_VERSION_FILE) || Files.exists(NVIDIA_PROC_VERSION_FILE))) {
+            return NVIDIA_UNKNOWN_VERSION;
         }
-        return major < NVIDIA_WORKAROUND_MAX_MAJOR_EXCLUSIVE;
+        return version;
     }
 
-    private static Integer readNvidiaMajor(Path file) {
+    private static String readNvidiaVersion(Path file, Pattern pattern) {
         try {
-            String content = Files.readString(file);
-            Matcher matcher = NVIDIA_MAJOR_PATTERN.matcher(content);
-            if (matcher.find()) {
-                return Integer.parseInt(matcher.group(1));
-            }
-        } catch (IOException | RuntimeException ignored) {
-            // Try next source / fail safe.
+            Matcher matcher = pattern.matcher(Files.readString(file));
+            return matcher.find() ? matcher.group(1) : null;
+        } catch (IOException ignored) {
+            return null;
         }
-        return null;
     }
 
     /**
