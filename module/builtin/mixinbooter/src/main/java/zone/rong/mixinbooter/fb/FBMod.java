@@ -33,7 +33,7 @@ import java.util.stream.Collectors;
 public final class FBMod {
 
     public static final String ID = "fermiumbooter";
-    public static final String API_VERSION = "1.6.3";
+    public static final String API_VERSION = "1.6.6";
 
     private static final String CONFIG_CLASS = "Lfermiumbooter/annotations/MixinConfig";
     private static final String CONFIG_DESC = CONFIG_CLASS + ";";
