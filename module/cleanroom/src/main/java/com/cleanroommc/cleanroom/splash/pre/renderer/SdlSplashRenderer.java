@@ -149,9 +149,7 @@ public final class SdlSplashRenderer implements AutoCloseable {
             logoAnimation = new LogoAnimationDrawer(shaders, dummyVao);
             icon = new IconDrawer(shaders, dummyVao, gameDirectory);
 
-            var constructor = FreeTypeManager.class.getDeclaredConstructor();
-            constructor.setAccessible(true);
-            FreeTypeManager freeType = constructor.newInstance();
+            FreeTypeManager freeType = FreeTypeManager.create();
             freeType.loggerName = "pre_splash";
             freeType.init();
             this.freeType = freeType;
