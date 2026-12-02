@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.7.17-alpha - 2026-12-02
+
+### Bug Fix
+
+- **sdl**: Require a loaded NVIDIA module for the Wayland workaround *[commit by [@Rongmario](https://github.com/Rongmario) in [2cf7fa6](https://github.com/CleanroomMC/Cleanroom/commit/2cf7fa617e8328ca1f96fc155ae6e3250a91df27)]*
+- **sdl**: Limit NVIDIA Wayland workaround to drivers below 600 *[PR by [@teamnotus](https://github.com/teamnotus) in [#751](https://github.com/CleanroomMC/Cleanroom/pull/751)]*
+- **remap**: Super maps not merging when sidedness is an issue *[commit by [@Rongmario](https://github.com/Rongmario) in [f7e0714](https://github.com/CleanroomMC/Cleanroom/commit/f7e0714ff1189611bedf7f2dc2227bdd372c61ae)]*
+    *[Fixes issue #755 by [@Xplodin](https://github.com/Xplodin)]*
+
+### Build and Dependencies
+
+- **deps**: Update cleanmix to 0.10.0 *[commit by [@Rongmario](https://github.com/Rongmario) in [4d9c1ef](https://github.com/CleanroomMC/Cleanroom/commit/4d9c1ef09c6983b6ecb1ab998b67486fc8aba3d3)]*
+
+**Full Changelog**: https://github.com/CleanroomMC/Cleanroom/compare/0.7.16-alpha...0.7.17-alpha
+
 ## 0.7.16-alpha - 2026-11-21
 
 ### Bug Fix
