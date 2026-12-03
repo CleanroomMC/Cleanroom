@@ -277,6 +277,15 @@ public final class SDL {
     }
 
     /*
+     * SDL_InitSubSystem refuses to run on Android until SDL_SetMainReady() has been called,
+     * which normally happens inside SDL_main. Hosts that embed the JVM (Android launchers)
+     * never go through SDL_main, so mark readiness here instead.
+     */
+    static boolean isAndroid() {
+        return "Android".equals(SDLPlatform.SDL_GetPlatform());
+    }
+
+    /*
      * On Wayland with PRIME render offload, NVIDIA's driver rejects the first eglSwapBuffers with
      * EGL_BAD_DISPLAY once Threaded Optimizations are on, even though the EGLDisplay is valid. The
      * driver reads the knob while it initializes the EGL display inside SDL_CreateWindow, so it has
@@ -375,15 +384,6 @@ public final class SDL {
      */
     private static int setEnvironmentVariable(String name, String value) {
         return SDLStdinc.SDL_setenv_unsafe(name, value, 1);
-    }
-
-    /*
-     * SDL_InitSubSystem refuses to run on Android until SDL_SetMainReady() has been called,
-     * which normally happens inside SDL_main. Hosts that embed the JVM (Android launchers)
-     * never go through SDL_main, so mark readiness here instead.
-     */
-    static boolean isAndroid() {
-        return "Android".equals(SDLPlatform.SDL_GetPlatform());
     }
 
     private static void markMainReadyOnAndroid() {
