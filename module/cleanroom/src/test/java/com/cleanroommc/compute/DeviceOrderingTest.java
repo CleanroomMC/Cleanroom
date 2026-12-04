@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class DeviceOrderingTest {
     private Device device(long handle) {
-        return new Device(handle, null, new long[0], false, false, false);
+        return new Device(handle, null, new long[0], 0, false, false, false, 0, 0);
     }
 
     @Test
