@@ -7,6 +7,22 @@ import java.util.function.Supplier;
 
 public abstract class FermiumRegistryAPI {
 
+    public static void enqueueMixin(String... configurations) {
+        enqueueMixin(false, configurations);
+    }
+
+    public static void enqueueMixin(String configuration) {
+        enqueueMixin(false, configuration);
+    }
+
+    public static void enqueueMixin(String configuration, boolean enabled) {
+        enqueueMixin(false, configuration, enabled);
+    }
+
+    public static void enqueueMixin(String configuration, Supplier<Boolean> supplier) {
+        enqueueMixin(false, configuration, supplier);
+    }
+
     public static void enqueueMixin(boolean late, String... configurations) {
         for (String configuration : configurations) {
             enqueueMixin(late, configuration);
