@@ -277,26 +277,25 @@ public final class SDL {
     }
 
     /*
-     * SDL_InitSubSystem refuses to run on Android until SDL_SetMainReady() has been called,
-     * which normally happens inside SDL_main. Hosts that embed the JVM (Android launchers)
-     * never go through SDL_main, so mark readiness here instead.
+     * SDL_InitSubSystem refuses to run on Android until SDL_SetMainReady() has been called.
      */
     static boolean isAndroid() {
         return "Android".equals(SDLPlatform.SDL_GetPlatform());
     }
 
-    /*
-     * On Wayland with PRIME render offload, NVIDIA's driver rejects the first eglSwapBuffers with
-     * EGL_BAD_DISPLAY once Threaded Optimizations are on, even though the EGLDisplay is valid. The
-     * driver reads the knob while it initializes the EGL display inside SDL_CreateWindow, so it has
-     * to be in the environment before any window exists. The optimization is off by default, but the
-     * driver's application profile turns it on for anything that loads liblwjgl*.so before EGL is
-     * initialized, which is why this is needed here at all.
-     *
-     * <p>Only runs on Linux/Wayland with PRIME offload, a loaded NVIDIA kernel module, and drivers
-     * below 600. An unreadable driver version keeps the workaround. The cutoff is
-     * heuristic: 570.x/580.x are affected, 620.x was reported unaffected, and 590-599 have mixed/no
-     * confirmed fix data. Opt out with {@code -Dcleanroom.sdl.nvidiaWaylandWorkaround=false}.
+    /**
+     * On Wayland with PRIME render offload, NVIDIA's driver rejects the first {@code  eglSwapBuffers}
+     * with {@code EGL_BAD_DISPLAY} once Threaded Optimizations are on, even when the EGLDisplay is valid.
+     * <p>
+     * The driver's application profile turns it on for anything that loads {@code liblwjgl*.so}
+     * before EGL is initialized.
+     * <p>
+     * Only runs on Wayland with PRIME offload, a loaded NVIDIA kernel module, and drivers below 600.
+     * <p>
+     * An unreadable driver version keeps the workaround.
+     * The cutoff is a heuristic: 570.x-595.x are affected, 620.x was reportedly unaffected.
+     * <p>
+     * Opt out with {@code -Dcleanroom.sdl.nvidiaWaylandWorkaround=false}.
      */
     private static synchronized void applyNvidiaWaylandWorkaround() {
         if (nvidiaWaylandWorkaroundChecked) {
@@ -386,17 +385,13 @@ public final class SDL {
         return SDLStdinc.SDL_setenv_unsafe(name, value, 1);
     }
 
-    private static void markMainReadyOnAndroid() {
-        if (isAndroid()) {
-            SDLMain.SDL_SetMainReady();
-        }
-    }
-
     /**
      * Hints that must be set before a subsystem comes up, plus app metadata for the video path.
      */
     private static void prepare(int missing) {
-        markMainReadyOnAndroid();
+        if (isAndroid()) {
+            SDLMain.SDL_SetMainReady();
+        }
         if ((missing & SDLInit.SDL_INIT_VIDEO) != 0) {
             Text.implementIME(true, true);
             check(

@@ -268,7 +268,7 @@ public final class Window implements AutoCloseable {
     public synchronized Window size(int width, int height) {
         this.ensureOpen();
         if (SDL.isAndroid()) {
-            // Android SDL windows are fullscreen surfaces; resizing is not supported.
+            // Android SDL windows are fullscreen surfaces
             SDL.tryCheck(SDLVideo.SDL_SetWindowSize(this.handle, width, height), "SDL_SetWindowSize");
         } else {
             SDL.check(SDLVideo.SDL_SetWindowSize(this.handle, width, height), "SDL_SetWindowSize");
