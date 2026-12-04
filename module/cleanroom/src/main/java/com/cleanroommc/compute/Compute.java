@@ -92,7 +92,7 @@ public class Compute {
      */
     private final ProgramCacheIntegrityTable programCacheIntegrityTable = new ProgramCacheIntegrityTable();
 
-    /** Releases queues, programs and cached headers before the context is destroyed. */
+    /** Releases queues, programs, and cached headers before the context is destroyed. */
     public void close() {
         queueDispatch.close();
         for (ComputeProgram program : programs.values())
