@@ -38,6 +38,8 @@ import org.lwjgl.sdl.SDLError;
 import org.lwjgl.sdl.SDLHints;
 import org.lwjgl.sdl.SDLInit;
 import org.lwjgl.sdl.SDLLog;
+import org.lwjgl.sdl.SDLMain;
+import org.lwjgl.sdl.SDLPlatform;
 import org.lwjgl.sdl.SDLStdinc;
 import org.lwjgl.sdl.SDLVideo;
 import org.lwjgl.sdl.SDL_LogOutputFunction;
@@ -275,6 +277,15 @@ public final class SDL {
     }
 
     /*
+     * SDL_InitSubSystem refuses to run on Android until SDL_SetMainReady() has been called,
+     * which normally happens inside SDL_main. Hosts that embed the JVM (Android launchers)
+     * never go through SDL_main, so mark readiness here instead.
+     */
+    static boolean isAndroid() {
+        return "Android".equals(SDLPlatform.SDL_GetPlatform());
+    }
+
+    /*
      * On Wayland with PRIME render offload, NVIDIA's driver rejects the first eglSwapBuffers with
      * EGL_BAD_DISPLAY once Threaded Optimizations are on, even though the EGLDisplay is valid. The
      * driver reads the knob while it initializes the EGL display inside SDL_CreateWindow, so it has
@@ -375,10 +386,17 @@ public final class SDL {
         return SDLStdinc.SDL_setenv_unsafe(name, value, 1);
     }
 
+    private static void markMainReadyOnAndroid() {
+        if (isAndroid()) {
+            SDLMain.SDL_SetMainReady();
+        }
+    }
+
     /**
      * Hints that must be set before a subsystem comes up, plus app metadata for the video path.
      */
     private static void prepare(int missing) {
+        markMainReadyOnAndroid();
         if ((missing & SDLInit.SDL_INIT_VIDEO) != 0) {
             Text.implementIME(true, true);
             check(
