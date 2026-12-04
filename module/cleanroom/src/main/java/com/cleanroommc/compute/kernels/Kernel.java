@@ -91,12 +91,14 @@ public record Kernel(long kernel, ImmutableMap<String, OpenCLType> arguments, in
         Preconditions.checkNotNull(arguments);
         Preconditions.checkNotNull(commandQueue);
         Preconditions.checkArgument(workGroupSizes.length == dimensionality, "Wrong NDRange dimensions.");
-        long workGroupSize = workGroupSizes[0];
-        for (int i = 1; i < workGroupSizes.length; i++) {
+        Device dev = Compute.instance().getDevice(device);
+        long[] deviceSizes = Compute.instance().getDevice(device).maxWorkItemSizes();
+        long workGroupSize = 1;
+        for (int i = 0; i < workGroupSizes.length; i++) {
+            Preconditions.checkArgument(workGroupSizes[i] < deviceSizes[i]);
             workGroupSize *= workGroupSizes[i];
         }
-        Preconditions.checkArgument(workGroupSize <= Compute.instance().getDevice(device).maxWorkGroupSize());
-        Device dev = Compute.instance().getDevice(device);
+        Preconditions.checkArgument(workGroupSize <= dev.maxWorkGroupSize());
         Preconditions.checkArgument(!requiresImages || dev.supportsImages(), "Device does not support images.");
         Preconditions.checkArgument(!requiresMipmaps || dev.supportsMipmaps(), "Device does not support mipmaps.");
         Preconditions.checkArgument(!requiresPipes || dev.supportsPipes(), "Device does not support pipes.");
@@ -107,7 +109,6 @@ public record Kernel(long kernel, ImmutableMap<String, OpenCLType> arguments, in
             Preconditions.checkArgument(workGroupSizes.length == workGroupOffsets.length);
         }
         dim = workGroupSizes.length;
-        long[] deviceSizes = Compute.instance().getDevice(device).maxWorkItemSizes();
         offsets = stack.mallocPointer(dim);
         sizes = stack.mallocPointer(dim);
         local = stack.mallocPointer(dim);
