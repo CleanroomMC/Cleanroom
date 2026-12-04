@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.7.18-alpha - 2026-12-04
+
+### Bug Fix
+
+- **fb**: Catches up to 1.6.4 *[commit by [@Rongmario](https://github.com/Rongmario) in [fb43c2b](https://github.com/CleanroomMC/Cleanroom/commit/fb43c2b869d2b2138756e3140d2f0c77455871f2)]*
+    *[Fixes issue #759 by [@beltxd](https://github.com/beltxd)]*
+    *[Fixes issue #760 by [@Ecdcaeb](https://github.com/Ecdcaeb)]*
+- **sdl**: Handle Android hosts that never run SDL_main *[PR by [@souta-lab](https://github.com/souta-lab) in [#758](https://github.com/CleanroomMC/Cleanroom/pull/758)]*
+
+### Documentation
+
+- Clarifications in recent PRs *[commit by [@Rongmario](https://github.com/Rongmario) in [8985165](https://github.com/CleanroomMC/Cleanroom/commit/8985165d2abc83c10395e8f9f18e40b5734b9b16)]*
+
+**Full Changelog**: https://github.com/CleanroomMC/Cleanroom/compare/0.7.17-alpha...0.7.18-alpha
+
 ## 0.7.17-alpha - 2026-12-02
 
 ### Bug Fix
