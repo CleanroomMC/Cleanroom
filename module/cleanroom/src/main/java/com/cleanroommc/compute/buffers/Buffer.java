@@ -482,7 +482,6 @@ public class Buffer extends SmartPointer {
      * @param stack MemoryStack
      * @param commandQueue The write operation will be enqueued on this {@link CommandQueue}.
      * @param data Data to write to the buffer.
-     * @param blocking Is this a blocking operation?
      * @param offset Where to start the writing.
      * @param events What this operation depends on.
      * @return Event of the write operation.
@@ -507,7 +506,7 @@ public class Buffer extends SmartPointer {
      * @author EΣrie
      */
     public long write(MemoryStack stack, CommandQueue commandQueue,
-                      float [] data, boolean blocking,
+                      float [] data,
                       long offset, CommandQueue.Event... events) throws
         NullPointerException, IllegalArgumentException,
         IllegalStateException, BufferError, OutOfMemoryError {
@@ -533,7 +532,8 @@ public class Buffer extends SmartPointer {
             PointerBuffer event = substack.mallocPointer(1);
             if (glBuffer != null)
                 dependencies = acquireGLObjects(substack, commandQueue, dependencies, event, events);
-            checkBufferWriteErrors(CL10.clEnqueueWriteBuffer(commandQueue.commandQueue, handle, blocking, offset, data, dependencies, event));
+            checkBufferWriteErrors(CL10.clEnqueueWriteBuffer(commandQueue.commandQueue, handle,
+                    true, offset, data, dependencies, event));
             if (glBuffer == null)
                 for (CommandQueue.Event dependency : events)
                     dependency.close();
@@ -548,7 +548,6 @@ public class Buffer extends SmartPointer {
      * @param stack MemoryStack
      * @param commandQueue The write operation will be enqueued on this {@link CommandQueue}.
      * @param data Data to write to the buffer.
-     * @param blocking Is this a blocking operation?
      * @param offset Where to start the writing.
      * @param events What this operation depends on.
      * @return Event of the write operation.
@@ -573,7 +572,7 @@ public class Buffer extends SmartPointer {
      * @throws OutOfMemoryError When there is not enough memory available to write to the buffer.
      */
     public long write(MemoryStack stack, CommandQueue commandQueue,
-                      double [] data, boolean blocking,
+                      double [] data,
                       long offset, CommandQueue.Event... events) throws
         NullPointerException, IllegalArgumentException,
         IllegalStateException, BufferError, OutOfMemoryError {
@@ -599,7 +598,7 @@ public class Buffer extends SmartPointer {
             PointerBuffer event = substack.mallocPointer(1);
             if (glBuffer != null)
                 dependencies = acquireGLObjects(substack, commandQueue, dependencies, event, events);
-            checkBufferWriteErrors(CL10.clEnqueueWriteBuffer(commandQueue.commandQueue, handle, blocking, offset, data, dependencies, event));
+            checkBufferWriteErrors(CL10.clEnqueueWriteBuffer(commandQueue.commandQueue, handle, true, offset, data, dependencies, event));
             if (glBuffer == null)
                 for (CommandQueue.Event dependency : events)
                     dependency.close();
@@ -614,7 +613,6 @@ public class Buffer extends SmartPointer {
      * @param stack MemoryStack
      * @param commandQueue The write operation will be enqueued on this {@link CommandQueue}.
      * @param data Data to write to the buffer.
-     * @param blocking Is this a blocking operation?
      * @param offset Where to start the writing.
      * @param events What this operation depends on.
      * @return Event of the write operation.
@@ -638,7 +636,7 @@ public class Buffer extends SmartPointer {
      * @throws OutOfMemoryError When there is not enough memory available to write to the buffer.
      * @author EΣrie
      */
-    public long write(MemoryStack stack, CommandQueue commandQueue, short [] data, boolean blocking, long offset, CommandQueue.Event... events) {
+    public long write(MemoryStack stack, CommandQueue commandQueue, short [] data, long offset, CommandQueue.Event... events) {
         final int sizeof = 2;
 
         Preconditions.checkNotNull(stack);
@@ -660,7 +658,7 @@ public class Buffer extends SmartPointer {
             PointerBuffer event = substack.mallocPointer(1);
             if (glBuffer != null)
                 dependencies = acquireGLObjects(substack, commandQueue, dependencies, event, events);
-            checkBufferWriteErrors(CL10.clEnqueueWriteBuffer(commandQueue.commandQueue, handle, blocking, offset, data, dependencies, event));
+            checkBufferWriteErrors(CL10.clEnqueueWriteBuffer(commandQueue.commandQueue, handle, true, offset, data, dependencies, event));
             if (glBuffer == null)
                 for (CommandQueue.Event dependency : events)
                     dependency.close();
@@ -675,7 +673,6 @@ public class Buffer extends SmartPointer {
      * @param stack MemoryStack
      * @param commandQueue The write operation will be enqueued on this {@link CommandQueue}.
      * @param data Data to write to the buffer.
-     * @param blocking Is this a blocking operation?
      * @param offset Where to start the writing.
      * @param events What this operation depends on.
      * @return Event of the write operation.
@@ -699,7 +696,7 @@ public class Buffer extends SmartPointer {
      * @throws OutOfMemoryError When there is not enough memory available to write to the buffer.
      * @author EΣrie
      */
-    public long write(MemoryStack stack, CommandQueue commandQueue, int [] data, boolean blocking, long offset, CommandQueue.Event... events) {
+    public long write(MemoryStack stack, CommandQueue commandQueue, int [] data, long offset, CommandQueue.Event... events) {
         final int sizeof = 4;
 
         Preconditions.checkNotNull(stack);
@@ -721,44 +718,7 @@ public class Buffer extends SmartPointer {
             PointerBuffer event = substack.mallocPointer(1);
             if (glBuffer != null)
                 dependencies = acquireGLObjects(substack, commandQueue, dependencies, event, events);
-            checkBufferWriteErrors(CL10.clEnqueueWriteBuffer(commandQueue.commandQueue, handle, blocking, offset, data, dependencies, event));
-            if (glBuffer == null)
-                for (CommandQueue.Event dependency : events)
-                    dependency.close();
-            else if (dependencies != null)
-                releaseGLObjects(commandQueue, dependencies, event);
-            return event.get(0);
-        }
-    }
-
-    // TODO: Test this one and decide if it should stay.
-    public long write(MemoryStack stack, CommandQueue commandQueue, byte [] data, boolean blocking, long offset, CommandQueue.Event... events) {
-        final int sizeof = 1;
-
-        Preconditions.checkNotNull(stack);
-        Preconditions.checkNotNull(data);
-        Preconditions.checkArgument(data.length > 0, "Attempted to write data of size 0.");
-        if (glBuffer == null) Preconditions.checkArgument(offset + ((long) data.length * sizeof) <= size, "Attempted to write more data than the buffer can hold.");
-        Preconditions.checkState(canWrite, "Attempted to write to read-only or no-access buffer");
-        Preconditions.checkArgument(!commandQueue.isClosed());
-
-        try (MemoryStack substack = stack.push()) {
-            ByteBuffer buffer = substack.malloc(data.length);
-            buffer.put(data);
-            buffer.flip();
-
-            PointerBuffer dependencies;
-            if (events.length > 0) {
-                dependencies = substack.mallocPointer(events.length);
-                dependencies.put(CommandQueue.eventIDs(events));
-                dependencies.rewind();
-            } else {
-                dependencies = null;
-            }
-            PointerBuffer event = substack.mallocPointer(1);
-            if (glBuffer != null)
-                dependencies = acquireGLObjects(substack, commandQueue, dependencies, event, events);
-            checkBufferWriteErrors(CL10.clEnqueueWriteBuffer(commandQueue.commandQueue, handle, blocking, offset, buffer, dependencies, event));
+            checkBufferWriteErrors(CL10.clEnqueueWriteBuffer(commandQueue.commandQueue, handle, true, offset, data, dependencies, event));
             if (glBuffer == null)
                 for (CommandQueue.Event dependency : events)
                     dependency.close();
@@ -1025,7 +985,6 @@ public class Buffer extends SmartPointer {
      * @param stack MemoryStack
      * @param commandQueue The read operation will be enqueued on this {@link CommandQueue}.
      * @param target Array where data from the OpenCL buffer will be written to.
-     * @param blocking Is this a blocking operation?
      * @param offset Where to start the reading.
      * @param events What this operation depends on.
      * @return Event of the read operation.
@@ -1049,7 +1008,7 @@ public class Buffer extends SmartPointer {
      * @throws OutOfMemoryError When there is not enough memory available to read from the buffer.
      * @author EΣrie
      */
-    public long read(MemoryStack stack, CommandQueue commandQueue, short [] target, boolean blocking, long offset, CommandQueue.Event... events) {
+    public long read(MemoryStack stack, CommandQueue commandQueue, short [] target, long offset, CommandQueue.Event... events) {
         final int sizeof = 2;
 
         Preconditions.checkNotNull(stack);
@@ -1073,7 +1032,8 @@ public class Buffer extends SmartPointer {
             PointerBuffer event = substack.mallocPointer(1);
             if (glBuffer != null)
                 dependencies = acquireGLObjects(substack, commandQueue, dependencies, event, events);
-            checkBufferReadErrors(CL10.clEnqueueReadBuffer(commandQueue.commandQueue, this.handle, blocking, offset, target, dependencies, event));
+            checkBufferReadErrors(CL10.clEnqueueReadBuffer(commandQueue.commandQueue, this.handle, true,
+                    offset, target, dependencies, event));
             if (events != null && glBuffer == null)
                 for (CommandQueue.Event dependency : events)
                     dependency.close();
@@ -1088,7 +1048,6 @@ public class Buffer extends SmartPointer {
      * @param stack MemoryStack
      * @param commandQueue The read operation will be enqueued on this {@link CommandQueue}.
      * @param target Array where data from the OpenCL buffer will be written to.
-     * @param blocking Is this a blocking operation?
      * @param offset Where to start the reading.
      * @param events What this operation depends on.
      * @return Event of the read operation.
@@ -1112,7 +1071,7 @@ public class Buffer extends SmartPointer {
      * @throws OutOfMemoryError When there is not enough memory available to read from the buffer.
      * @author EΣrie
      */
-    public long read(MemoryStack stack, CommandQueue commandQueue, int [] target, boolean blocking, long offset, CommandQueue.Event... events) {
+    public long read(MemoryStack stack, CommandQueue commandQueue, int [] target, long offset, CommandQueue.Event... events) {
         final int sizeof = 4;
 
         Preconditions.checkNotNull(stack);
@@ -1136,7 +1095,8 @@ public class Buffer extends SmartPointer {
             PointerBuffer event = substack.mallocPointer(1);
             if (glBuffer != null)
                 dependencies = acquireGLObjects(substack, commandQueue, dependencies, event, events);
-            checkBufferReadErrors(CL10.clEnqueueReadBuffer(commandQueue.commandQueue, this.handle, blocking, offset, target, dependencies, event));
+            checkBufferReadErrors(CL10.clEnqueueReadBuffer(commandQueue.commandQueue, this.handle,
+                    true, offset, target, dependencies, event));
             if (events != null && glBuffer == null)
                 for (CommandQueue.Event dependency : events)
                     dependency.close();
@@ -1151,8 +1111,7 @@ public class Buffer extends SmartPointer {
      * @param stack MemoryStack
      * @param commandQueue The read operation will be enqueued on this {@link CommandQueue}.
      * @param target Array where data from the OpenCL buffer will be written to.
-     * @param blocking Is this a blocking operation?
-     * @param offset Where to start the reading.
+\     * @param offset Where to start the reading.
      * @param events What this operation depends on.
      * @return Event of the read operation.
      * @apiNote Do not call directly, only call from {@link CommandQueue}
@@ -1175,7 +1134,7 @@ public class Buffer extends SmartPointer {
      * @throws OutOfMemoryError When there is not enough memory available to read from the buffer.
      * @author EΣrie
      */
-    public long read(MemoryStack stack, CommandQueue commandQueue, float [] target, boolean blocking, long offset, CommandQueue.Event... events) {
+    public long read(MemoryStack stack, CommandQueue commandQueue, float [] target, long offset, CommandQueue.Event... events) {
         final int sizeof = 4;
 
         Preconditions.checkNotNull(stack);
@@ -1199,7 +1158,8 @@ public class Buffer extends SmartPointer {
             PointerBuffer event = substack.mallocPointer(1);
             if (glBuffer != null)
                 dependencies = acquireGLObjects(substack, commandQueue, dependencies, event, events);
-            checkBufferReadErrors(CL10.clEnqueueReadBuffer(commandQueue.commandQueue, this.handle, blocking, offset, target, dependencies, event));
+            checkBufferReadErrors(CL10.clEnqueueReadBuffer(commandQueue.commandQueue, this.handle,
+                    true, offset, target, dependencies, event));
             if (events != null && glBuffer == null)
                 for (CommandQueue.Event dependency : events)
                     dependency.close();
@@ -1214,7 +1174,6 @@ public class Buffer extends SmartPointer {
      * @param stack MemoryStack
      * @param commandQueue The read operation will be enqueued on this {@link CommandQueue}.
      * @param target Array where data from the OpenCL buffer will be written to.
-     * @param blocking Is this a blocking operation?
      * @param offset Where to start the reading.
      * @param events What this operation depends on.
      * @return Event of the read operation.
@@ -1238,7 +1197,7 @@ public class Buffer extends SmartPointer {
      * @throws OutOfMemoryError When there is not enough memory available to read from the buffer.
      * @author EΣrie
      */
-    public long read(MemoryStack stack, CommandQueue commandQueue, double [] target, boolean blocking, long offset, CommandQueue.Event... events) {
+    public long read(MemoryStack stack, CommandQueue commandQueue, double [] target, long offset, CommandQueue.Event... events) {
         final int sizeof = 8;
 
         Preconditions.checkNotNull(stack);
@@ -1262,7 +1221,8 @@ public class Buffer extends SmartPointer {
             PointerBuffer event = substack.mallocPointer(1);
             if (glBuffer != null)
                 dependencies = acquireGLObjects(substack, commandQueue, dependencies, event, events);
-            checkBufferReadErrors(CL10.clEnqueueReadBuffer(commandQueue.commandQueue, this.handle, blocking, offset, target, dependencies, event));
+            checkBufferReadErrors(CL10.clEnqueueReadBuffer(commandQueue.commandQueue, this.handle,
+                    true, offset, target, dependencies, event));
             if (events != null && glBuffer == null)
                 for (CommandQueue.Event dependency : events)
                     dependency.close();
