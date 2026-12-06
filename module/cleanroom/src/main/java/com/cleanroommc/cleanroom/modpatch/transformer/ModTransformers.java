@@ -17,31 +17,31 @@ public final class ModTransformers {
     private ModTransformers() { }
 
     public static byte[] transform(String name, byte[] bytes) {
-        if (CompatibilityConfig.mods.betterSprinting && name.startsWith("chylex.bettersprinting.")) {
+        if (CompatibilityConfig.MODS.betterSprinting && name.startsWith("chylex.bettersprinting.")) {
             return BetterSprinting.transform(name, bytes);
         }
-        if (CompatibilityConfig.mods.crossbow && name.startsWith("git.jbredwards.crossbow.")) {
+        if (CompatibilityConfig.MODS.crossbow && name.startsWith("git.jbredwards.crossbow.")) {
             return Crossbow.transform(name, bytes);
         }
-        if (CompatibilityConfig.mods.ears && name.startsWith("com.unascribed.ears.")) {
+        if (CompatibilityConfig.MODS.ears && name.startsWith("com.unascribed.ears.")) {
             return Ears.transform(name, bytes);
         }
-        if (CompatibilityConfig.mods.enchantmentsControl && name.startsWith("austeretony.enchcontrol.")) {
+        if (CompatibilityConfig.MODS.enchantmentsControl && name.startsWith("austeretony.enchcontrol.")) {
             return EnchantmentControl.transform(name, bytes);
         }
-        if (CompatibilityConfig.mods.enderCore && name.startsWith("com.enderio.core.")) {
+        if (CompatibilityConfig.MODS.enderCore && name.startsWith("com.enderio.core.")) {
             return EnderCore.transform(name, bytes);
         }
-        if (CompatibilityConfig.mods.futureMC && name.startsWith("thedarkcolour.futuremc.")) {
+        if (CompatibilityConfig.MODS.futureMC && name.startsWith("thedarkcolour.futuremc.")) {
             return FutureMC.transform(name, bytes);
         }
-        if (CompatibilityConfig.mods.moreSoundConfig && name.startsWith("ichttt.mods.moresoundconfig.")) {
+        if (CompatibilityConfig.MODS.moreSoundConfig && name.startsWith("ichttt.mods.moresoundconfig.")) {
             return MoreSoundConfig.transform(name, bytes);
         }
-        if (CompatibilityConfig.mods.sereneSeasons && name.startsWith("sereneseasons.")) {
+        if (CompatibilityConfig.MODS.sereneSeasons && name.startsWith("sereneseasons.")) {
             return SereneSeasons.transform(name, bytes);
         }
-        if (CompatibilityConfig.mods.subaquatic && name.startsWith("git.jbredwards.subaquatic.")) {
+        if (CompatibilityConfig.MODS.subaquatic && name.startsWith("git.jbredwards.subaquatic.")) {
             return Subaquatic.transform(name, bytes);
         }
         return bytes;

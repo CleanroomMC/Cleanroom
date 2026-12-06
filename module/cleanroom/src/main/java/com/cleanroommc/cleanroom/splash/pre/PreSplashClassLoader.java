@@ -52,11 +52,11 @@ final class PreSplashClassLoader extends URLClassLoader {
     }
 
     private static boolean isIsolated(String name) {
-        return name.startsWith("org.lwjgl.")
-                || name.startsWith("com.cleanroommc.kirino.")
-                || name.startsWith("com.cleanroommc.mcttf.")
-                || name.startsWith("com.cleanroommc.cleanroom.splash.pre.PreSplashScreenContainer$")
-                || name.startsWith("com.cleanroommc.cleanroom.splash.pre.renderer.");
+        return name.startsWith("org.lwjgl.") ||
+            name.startsWith("com.cleanroommc.kirino.") ||
+            name.startsWith("com.cleanroommc.mcttf.") ||
+            name.startsWith("com.cleanroommc.cleanroom.splash.pre.PreSplashScreenContainer$") ||
+            name.startsWith("com.cleanroommc.cleanroom.splash.pre.renderer.");
     }
 
     @Override
@@ -89,4 +89,5 @@ final class PreSplashClassLoader extends URLClassLoader {
             return loaded;
         }
     }
+
 }

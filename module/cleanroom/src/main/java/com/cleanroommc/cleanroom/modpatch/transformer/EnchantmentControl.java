@@ -23,6 +23,8 @@ final class EnchantmentControl {
 
     private static final String ENUM_INPUT_CLASS = "austeretony.enchcontrol.common.core.EnumInputClass";
 
+    private EnchantmentControl() { }
+
     public static byte[] transform(String name, byte[] bytes) {
         if (name.equals(ENUM_INPUT_CLASS)) {
             ClassNode classNode = new ClassNode();

@@ -52,7 +52,9 @@ import static com.cleanroommc.cleanroom.splash.pre.renderer.PreSplashLogger.LOGG
 
 public final class SdlSplashRenderer implements AutoCloseable {
 
-    private static final ResourceLocation FALLBACK_FONT = new ResourceLocation("kirino:fonts/jetbrains/jetbrains_mono_nl_regular.ttf");
+    private static final ResourceLocation FALLBACK_FONT = new ResourceLocation(
+        "kirino:fonts/jetbrains/jetbrains_mono_nl_regular.ttf"
+    );
     private static final String ENGLISH_CHARACTERS = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
 
     private static final long EARLY_TITLE_IN_ANIM_MILLIS = 200; // for "Warming Up"
@@ -85,6 +87,7 @@ public final class SdlSplashRenderer implements AutoCloseable {
     private final StopWatch loadingBarFadeOutStopWatch = new StopWatch();
     private final StopWatch introFadeOutStopWatch = new StopWatch();
     private final StopWatch postIntroMaskStopWatch = new StopWatch();
+
     private long introFadeOutFrameMillis;
     private long introFadeOutElapsedMillis;
     private long postIntroMaskFrameMillis;
@@ -96,6 +99,7 @@ public final class SdlSplashRenderer implements AutoCloseable {
     private @Nullable SimpleTextRuntime introText;
 
     private enum IntroStage {
+
         LOGO,
         TITLE_WARMUP,
         TITLE_FADE_IN,
@@ -105,6 +109,7 @@ public final class SdlSplashRenderer implements AutoCloseable {
         ENGLISH_WARMUP,
         FADE_OUT,
         FINISHED
+
     }
 
     // states
@@ -117,7 +122,9 @@ public final class SdlSplashRenderer implements AutoCloseable {
 
     private boolean startupSignaled;
 
-    public SdlSplashRenderer(Path gameDirectory, File assetsDirectory, @Nullable String assetIndex, Runnable startupReady) throws Exception {
+    public SdlSplashRenderer(
+        Path gameDirectory, File assetsDirectory, @Nullable String assetIndex, Runnable startupReady
+    ) throws Exception {
         LOGGER.info("Pre Splash Screen Backend: SDL + GL46");
 
         Preconditions.checkNotNull(gameDirectory);
@@ -232,11 +239,8 @@ public final class SdlSplashRenderer implements AutoCloseable {
 
     private SimpleTextRuntime createText(FT_Face face, boolean minecraftFont) {
         ST_Config config = new ST_Config(
-                ST_FontBackendType.FREE_TYPE,
-                48,
-                16,
-                12,
-                FreeType.FT_LOAD_RENDER | FreeType.FT_LOAD_NO_HINTING);
+            ST_FontBackendType.FREE_TYPE, 48, 16, 12, FreeType.FT_LOAD_RENDER | FreeType.FT_LOAD_NO_HINTING
+        );
 
         SimpleGuiRuntime underline = null;
         SimpleGuiRuntime strikethrough = null;
@@ -245,24 +249,27 @@ public final class SdlSplashRenderer implements AutoCloseable {
             underline = new SimpleGuiRuntime(shaders, dummyVao, PreSplashLayout.WIDTH, PreSplashLayout.HEIGHT);
             strikethrough = new SimpleGuiRuntime(shaders, dummyVao, PreSplashLayout.WIDTH, PreSplashLayout.HEIGHT);
             return new SimpleTextRuntime(
-                    _ -> new FreeTypeFontHandle(face),
-                    runtime -> {
-                        DefaultTextRenderer renderer = new DefaultTextRenderer(runtime, new Tex2DArrayGlyphAtlas(1024, 1024), shaders, 256, PreSplashLayout.WIDTH, PreSplashLayout.HEIGHT);
-                        renderer.loggerName = "pre_splash";
-                        return renderer;
-                    },
-                    runtime -> {
-                        int layoutPixelSize = config.pixelSize();
-                        if (!minecraftFont) {
-                            int capHeight = runtime.getGlyphMetrics(runtime.getFont().getGlyphIndex('A')).getGlyphHeight();
-                            layoutPixelSize = Math.round(capHeight * GlyphBuilder.LINE_HEIGHT_PIXELS / (float) GlyphBuilder.MC_LINE_TOP_PIXELS);
-                        }
-                        return new DefaultTextProducer(runtime, layoutPixelSize, GlyphBuilder.LINE_HEIGHT_PIXELS);
-                    },
-                    shaders,
-                    underline,
-                    strikethrough,
-                    config);
+                _ -> new FreeTypeFontHandle(face),
+                runtime -> {
+                    DefaultTextRenderer renderer = new DefaultTextRenderer(
+                        runtime, new Tex2DArrayGlyphAtlas(1024, 1024), shaders, 256, PreSplashLayout.WIDTH,
+                        PreSplashLayout.HEIGHT
+                    );
+                    renderer.loggerName = "pre_splash";
+                    return renderer;
+                },
+                runtime -> {
+                    int layoutPixelSize = config.pixelSize();
+                    if (!minecraftFont) {
+                        int capHeight = runtime.getGlyphMetrics(runtime.getFont().getGlyphIndex('A')).getGlyphHeight();
+                        layoutPixelSize = Math.round(
+                            capHeight * GlyphBuilder.LINE_HEIGHT_PIXELS / (float) GlyphBuilder.MC_LINE_TOP_PIXELS
+                        );
+                    }
+                    return new DefaultTextProducer(runtime, layoutPixelSize, GlyphBuilder.LINE_HEIGHT_PIXELS);
+                },
+                shaders, underline, strikethrough, config
+            );
         } catch (Throwable failure) {
             try {
                 if (strikethrough != null) {
@@ -306,10 +313,9 @@ public final class SdlSplashRenderer implements AutoCloseable {
         GL11.glViewport((width - viewportWidth) / 2, (height - viewportHeight) / 2, viewportWidth, viewportHeight);
 
         GL11.glClearColor(
-                ((PreSplashLayout.BACKGROUND >> 16) & 255) / 255f,
-                ((PreSplashLayout.BACKGROUND >> 8) & 255) / 255f,
-                (PreSplashLayout.BACKGROUND & 255) / 255f,
-                1);
+            ((PreSplashLayout.BACKGROUND >> 16) & 255) / 255f, ((PreSplashLayout.BACKGROUND >> 8) & 255) / 255f,
+            (PreSplashLayout.BACKGROUND & 255) / 255f, 1
+        );
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
 
         Preconditions.checkNotNull(logoAnimation);
@@ -321,7 +327,8 @@ public final class SdlSplashRenderer implements AutoCloseable {
             mainStopWatch.start();
         }
 
-        if (introStage == IntroStage.LOGO && mainStopWatch.getTime(TimeUnit.MILLISECONDS) >= LOGO_ANIM_DURATION_MILLIS) {
+        if (introStage == IntroStage.LOGO &&
+            mainStopWatch.getTime(TimeUnit.MILLISECONDS) >= LOGO_ANIM_DURATION_MILLIS) {
             fontLoadingAtEntry = !fontLoader.isFinished();
             earlyTitleFallback = fontLoadingAtEntry || !resolveFont();
             introText = text;
@@ -374,8 +381,8 @@ public final class SdlSplashRenderer implements AutoCloseable {
             long titleTime = earlyTitleStopWatch.getTime(TimeUnit.MILLISECONDS);
             String title = fontLoadingAtEntry ? "Warming Up" : "Cleanroom";
             long titleFadeDuration = fontLoadingAtEntry
-                    ? EARLY_TITLE_IN_ANIM_MILLIS
-                    : EARLY_TITLE_CHAR_FADE_IN_MILLIS + (title.length() - 1) * EARLY_TITLE_CHAR_TYPE_MILLIS;
+                ? EARLY_TITLE_IN_ANIM_MILLIS
+                : EARLY_TITLE_CHAR_FADE_IN_MILLIS + (title.length() - 1) * EARLY_TITLE_CHAR_TYPE_MILLIS;
             float progress = switch (introStage) {
                 case TITLE_WARMUP -> 0;
                 case TITLE_FADE_IN -> easeInOut(titleTime / (float) titleFadeDuration);
@@ -388,8 +395,14 @@ public final class SdlSplashRenderer implements AutoCloseable {
             if (!fontLoadingAtEntry && introStage == IntroStage.TITLE_FADE_IN) {
                 StringBuilder characters = new StringBuilder();
                 for (int i = 0; i < title.length(); i++) {
-                    float characterProgress = easeInOut((titleTime - i * EARLY_TITLE_CHAR_TYPE_MILLIS) / (float) EARLY_TITLE_CHAR_FADE_IN_MILLIS);
-                    characters.append("§c=rgba(255;255;255;").append((int) (characterProgress * 255)).append(")[").append(title.charAt(i)).append("]§");
+                    float characterProgress = easeInOut(
+                        (titleTime - i * EARLY_TITLE_CHAR_TYPE_MILLIS) / (float) EARLY_TITLE_CHAR_FADE_IN_MILLIS
+                    );
+                    characters.append("§c=rgba(255;255;255;")
+                        .append((int) (characterProgress * 255))
+                        .append(")[")
+                        .append(title.charAt(i))
+                        .append("]§");
                 }
                 styledTitle = characters.toString();
             } else {
@@ -398,18 +411,20 @@ public final class SdlSplashRenderer implements AutoCloseable {
 
             introText.begin();
             introText.appendStyled(
-                    new StyledText(styledTitle),
-                    4 + (PreSplashLayout.WIDTH - lineInfo.getLineWidth()) / 2f,
-                    PreSplashLayout.HEIGHT * 0.74f,
-                    titleFontSize);
+                new StyledText(styledTitle), 4 + (PreSplashLayout.WIDTH - lineInfo.getLineWidth()) / 2f,
+                PreSplashLayout.HEIGHT * 0.74f, titleFontSize
+            );
             introText.endDraw();
 
-            boolean showLoadingBar = fontLoadingAtEntry && (introStage == IntroStage.TITLE_WARMUP
-                    || introStage == IntroStage.TITLE_FADE_IN
-                    || introStage == IntroStage.FONT_LOADING
-                    || introStage == IntroStage.BAR_FADE_OUT);
+            boolean showLoadingBar = fontLoadingAtEntry &&
+                (introStage == IntroStage.TITLE_WARMUP ||
+                    introStage == IntroStage.TITLE_FADE_IN ||
+                    introStage == IntroStage.FONT_LOADING ||
+                    introStage == IntroStage.BAR_FADE_OUT);
 
-            float barFadeOut = easeInOut(loadingBarFadeOutStopWatch.getTime(TimeUnit.MILLISECONDS) / (float) LOADING_BAR_FADE_OUT_MILLIS);
+            float barFadeOut = easeInOut(
+                loadingBarFadeOutStopWatch.getTime(TimeUnit.MILLISECONDS) / (float) LOADING_BAR_FADE_OUT_MILLIS
+            );
             float barProgress = progress * (1f - barFadeOut);
             long fadeOutTime = introFadeOutStopWatch.getTime(TimeUnit.MILLISECONDS);
             introFadeOutElapsedMillis += Math.min(fadeOutTime - introFadeOutFrameMillis, MAX_TRANSITION_FRAME_MILLIS);
@@ -427,19 +442,20 @@ public final class SdlSplashRenderer implements AutoCloseable {
                     float cycle = (titleTime % LOADING_BAR_CYCLE_MILLIS) / (float) LOADING_BAR_CYCLE_MILLIS;
                     float position = easeInOut(1f - Math.abs(cycle * 2f - 1f));
                     stream.rectEx(barX, barY, barWidth, barHeight, (int) (barProgress * 40) << 24 | 0xFFFFFF)
-                            .radius(barHeight / 2f, 1)
-                            .emit();
-                    stream.rectEx(barX + position * (barWidth - segmentWidth), barY, segmentWidth, barHeight, (int) (barProgress * 255) << 24 | 0xB9C7DB)
-                            .radius(barHeight / 2f, 1)
-                            .emit();
+                        .radius(barHeight / 2f, 1)
+                        .emit();
+                    stream.rectEx(
+                        barX + position * (barWidth - segmentWidth), barY, segmentWidth, barHeight,
+                        (int) (barProgress * 255) << 24 | 0xB9C7DB
+                    )
+                        .radius(barHeight / 2f, 1)
+                        .emit();
                 }
 
                 stream.rect(
-                        0,
-                        0,
-                        PreSplashLayout.WIDTH,
-                        PreSplashLayout.HEIGHT,
-                        (int) (fadeOut * 255) << 24 | (PreSplashLayout.BACKGROUND & 0xFFFFFF));
+                    0, 0, PreSplashLayout.WIDTH, PreSplashLayout.HEIGHT,
+                    (int) (fadeOut * 255) << 24 | (PreSplashLayout.BACKGROUND & 0xFFFFFF)
+                );
             });
             gui.endDraw();
 
@@ -468,7 +484,9 @@ public final class SdlSplashRenderer implements AutoCloseable {
 
             int iconWidth = 120;
             int iconHeight = 120;
-            icon.render((PreSplashLayout.WIDTH - iconWidth) / 2f, PreSplashLayout.HEIGHT * 0.15f, iconWidth, iconHeight);
+            icon.render(
+                (PreSplashLayout.WIDTH - iconWidth) / 2f, PreSplashLayout.HEIGHT * 0.15f, iconWidth, iconHeight
+            );
 
             text.begin();
             var lineInfo = text.simulate(state.title(), 0, 0, 40);
@@ -477,7 +495,9 @@ public final class SdlSplashRenderer implements AutoCloseable {
             text.append(state.message(), (PreSplashLayout.WIDTH - lineInfo.getLineWidth()) / 2f, 240, 25, 0xFFB9C7DB);
             if (!state.details().isEmpty()) {
                 lineInfo = text.simulate(state.details(), 0, 0, 25);
-                text.append(state.details(), (PreSplashLayout.WIDTH - lineInfo.getLineWidth()) / 2f, 292, 25, 0xFF8998AE);
+                text.append(
+                    state.details(), (PreSplashLayout.WIDTH - lineInfo.getLineWidth()) / 2f, 292, 25, 0xFF8998AE
+                );
             }
             text.endDraw();
 
@@ -487,31 +507,30 @@ public final class SdlSplashRenderer implements AutoCloseable {
                 float barWidth = 300;
                 float segmentWidth = 80;
                 float barX = (PreSplashLayout.WIDTH - barWidth) / 2f;
-                float cycle = (mainStopWatch.getTime(TimeUnit.MILLISECONDS) % POST_INTRO_LOADING_BAR_CYCLE_MILLIS) / (float) POST_INTRO_LOADING_BAR_CYCLE_MILLIS;
+                float cycle = (mainStopWatch.getTime(TimeUnit.MILLISECONDS) % POST_INTRO_LOADING_BAR_CYCLE_MILLIS) /
+                    (float) POST_INTRO_LOADING_BAR_CYCLE_MILLIS;
                 float position = easeInOut(1f - Math.abs(cycle * 2f - 1f));
-                stream.rectEx(barX, 273, barWidth, barHeight, 0xFF263448)
-                        .radius(barHeight / 2f, 1)
-                        .emit();
+                stream.rectEx(barX, 273, barWidth, barHeight, 0xFF263448).radius(barHeight / 2f, 1).emit();
                 stream.rectEx(barX + position * (barWidth - segmentWidth), 273, segmentWidth, barHeight, 0xFF8AB9E8)
-                        .radius(barHeight / 2f, 1)
-                        .emit();
+                    .radius(barHeight / 2f, 1)
+                    .emit();
             });
             gui.endDraw();
 
             long maskTime = postIntroMaskStopWatch.getTime(TimeUnit.MILLISECONDS);
             boolean maskFinished = postIntroMaskElapsedMillis >= POST_INTRO_MASK_FADE_OUT_MILLIS;
             if (!maskFinished) {
-                postIntroMaskElapsedMillis += Math.min(maskTime - postIntroMaskFrameMillis, MAX_TRANSITION_FRAME_MILLIS);
+                postIntroMaskElapsedMillis += Math.min(
+                    maskTime - postIntroMaskFrameMillis, MAX_TRANSITION_FRAME_MILLIS
+                );
                 postIntroMaskFrameMillis = maskTime;
                 float opacity = 1f - easeInOut(postIntroMaskElapsedMillis / (float) POST_INTRO_MASK_FADE_OUT_MILLIS);
 
                 gui.begin();
                 gui.append(stream -> stream.rect(
-                        0,
-                        0,
-                        PreSplashLayout.WIDTH,
-                        PreSplashLayout.HEIGHT,
-                        (int) (opacity * 255) << 24 | (PreSplashLayout.BACKGROUND & 0xFFFFFF)));
+                    0, 0, PreSplashLayout.WIDTH, PreSplashLayout.HEIGHT,
+                    (int) (opacity * 255) << 24 | (PreSplashLayout.BACKGROUND & 0xFFFFFF)
+                ));
                 gui.endDraw();
 
                 if (!postIntroMaskStopWatch.isStarted()) {
@@ -592,4 +611,5 @@ public final class SdlSplashRenderer implements AutoCloseable {
             }
         }
     }
+
 }

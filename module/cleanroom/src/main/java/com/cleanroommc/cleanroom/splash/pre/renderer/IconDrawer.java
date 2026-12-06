@@ -20,9 +20,11 @@ import com.cleanroommc.kirino.gl.texture.meta.WrapMode;
 import com.cleanroommc.kirino.gl.vao.VAO;
 import com.cleanroommc.kirino.utils.MinecraftResourceUtils;
 import com.cleanroommc.kirino.utils.ResourceLocation;
+
 import com.google.common.base.Preconditions;
 import org.apache.commons.lang3.time.StopWatch;
 import org.jspecify.annotations.Nullable;
+
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL45;
 import org.lwjgl.stb.STBImage;
@@ -68,28 +70,22 @@ final class IconDrawer implements AutoCloseable {
             program = shaders.makeProgram(true, vertexShader, fragmentShader);
 
             for (String uniform : List.of(
-                    "resolution",
-                    "progress",
-                    "logoTexture",
-                    "logoCenter",
-                    "logoScale",
-                    "background",
-                    "glow",
-                    "time",
-                    "enableGlow")) {
+                "resolution", "progress", "logoTexture", "logoCenter", "logoScale", "background", "glow", "time",
+                "enableGlow"
+            )) {
                 Preconditions.checkState(program.uniformLocation(uniform) >= 0, "Missing uniform: %s", uniform);
             }
 
             program.uniform1i("logoTexture", 0);
             program.uniform2f("resolution", PreSplashLayout.WIDTH, PreSplashLayout.HEIGHT);
-            program.uniform3f("background",
-                    ((PreSplashLayout.BACKGROUND >> 16) & 255) / 255f,
-                    ((PreSplashLayout.BACKGROUND >> 8) & 255) / 255f,
-                    (PreSplashLayout.BACKGROUND & 255) / 255f);
-            program.uniform3f("glow",
-                    ((PreSplashLayout.GLOW_COLOR >> 16) & 255) / 255f,
-                    ((PreSplashLayout.GLOW_COLOR >> 8) & 255) / 255f,
-                    (PreSplashLayout.GLOW_COLOR & 255) / 255f);
+            program.uniform3f(
+                "background", ((PreSplashLayout.BACKGROUND >> 16) & 255) / 255f,
+                ((PreSplashLayout.BACKGROUND >> 8) & 255) / 255f, (PreSplashLayout.BACKGROUND & 255) / 255f
+            );
+            program.uniform3f(
+                "glow", ((PreSplashLayout.GLOW_COLOR >> 16) & 255) / 255f,
+                ((PreSplashLayout.GLOW_COLOR >> 8) & 255) / 255f, (PreSplashLayout.GLOW_COLOR & 255) / 255f
+            );
             program.uniform1b("enableGlow", PreSplashLayout.ENABLE_GLOW);
 
             icon = loadIcon(gameDirectory);
@@ -136,7 +132,9 @@ final class IconDrawer implements AutoCloseable {
             texture = GLTexture.newDsaTex2D(width.get(0), height.get(0));
             Texture2DAccessor accessor = new Texture2DAccessor(true, texture);
             accessor.highlevel().alloc(false, pixels);
-            accessor.setCommonParams(FilterMode.LINEAR, FilterMode.LINEAR, WrapMode.CLAMP_TO_EDGE, WrapMode.CLAMP_TO_EDGE);
+            accessor.setCommonParams(
+                FilterMode.LINEAR, FilterMode.LINEAR, WrapMode.CLAMP_TO_EDGE, WrapMode.CLAMP_TO_EDGE
+            );
             return accessor;
         } catch (Throwable failure) {
             if (texture != null) {
@@ -152,33 +150,6 @@ final class IconDrawer implements AutoCloseable {
                 STBImage.stbi_image_free(pixels);
             }
             MemoryUtil.memFree(encoded);
-        }
-    }
-
-    void render(float x, float y, float width, float height) {
-        Preconditions.checkNotNull(program);
-        Preconditions.checkNotNull(icon);
-        Preconditions.checkArgument(width > 0 && height > 0);
-
-        long elapsedMillis = stopWatch.getTime(TimeUnit.MILLISECONDS);
-        float progress = Math.min(1f, elapsedMillis / (float) SdlSplashRenderer.ICON_ANIM_DURATION_MILLIS);
-
-        program.uniform2f("logoCenter", (x + width / 2f) / PreSplashLayout.WIDTH, 1f - (y + height / 2f) / PreSplashLayout.HEIGHT);
-        program.uniform2f("logoScale", width / PreSplashLayout.WIDTH, height / PreSplashLayout.HEIGHT);
-        program.uniform1f("progress", progress);
-        program.uniform1f("time", elapsedMillis / 1000f);
-        icon.bindUnit(0);
-        dummyVao.bind();
-
-        program.use();
-        GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
-        program.use0();
-
-        VAO.bind(0);
-        GL45.glBindTextureUnit(0, 0);
-
-        if (!stopWatch.isStarted()) {
-            stopWatch.start();
         }
     }
 
@@ -206,4 +177,34 @@ final class IconDrawer implements AutoCloseable {
             }
         }
     }
+
+    void render(float x, float y, float width, float height) {
+        Preconditions.checkNotNull(program);
+        Preconditions.checkNotNull(icon);
+        Preconditions.checkArgument(width > 0 && height > 0);
+
+        long elapsedMillis = stopWatch.getTime(TimeUnit.MILLISECONDS);
+        float progress = Math.min(1f, elapsedMillis / (float) SdlSplashRenderer.ICON_ANIM_DURATION_MILLIS);
+
+        program.uniform2f(
+            "logoCenter", (x + width / 2f) / PreSplashLayout.WIDTH, 1f - (y + height / 2f) / PreSplashLayout.HEIGHT
+        );
+        program.uniform2f("logoScale", width / PreSplashLayout.WIDTH, height / PreSplashLayout.HEIGHT);
+        program.uniform1f("progress", progress);
+        program.uniform1f("time", elapsedMillis / 1000f);
+        icon.bindUnit(0);
+        dummyVao.bind();
+
+        program.use();
+        GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
+        program.use0();
+
+        VAO.bind(0);
+        GL45.glBindTextureUnit(0, 0);
+
+        if (!stopWatch.isStarted()) {
+            stopWatch.start();
+        }
+    }
+
 }

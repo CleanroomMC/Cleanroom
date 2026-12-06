@@ -20,6 +20,8 @@ final class BetterSprinting {
 
     private static final String TRANSFORMER_ENTITY_PLAYER_SP = "chylex.bettersprinting.system.core.TransformerEntityPlayerSP";
 
+    private BetterSprinting() { }
+
     public static byte[] transform(String name, byte[] bytes) {
         if (name.equals(TRANSFORMER_ENTITY_PLAYER_SP)) {
             ClassReader reader = new ClassReader(bytes);
@@ -33,7 +35,7 @@ final class BetterSprinting {
 
     private static final class TransformerEntitySP extends ClassVisitor {
 
-        public TransformerEntitySP(ClassVisitor cv) {
+        private TransformerEntitySP(ClassVisitor cv) {
             super(Opcodes.ASM9, cv);
         }
 
@@ -49,7 +51,7 @@ final class BetterSprinting {
 
         private static final class TransformSprinting extends MethodVisitor {
 
-            public TransformSprinting(MethodVisitor mv) {
+            private TransformSprinting(MethodVisitor mv) {
                 super(Opcodes.ASM9, mv);
             }
 

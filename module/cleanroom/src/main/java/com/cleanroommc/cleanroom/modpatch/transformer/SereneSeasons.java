@@ -20,6 +20,8 @@ final class SereneSeasons {
 
     private static final String ENTITY_RENDER_TRANSFORMER = "sereneseasons.asm.transformer.EntityRendererTransformer";
 
+    private SereneSeasons() { }
+
     public static byte[] transform(String name, byte[] bytes) {
         if (name.equals(ENTITY_RENDER_TRANSFORMER)) {
             var classReader = new ClassReader(bytes);

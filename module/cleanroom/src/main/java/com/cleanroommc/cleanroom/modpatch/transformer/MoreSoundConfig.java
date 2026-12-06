@@ -23,6 +23,8 @@ final class MoreSoundConfig {
 
     private static final String SOUND_DEVICES = "ichttt.mods.moresoundconfig.SoundDevices";
 
+    private MoreSoundConfig() { }
+
     public static byte[] transform(String name, byte[] bytes) {
         if (name.equals(SOUND_DEVICES)) {
             ClassNode classNode = new ClassNode();

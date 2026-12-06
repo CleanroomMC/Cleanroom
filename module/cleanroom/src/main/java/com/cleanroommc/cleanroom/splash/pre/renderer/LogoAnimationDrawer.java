@@ -20,9 +20,11 @@ import com.cleanroommc.kirino.gl.texture.meta.WrapMode;
 import com.cleanroommc.kirino.gl.vao.VAO;
 import com.cleanroommc.kirino.utils.MinecraftResourceUtils;
 import com.cleanroommc.kirino.utils.ResourceLocation;
+
 import com.google.common.base.Preconditions;
 import org.apache.commons.lang3.time.StopWatch;
 import org.jspecify.annotations.Nullable;
+
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL45;
 import org.lwjgl.stb.STBImage;
@@ -40,7 +42,9 @@ import java.util.concurrent.TimeUnit;
 final class LogoAnimationDrawer implements AutoCloseable {
 
     private static final ResourceLocation VERTEX_SHADER = new ResourceLocation("cleanroom:shaders/logo_animation.vert");
-    private static final ResourceLocation FRAGMENT_SHADER = new ResourceLocation("cleanroom:shaders/logo_animation.frag");
+    private static final ResourceLocation FRAGMENT_SHADER = new ResourceLocation(
+        "cleanroom:shaders/logo_animation.frag"
+    );
     private static final ResourceLocation LOGO = new ResourceLocation("cleanroom:icon.png");
 
     private final StopWatch stopWatch = new StopWatch();
@@ -50,7 +54,7 @@ final class LogoAnimationDrawer implements AutoCloseable {
     private final @Nullable ShaderProgram program;
     private final @Nullable Texture2DAccessor logo;
 
-    public LogoAnimationDrawer(ImmediateShaderAccess shaders, VAO dummyVao) throws IOException {
+    LogoAnimationDrawer(ImmediateShaderAccess shaders, VAO dummyVao) throws IOException {
         Preconditions.checkNotNull(shaders);
         Preconditions.checkNotNull(dummyVao);
 
@@ -67,10 +71,10 @@ final class LogoAnimationDrawer implements AutoCloseable {
             }
 
             program.uniform1i("logoTexture", 0);
-            program.uniform3f("background",
-                    ((PreSplashLayout.BACKGROUND >> 16) & 255) / 255f,
-                    ((PreSplashLayout.BACKGROUND >> 8) & 255) / 255f,
-                    (PreSplashLayout.BACKGROUND & 255) / 255f);
+            program.uniform3f(
+                "background", ((PreSplashLayout.BACKGROUND >> 16) & 255) / 255f,
+                ((PreSplashLayout.BACKGROUND >> 8) & 255) / 255f, (PreSplashLayout.BACKGROUND & 255) / 255f
+            );
 
             logo = loadLogo();
         } catch (Throwable failure) {
@@ -105,7 +109,9 @@ final class LogoAnimationDrawer implements AutoCloseable {
             texture = GLTexture.newDsaTex2D(width.get(0), height.get(0));
             Texture2DAccessor accessor = new Texture2DAccessor(true, texture);
             accessor.highlevel().alloc(false, pixels);
-            accessor.setCommonParams(FilterMode.LINEAR, FilterMode.LINEAR, WrapMode.CLAMP_TO_EDGE, WrapMode.CLAMP_TO_EDGE);
+            accessor.setCommonParams(
+                FilterMode.LINEAR, FilterMode.LINEAR, WrapMode.CLAMP_TO_EDGE, WrapMode.CLAMP_TO_EDGE
+            );
             return accessor;
         } catch (Throwable failure) {
             if (texture != null) {
@@ -128,7 +134,9 @@ final class LogoAnimationDrawer implements AutoCloseable {
         Preconditions.checkNotNull(program);
         Preconditions.checkNotNull(logo);
 
-        float progress = Math.min(1f, stopWatch.getTime(TimeUnit.MILLISECONDS) / (float) SdlSplashRenderer.LOGO_ANIM_DURATION_MILLIS);
+        float progress = Math.min(
+            1f, stopWatch.getTime(TimeUnit.MILLISECONDS) / (float) SdlSplashRenderer.LOGO_ANIM_DURATION_MILLIS
+        );
 
         program.uniform2f("resolution", width, height);
         program.uniform1f("progress", progress);
@@ -171,4 +179,5 @@ final class LogoAnimationDrawer implements AutoCloseable {
             }
         }
     }
+
 }

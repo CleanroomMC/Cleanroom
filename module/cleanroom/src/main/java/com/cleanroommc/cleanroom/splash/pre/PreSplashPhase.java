@@ -45,4 +45,5 @@ public enum PreSplashPhase {
      * @see Minecraft#init()
      */
     RIGHT_BEFORE_SPLASH
+
 }

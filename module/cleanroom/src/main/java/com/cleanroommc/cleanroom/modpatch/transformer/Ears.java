@@ -27,6 +27,8 @@ final class Ears {
     private static final String PATCH_CONTEXT = "com.unascribed.ears.common.agent.mini.PatchContext";
     private static final String PATCH_CONTEXT$SEARCH_RESULT = "com.unascribed.ears.common.agent.mini.PatchContext$SearchResult";
 
+    private Ears() { }
+
     public static byte[] transform(String name, byte[] bytes) {
         if (name.equals(IMAGE_BUFFER_DOWNLOAD_TRANSFORMER) ||
             name.equals(LAYER_ELYTRA_TRANSFORMER) ||
@@ -45,7 +47,7 @@ final class Ears {
 
     private static final class EarsClassRemapper extends ClassRemapper implements Opcodes {
 
-        EarsClassRemapper(ClassVisitor classVisitor) {
+        private EarsClassRemapper(ClassVisitor classVisitor) {
             super(ASM9, classVisitor, new EarsRemapper());
         }
 
@@ -54,7 +56,7 @@ final class Ears {
             private static final String fromPrefixes = "com/unascribed/ears/common/agent/mini/asm/";
             private static final String toPrefixes = "org/objectweb/asm/";
 
-            public EarsRemapper() {
+            private EarsRemapper() {
                 super(ASM9);
             }
 
