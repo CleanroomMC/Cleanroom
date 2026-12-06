@@ -191,17 +191,17 @@ public final class Image1DBuffer extends Image1D {
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, short[], boolean, CommandQueue.Event...)
+     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, short[], CommandQueue.Event...)
      * @apiNote This image does not support mipmaps; the mipmap level must be 0.
      * @author EΣrie
      */
     @Override
-    public long read(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch, long slicePitch, short [] array, boolean blocking, CommandQueue.Event... dependencies) {
+    public long read(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch,
+                     long slicePitch, short [] array, CommandQueue.Event... dependencies) {
         Preconditions.checkArgument(mipmap == 0);
-        return super.read(stack, commandQueue, from, mipmap, size, rowPitch, slicePitch, array, blocking, dependencies);
+        return super.read(stack, commandQueue, from, mipmap, size, rowPitch, slicePitch, array, dependencies);
     }
 
     /**
@@ -214,17 +214,17 @@ public final class Image1DBuffer extends Image1D {
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, int[], boolean, CommandQueue.Event...)
+     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, int[], CommandQueue.Event...)
      * @apiNote This image does not support mipmaps; the mipmap level must be 0.
      * @author EΣrie
      */
     @Override
-    public long read(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch, long slicePitch, int [] array, boolean blocking, CommandQueue.Event... dependencies) {
+    public long read(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch,
+                     long slicePitch, int [] array, CommandQueue.Event... dependencies) {
         Preconditions.checkArgument(mipmap == 0);
-        return super.read(stack, commandQueue, from, mipmap, size, rowPitch, slicePitch, array, blocking, dependencies);
+        return super.read(stack, commandQueue, from, mipmap, size, rowPitch, slicePitch, array, dependencies);
     }
 
     /**
@@ -237,17 +237,17 @@ public final class Image1DBuffer extends Image1D {
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, float[], boolean, CommandQueue.Event...)
+     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, float[], CommandQueue.Event...)
      * @apiNote This image does not support mipmaps; the mipmap level must be 0.
      * @author EΣrie
      */
     @Override
-    public long read(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch, long slicePitch, float [] array, boolean blocking, CommandQueue.Event... dependencies) {
+    public long read(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch,
+                     long slicePitch, float [] array, CommandQueue.Event... dependencies) {
         Preconditions.checkArgument(mipmap == 0);
-        return super.read(stack, commandQueue, from, mipmap, size, rowPitch, slicePitch, array, blocking, dependencies);
+        return super.read(stack, commandQueue, from, mipmap, size, rowPitch, slicePitch, array, dependencies);
     }
 
     /**
@@ -260,17 +260,17 @@ public final class Image1DBuffer extends Image1D {
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, double[], boolean, CommandQueue.Event...)
+     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, double[], CommandQueue.Event...)
      * @apiNote This image does not support mipmaps; the mipmap level must be 0.
      * @author EΣrie
      */
     @Override
-    public long read(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch, long slicePitch, double [] array, boolean blocking, CommandQueue.Event... dependencies) {
+    public long read(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch,
+                     long slicePitch, double [] array, CommandQueue.Event... dependencies) {
         Preconditions.checkArgument(mipmap == 0);
-        return super.read(stack, commandQueue, from, mipmap, size, rowPitch, slicePitch, array, blocking, dependencies);
+        return super.read(stack, commandQueue, from, mipmap, size, rowPitch, slicePitch, array, dependencies);
     }
 
     /**
@@ -307,17 +307,17 @@ public final class Image1DBuffer extends Image1D {
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, short[], boolean, CommandQueue.Event...)
+     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, short[], CommandQueue.Event...)
      * @apiNote This image does not support mipmaps; the mipmap level must be 0.
      * @author EΣrie
      */
     @Override
-    public long write(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch, long slicePitch, short [] array, boolean blocking, CommandQueue.Event... dependencies) {
+    public long write(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch,
+                      long slicePitch, short [] array, CommandQueue.Event... dependencies) {
         Preconditions.checkArgument(mipmap == 0);
-        return super.write(stack, commandQueue, from, mipmap, size, rowPitch, slicePitch, array, blocking, dependencies);
+        return super.write(stack, commandQueue, from, mipmap, size, rowPitch, slicePitch, array, dependencies);
     }
 
     /**
@@ -330,17 +330,17 @@ public final class Image1DBuffer extends Image1D {
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, int[], boolean, CommandQueue.Event...)
+     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, int[], CommandQueue.Event...)
      * @apiNote This image does not support mipmaps; the mipmap level must be 0.
      * @author EΣrie
      */
     @Override
-    public long write(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch, long slicePitch, int [] array, boolean blocking, CommandQueue.Event... dependencies) {
+    public long write(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch,
+                      long slicePitch, int [] array, CommandQueue.Event... dependencies) {
         Preconditions.checkArgument(mipmap == 0);
-        return super.write(stack, commandQueue, from, mipmap, size, rowPitch, slicePitch, array, blocking, dependencies);
+        return super.write(stack, commandQueue, from, mipmap, size, rowPitch, slicePitch, array, dependencies);
     }
 
     /**
@@ -353,17 +353,17 @@ public final class Image1DBuffer extends Image1D {
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, float[], boolean, CommandQueue.Event...)
+     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, float[], CommandQueue.Event...)
      * @apiNote This image does not support mipmaps; the mipmap level must be 0.
      * @author EΣrie
      */
     @Override
-    public long write(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch, long slicePitch, float [] array, boolean blocking, CommandQueue.Event... dependencies) {
+    public long write(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch,
+                      long slicePitch, float [] array, CommandQueue.Event... dependencies) {
         Preconditions.checkArgument(mipmap == 0);
-        return super.write(stack, commandQueue, from, mipmap, size, rowPitch, slicePitch, array, blocking, dependencies);
+        return super.write(stack, commandQueue, from, mipmap, size, rowPitch, slicePitch, array, dependencies);
     }
 
     /**
@@ -376,17 +376,17 @@ public final class Image1DBuffer extends Image1D {
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, double[], boolean, CommandQueue.Event...)
+     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, double[], CommandQueue.Event...)
      * @apiNote This image does not support mipmaps; the mipmap level must be 0.
      * @author EΣrie
      */
     @Override
-    public long write(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch, long slicePitch, double [] array, boolean blocking, CommandQueue.Event... dependencies) {
+    public long write(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch,
+                      long slicePitch, double [] array, CommandQueue.Event... dependencies) {
         Preconditions.checkArgument(mipmap == 0);
-        return super.write(stack, commandQueue, from, mipmap, size, rowPitch, slicePitch, array, blocking, dependencies);
+        return super.write(stack, commandQueue, from, mipmap, size, rowPitch, slicePitch, array, dependencies);
     }
 
     private static Workaround workaround(MemoryStack stack,
