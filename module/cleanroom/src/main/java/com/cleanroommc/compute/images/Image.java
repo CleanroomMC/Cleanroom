@@ -405,7 +405,6 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
      * @see com.cleanroommc.compute.cmd.ImageCommands#read(MemoryStack, Image, Object, int, Object, long, long, java.nio.Buffer, boolean, CommandQueue.Event...)
@@ -414,7 +413,7 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
     public abstract long read(MemoryStack stack, CommandQueue commandQueue,
                               CT from, int mipmap, CT size,
                               long rowPitch, long slicePitch, short [] array,
-                              boolean blocking, CommandQueue.Event... dependencies);
+                              CommandQueue.Event... dependencies);
     /**
      * <p>Read a region of an OpenCL image into an int array.</p>
      * @param stack MemoryStack used for temporary native allocations.
@@ -425,7 +424,6 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
      * @see com.cleanroommc.compute.cmd.ImageCommands#read(MemoryStack, Image, Object, int, Object, long, long, java.nio.Buffer, boolean, CommandQueue.Event...)
@@ -434,7 +432,7 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
     public abstract long read(MemoryStack stack, CommandQueue commandQueue,
                               CT from, int mipmap, CT size,
                               long rowPitch, long slicePitch, int [] array,
-                              boolean blocking, CommandQueue.Event... dependencies);
+                              CommandQueue.Event... dependencies);
     /**
      * <p>Read a region of an OpenCL image into a float array.</p>
      * @param stack MemoryStack used for temporary native allocations.
@@ -445,7 +443,6 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
      * @see com.cleanroommc.compute.cmd.ImageCommands#read(MemoryStack, Image, Object, int, Object, long, long, java.nio.Buffer, boolean, CommandQueue.Event...)
@@ -454,7 +451,7 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
     public abstract long read(MemoryStack stack, CommandQueue commandQueue,
                               CT from, int mipmap, CT size,
                               long rowPitch, long slicePitch, float [] array,
-                              boolean blocking, CommandQueue.Event... dependencies);
+                              CommandQueue.Event... dependencies);
     /**
      * <p>Read a region of an OpenCL image into a double array.</p>
      * @param stack MemoryStack used for temporary native allocations.
@@ -465,7 +462,6 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
      * @see com.cleanroommc.compute.cmd.ImageCommands#read(MemoryStack, Image, Object, int, Object, long, long, java.nio.Buffer, boolean, CommandQueue.Event...)
@@ -474,7 +470,7 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
     public abstract long read(MemoryStack stack, CommandQueue commandQueue,
                               CT from, int mipmap, CT size,
                               long rowPitch, long slicePitch, double [] array,
-                              boolean blocking, CommandQueue.Event... dependencies);
+                              CommandQueue.Event... dependencies);
     /**
      * <p>Read a region of an OpenCL image into a NIO buffer.</p>
      * @param stack MemoryStack used for temporary native allocations.
@@ -506,7 +502,6 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
      * @see com.cleanroommc.compute.cmd.ImageCommands#read(MemoryStack, Image, Object, Object, long, long, java.nio.Buffer, boolean, CommandQueue.Event...)
@@ -515,8 +510,8 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      */
     public final long read(MemoryStack stack, CommandQueue commandQueue,
                            CT from, CT size, long rowPitch, long slicePitch, short [] array,
-                           boolean blocking, CommandQueue.Event... dependencies) {
-        return this.read(stack, commandQueue, from, 0, size, rowPitch, slicePitch, array, blocking, dependencies);
+                           CommandQueue.Event... dependencies) {
+        return this.read(stack, commandQueue, from, 0, size, rowPitch, slicePitch, array, dependencies);
     }
     /**
      * <p>Read a region of an OpenCL image into an int array.</p>
@@ -527,7 +522,6 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
      * @see com.cleanroommc.compute.cmd.ImageCommands#read(MemoryStack, Image, Object, Object, long, long, java.nio.Buffer, boolean, CommandQueue.Event...)
@@ -536,8 +530,8 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      */
     public final long read(MemoryStack stack, CommandQueue commandQueue,
                            CT from, CT size, long rowPitch, long slicePitch, int [] array,
-                           boolean blocking, CommandQueue.Event... dependencies) {
-        return this.read(stack, commandQueue, from, 0, size, rowPitch, slicePitch, array, blocking, dependencies);
+                           CommandQueue.Event... dependencies) {
+        return this.read(stack, commandQueue, from, 0, size, rowPitch, slicePitch, array, dependencies);
     }
     /**
      * <p>Read a region of an OpenCL image into a float array.</p>
@@ -548,7 +542,6 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
      * @see com.cleanroommc.compute.cmd.ImageCommands#read(MemoryStack, Image, Object, Object, long, long, java.nio.Buffer, boolean, CommandQueue.Event...)
@@ -557,8 +550,8 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      */
     public final long read(MemoryStack stack, CommandQueue commandQueue,
                            CT from, CT size, long rowPitch, long slicePitch, float [] array,
-                           boolean blocking, CommandQueue.Event... dependencies) {
-        return this.read(stack, commandQueue, from, 0, size, rowPitch, slicePitch, array, blocking, dependencies);
+                           CommandQueue.Event... dependencies) {
+        return this.read(stack, commandQueue, from, 0, size, rowPitch, slicePitch, array, dependencies);
     }
     /**
      * <p>Read a region of an OpenCL image into a double array.</p>
@@ -569,7 +562,6 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
      * @see com.cleanroommc.compute.cmd.ImageCommands#read(MemoryStack, Image, Object, Object, long, long, java.nio.Buffer, boolean, CommandQueue.Event...)
@@ -578,8 +570,8 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      */
     public final long read(MemoryStack stack, CommandQueue commandQueue,
                            CT from, CT size, long rowPitch, long slicePitch, double [] array,
-                           boolean blocking, CommandQueue.Event... dependencies) {
-        return this.read(stack, commandQueue, from, 0, size, rowPitch, slicePitch, array, blocking, dependencies);
+                           CommandQueue.Event... dependencies) {
+        return this.read(stack, commandQueue, from, 0, size, rowPitch, slicePitch, array, dependencies);
     }
 
     /**
@@ -613,16 +605,15 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see com.cleanroommc.compute.cmd.ImageCommands#write(MemoryStack, Image, Object, int, Object, long, long, short[], boolean, CommandQueue.Event...)
+     * @see com.cleanroommc.compute.cmd.ImageCommands#write(MemoryStack, Image, Object, int, Object, long, long, short[], CommandQueue.Event...)
      * @author EΣrie
      */
     public abstract long write(MemoryStack stack, CommandQueue commandQueue,
                                CT from, int mipmap, CT size,
                                long rowPitch, long slicePitch, short [] array,
-                               boolean blocking, CommandQueue.Event... dependencies);
+                               CommandQueue.Event... dependencies);
     /**
      * <p>Write data from an int array to a region of an OpenCL image.</p>
      * @param stack MemoryStack used for temporary native allocations.
@@ -633,16 +624,15 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see com.cleanroommc.compute.cmd.ImageCommands#write(MemoryStack, Image, Object, int, Object, long, long, int[], boolean, CommandQueue.Event...)
+     * @see com.cleanroommc.compute.cmd.ImageCommands#write(MemoryStack, Image, Object, int, Object, long, long, int[], CommandQueue.Event...)
      * @author EΣrie
      */
     public abstract long write(MemoryStack stack, CommandQueue commandQueue,
                                CT from, int mipmap, CT size,
                                long rowPitch, long slicePitch, int [] array,
-                               boolean blocking, CommandQueue.Event... dependencies);
+                               CommandQueue.Event... dependencies);
     /**
      * <p>Write data from a float array to a region of an OpenCL image.</p>
      * @param stack MemoryStack used for temporary native allocations.
@@ -653,16 +643,15 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see com.cleanroommc.compute.cmd.ImageCommands#write(MemoryStack, Image, Object, int, Object, long, long, float[], boolean, CommandQueue.Event...)
+     * @see com.cleanroommc.compute.cmd.ImageCommands#write(MemoryStack, Image, Object, int, Object, long, long, float[], CommandQueue.Event...)
      * @author EΣrie
      */
     public abstract long write(MemoryStack stack, CommandQueue commandQueue,
                                CT from, int mipmap, CT size,
                                long rowPitch, long slicePitch, float [] array,
-                               boolean blocking, CommandQueue.Event... dependencies);
+                               CommandQueue.Event... dependencies);
     /**
      * <p>Write data from a double array to a region of an OpenCL image.</p>
      * @param stack MemoryStack used for temporary native allocations.
@@ -673,16 +662,15 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see com.cleanroommc.compute.cmd.ImageCommands#write(MemoryStack, Image, Object, int, Object, long, long, double[], boolean, CommandQueue.Event...)
+     * @see com.cleanroommc.compute.cmd.ImageCommands#write(MemoryStack, Image, Object, int, Object, long, long, double[], CommandQueue.Event...)
      * @author EΣrie
      */
     public abstract long write(MemoryStack stack, CommandQueue commandQueue,
                                CT from, int mipmap, CT size,
                                long rowPitch, long slicePitch, double [] array,
-                               boolean blocking, CommandQueue.Event... dependencies);
+                               CommandQueue.Event... dependencies);
     /**
      * <p>Write data from a NIO buffer to a region of an OpenCL image.</p>
      * @param stack MemoryStack used for temporary native allocations.
@@ -714,7 +702,6 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
      * @see com.cleanroommc.compute.cmd.ImageCommands#write(MemoryStack, Image, Object, int, Object, long, long, short[], boolean, CommandQueue.Event...)
@@ -723,8 +710,8 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      */
     public final long write(MemoryStack stack, CommandQueue commandQueue,
                             CT from, CT size, long rowPitch, long slicePitch, short [] array,
-                            boolean blocking, CommandQueue.Event... dependencies) {
-        return this.write(stack, commandQueue, from, 0, size, rowPitch, slicePitch, array, blocking, dependencies);
+                            CommandQueue.Event... dependencies) {
+        return this.write(stack, commandQueue, from, 0, size, rowPitch, slicePitch, array, dependencies);
     }
     /**
      * <p>Write data from an int array to a region of an OpenCL image.</p>
@@ -735,17 +722,16 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see com.cleanroommc.compute.cmd.ImageCommands#write(MemoryStack, Image, Object, int, Object, long, long, int[], boolean, CommandQueue.Event...)
+     * @see com.cleanroommc.compute.cmd.ImageCommands#write(MemoryStack, Image, Object, int, Object, long, long, int[], CommandQueue.Event...)
      * @author EΣrie
      * @apiNote Treated as writing to mipmap 0.
      */
     public final long write(MemoryStack stack, CommandQueue commandQueue,
                             CT from, CT size, long rowPitch, long slicePitch, int [] array,
-                            boolean blocking, CommandQueue.Event... dependencies) {
-        return this.write(stack, commandQueue, from, 0, size, rowPitch, slicePitch, array, blocking, dependencies);
+                            CommandQueue.Event... dependencies) {
+        return this.write(stack, commandQueue, from, 0, size, rowPitch, slicePitch, array, dependencies);
     }
     /**
      * <p>Write data from a float array to a region of an OpenCL image.</p>
@@ -756,17 +742,16 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see com.cleanroommc.compute.cmd.ImageCommands#write(MemoryStack, Image, Object, int, Object, long, long, float[], boolean, CommandQueue.Event...)
+     * @see com.cleanroommc.compute.cmd.ImageCommands#write(MemoryStack, Image, Object, int, Object, long, long, float[], CommandQueue.Event...)
      * @author EΣrie
      * @apiNote Treated as writing to mipmap 0.
      */
     public final long write(MemoryStack stack, CommandQueue commandQueue,
                             CT from, CT size, long rowPitch, long slicePitch, float [] array,
-                            boolean blocking, CommandQueue.Event... dependencies) {
-        return this.write(stack, commandQueue, from, 0, size, rowPitch, slicePitch, array, blocking, dependencies);
+                            CommandQueue.Event... dependencies) {
+        return this.write(stack, commandQueue, from, 0, size, rowPitch, slicePitch, array, dependencies);
     }
     /**
      * <p>Write data from a double array to a region of an OpenCL image.</p>
@@ -777,17 +762,16 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see com.cleanroommc.compute.cmd.ImageCommands#write(MemoryStack, Image, Object, int, Object, long, long, double[], boolean, CommandQueue.Event...)
+     * @see com.cleanroommc.compute.cmd.ImageCommands#write(MemoryStack, Image, Object, int, Object, long, long, double[], CommandQueue.Event...)
      * @author EΣrie
      * @apiNote Treated as writing to mipmap 0.
      */
     public final long write(MemoryStack stack, CommandQueue commandQueue,
                             CT from, CT size, long rowPitch, long slicePitch, double [] array,
-                            boolean blocking, CommandQueue.Event... dependencies) {
-        return this.write(stack, commandQueue, from, 0, size, rowPitch, slicePitch, array, blocking, dependencies);
+                            CommandQueue.Event... dependencies) {
+        return this.write(stack, commandQueue, from, 0, size, rowPitch, slicePitch, array, dependencies);
     }
 
     /**
