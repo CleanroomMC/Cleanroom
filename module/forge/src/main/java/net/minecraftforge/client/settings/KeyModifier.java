@@ -272,11 +272,18 @@ public enum KeyModifier {
 
     public static String getLocalizedComboName(int mask, int keyCode)
     {
+        String isMac = Minecraft.IS_RUNNING_ON_MAC ? ".mac" : "";
         String name = GameSettings.getKeyDisplayString(keyCode);
-        if ((mask & MASK_SHIFT) != 0)   name = I18n.format("forge.controlsgui.shift", name);
-        if ((mask & MASK_CONTROL) != 0) name = I18n.format(Minecraft.IS_RUNNING_ON_MAC ? "forge.controlsgui.control.mac" : "forge.controlsgui.control", name);
-        if ((mask & MASK_ALT) != 0)     name = I18n.format("forge.controlsgui.alt", name);
-        return name;
+        return switch (mask) {
+            case MASK_CONTROL -> I18n.format("forge.controlsgui.control" + isMac, name);
+            case MASK_ALT -> I18n.format("forge.controlsgui.alt", name);
+            case MASK_SHIFT -> I18n.format("forge.controlsgui.shift", name);
+            case MASK_CONTROL | MASK_SHIFT -> I18n.format("forge.controlsgui.control_shift" + isMac, name);
+            case MASK_CONTROL | MASK_ALT -> I18n.format("forge.controlsgui.control_alt" + isMac, name);
+            case MASK_CONTROL | MASK_ALT | MASK_SHIFT -> I18n.format("forge.controlsgui.control_alt_shift" + isMac, name);
+            case MASK_ALT | MASK_SHIFT -> I18n.format("forge.controlsgui.alt_shift", name);
+            default -> name;
+        };
     }
 
     public static KeyModifier valueFromString(String stringValue)
