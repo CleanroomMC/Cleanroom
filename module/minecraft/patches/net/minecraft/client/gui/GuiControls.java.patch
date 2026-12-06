@@ -13,6 +13,15 @@
          );
          this.screenTitle = I18n.format("controls.title");
          int i = 0;
+@@ -69,7 +70,7 @@
+     @Override
+     public void handleMouseInput() throws IOException {
+         super.handleMouseInput();
+-        this.keyBindingList.handleMouseInput();
++        if (!showKeyboardLayout) this.keyBindingList.handleMouseInput();
+     }
+ 
+     /** Called by the controls from the buttonList when activated. (Mouse pressed for buttons) */
 @@ -79,13 +80,15 @@
              this.mc.displayGuiScreen(this.parentScreen);
          } else if (button.id == 201) {
@@ -30,7 +39,7 @@
          }
      }
  
-@@ -93,10 +96,11 @@
+@@ -93,11 +96,17 @@
      @Override
      protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
          if (this.buttonId != null) {
@@ -39,11 +48,18 @@
              this.buttonId = null;
              KeyBinding.resetKeyBindingArrayAndHash();
 -        } else if (mouseButton != 0 || !this.keyBindingList.mouseClicked(mouseX, mouseY, mouseButton)) {
-+        } else if (!this.cleanroom$search.mouseClicked(mouseX, mouseY, mouseButton) && ( mouseButton != 0 || !this.keyBindingList.mouseClicked(mouseX, mouseY, mouseButton))) {
-             super.mouseClicked(mouseX, mouseY, mouseButton);
+-            super.mouseClicked(mouseX, mouseY, mouseButton);
++        } else if (!this.searchBar.mouseClicked(mouseX, mouseY, mouseButton)) {
++            boolean handled = mouseButton == 0 && (this.showKeyboardLayout
++                ? this.keyboardLayout.mouseClicked(mouseX, mouseY, mouseButton)
++                : this.keyBindingList.mouseClicked(mouseX, mouseY, mouseButton));
++            if (!handled) {
++                super.mouseClicked(mouseX, mouseY, mouseButton);
++            }
          }
      }
-@@ -114,17 +118,21 @@
+ 
+@@ -114,17 +123,21 @@
      protected void keyTyped(char typedChar, int keyCode) throws IOException {
          if (this.buttonId != null) {
              if (keyCode == 1) {
@@ -66,11 +82,18 @@
              super.keyTyped(typedChar, keyCode);
          }
      }
-@@ -135,10 +143,11 @@
+@@ -133,12 +146,17 @@
+     @Override
+     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
          this.drawDefaultBackground();
-         this.keyBindingList.drawScreen(mouseX, mouseY, partialTicks);
+-        this.keyBindingList.drawScreen(mouseX, mouseY, partialTicks);
++        if (showKeyboardLayout) {
++            this.keyboardLayout.drawScreen(mouseX, mouseY, partialTicks);
++        } else {
++            this.keyBindingList.drawScreen(mouseX, mouseY, partialTicks);
++        }
          this.drawCenteredString(this.fontRenderer, this.screenTitle, this.width / 2, 8, 16777215);
-+        this.cleanroom$search.drawTextBox();
++        this.searchBar.drawTextBox();
          boolean flag = false;
  
          for (KeyBinding keybinding : this.options.keyBindings) {
@@ -79,7 +102,7 @@
                  flag = true;
                  break;
              }
-@@ -147,4 +156,64 @@
+@@ -147,4 +165,69 @@
          this.buttonReset.enabled = flag;
          super.drawScreen(mouseX, mouseY, partialTicks);
      }
@@ -92,7 +115,9 @@
 +    private static final int CLR_BTT_LAYOUT = 304;
 +
 +    private boolean cleanroom$init;
-+    private GuiTextField cleanroom$search;
++    private boolean showKeyboardLayout;
++    private GuiTextField searchBar;
++    private com.cleanroommc.client.controls.GuiKeyboardLayout keyboardLayout;
 +
 +    private void cleanroom$initGui() {
 +        if (!cleanroom$init) {
@@ -100,10 +125,12 @@
 +            cleanroom$init = true;
 +        }
 +
-+        cleanroom$search = new com.cleanroommc.client.controls.GuiClearableTextField(0, fontRenderer, this.width / 2 - 155 + 2, this.height - 29 - 40, 146, 16);
++        keyboardLayout = new com.cleanroommc.client.controls.GuiKeyboardLayout(this, mc);
++
++        searchBar = new com.cleanroommc.client.controls.GuiClearableTextField(0, fontRenderer, this.width / 2 - 155 + 2, this.height - 29 - 40, 146, 16);
 +
 +        this.buttonList.add(new GuiButton(CLR_BTT_LAYOUT_AWARENESS, this.width - 1 - 83, 2, 83, 13,
-+            I18n.format("cleanroom.layout_awareness", org.lwjgl.input.Keyboard.isLayoutAwarenessEnabled() ? "OS" : "QWERTY")));
++            I18n.format("cleanroom.layout_awareness", org.lwjgl.input.Keyboard.isLayoutAwarenessEnabled() ? "OS" : "LWJGL2")));
 +        buttonList.add(new GuiButton(CLR_BTT_GROUP_BY, this.width / 2 - 155 + 160, this.height - 29 - 21 * 2, 150, 20, com.cleanroommc.client.controls.GuiControlsHooks.GroupBy.mode().translateText()));
 +        buttonList.add(new GuiButton(CLR_BTT_SORT_BY, this.width / 2 - 155 + 160, this.height - 29 - 21, 150, 20, com.cleanroommc.client.controls.GuiControlsHooks.SortBy.mode().translateText()));
 +        buttonList.add(new GuiButton(CLR_BTT_FILTER_MODE, this.width / 2 - 155, this.height - 29 - 21, 150, 20, com.cleanroommc.client.controls.GuiControlsHooks.FilterBy.mode().translateText()));
@@ -111,8 +138,8 @@
 +    }
 +
 +    private boolean cleanroom$keyTyped(char typedChar, int keyCode) {
-+        String previousSearch = cleanroom$search.getText();
-+        if (cleanroom$search.textboxKeyTyped(typedChar, keyCode) && !previousSearch.equals(cleanroom$search.getText())) {
++        String previousSearch = searchBar.getText();
++        if (searchBar.textboxKeyTyped(typedChar, keyCode) && !previousSearch.equals(searchBar.getText())) {
 +            this.keyBindingList.cleanroom$updateList();
 +            return true;
 +        }
@@ -120,7 +147,7 @@
 +    }
 +
 +    public String currentSearch() {
-+        return cleanroom$search.getText();
++        return searchBar.getText();
 +    }
 +
 +    private boolean cleanroom$actionPerformed(GuiButton button) {
@@ -129,14 +156,15 @@
 +            case CLR_BTT_LAYOUT_AWARENESS -> {
 +                boolean enabled = !org.lwjgl.input.Keyboard.isLayoutAwarenessEnabled();
 +                org.lwjgl.input.Keyboard.enableLayoutAwareness(enabled);
-+                button.displayString = I18n.format("cleanroom.layout_awareness", enabled ? "OS" : "QWERTY");
++                button.displayString = I18n.format("cleanroom.layout_awareness", enabled ? "OS" : "LWJGL2");
 +                success = false;
 +            }
 +            case CLR_BTT_SORT_BY -> com.cleanroommc.client.controls.GuiControlsHooks.SortBy.next(button);
 +            case CLR_BTT_FILTER_MODE -> com.cleanroommc.client.controls.GuiControlsHooks.FilterBy.next(button);
 +            case CLR_BTT_GROUP_BY -> com.cleanroommc.client.controls.GuiControlsHooks.GroupBy.next(button);
 +            case CLR_BTT_LAYOUT -> {
-+
++                showKeyboardLayout = !showKeyboardLayout;
++                success = false;
 +            }
 +            default -> success = false;
 +        }

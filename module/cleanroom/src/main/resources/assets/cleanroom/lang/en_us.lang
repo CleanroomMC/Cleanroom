@@ -52,6 +52,12 @@ cleanroom.gui.controls.mode.key=Key
 cleanroom.gui.controls.mode.none=None
 cleanroom.gui.controls.mode.conflict=Conflict
 cleanroom.gui.controls.mode.free=Free
+cleanroom.gui.controls.mode.used=Used
+cleanroom.gui.controls.layout.free=§aFree (Unbound)
+cleanroom.gui.controls.layout.conflict=§cConflicts (%s):
+cleanroom.gui.controls.layout.conflict_with=§4   ! Conflicts with %s (%s)
+cleanroom.gui.controls.layout.used=§bUsed by (%s):
+cleanroom.gui.controls.layout.other_modifiers=§e+%s bindings with other modifiers
 
 cleanroom.config.enable=Enable
 cleanroom.config.enable.tooltip=Whether to enable Cleanroom's mod list. \nDisabling it stops Cleanroom from redirecting Forge's mod list calls.
