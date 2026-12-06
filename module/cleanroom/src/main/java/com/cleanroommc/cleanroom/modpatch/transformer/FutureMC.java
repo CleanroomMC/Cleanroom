@@ -23,6 +23,8 @@ final class FutureMC {
 
     private static final String CORE_TRANSFORMER = "thedarkcolour.futuremc.asm.CoreTransformer";
 
+    private FutureMC() { }
+
     public static byte[] transform(String name, byte[] bytes) {
         if (name.equals(CORE_TRANSFORMER)) {
             ClassNode classNode = new ClassNode();

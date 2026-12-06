@@ -21,6 +21,8 @@ final class Subaquatic {
     private static final String PLUGIN_ENTITY = "git.jbredwards.subaquatic.mod.asm.plugin.vanilla.entity.PluginEntity";
     private static final String PLUGIN_BIOME = "git.jbredwards.subaquatic.mod.asm.plugin.vanilla.world.PluginBiome";
 
+    private Subaquatic() { }
+
     public static byte[] transform(String name, byte[] bytes) {
         return switch (name) {
             case PLUGIN_ENTITY -> patchPluginEntity(bytes);
@@ -96,7 +98,7 @@ final class Subaquatic {
 
         private static final class Transform extends MethodVisitor {
 
-            public Transform(MethodVisitor mv) {
+            private Transform(MethodVisitor mv) {
                 super(Opcodes.ASM9, mv);
             }
 

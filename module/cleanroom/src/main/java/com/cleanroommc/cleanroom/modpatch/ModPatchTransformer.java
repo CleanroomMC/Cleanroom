@@ -11,7 +11,6 @@
 package com.cleanroommc.cleanroom.modpatch;
 
 import com.cleanroommc.cleanroom.modpatch.transformer.ModTransformers;
-import com.cleanroommc.discovery.CleanroomModDiscoverer;
 import top.outlands.foundation.boot.ActualClassLoader;
 import top.outlands.foundation.boot.TransformerHolder;
 import top.outlands.foundation.function.ExplicitTransformerFunction;

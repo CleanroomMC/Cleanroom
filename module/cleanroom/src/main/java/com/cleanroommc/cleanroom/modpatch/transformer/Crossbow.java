@@ -22,6 +22,8 @@ import org.objectweb.asm.tree.MethodNode;
 
 final class Crossbow {
 
+    private Crossbow() { }
+
     public static byte[] transform(String name, byte[] bytes) {
         if (name.equals("git.jbredwards.crossbow.mod.asm.transformer.TransformerEntityArrow")) {
             ClassNode classNode = new ClassNode();

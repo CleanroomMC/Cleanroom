@@ -52,7 +52,7 @@ public final class CompatibilityConfig {
     @Config.Comment("(X[]) collection.toArray() becomes collection.toArray(new X[0]).")
     public static boolean toArrayCast = true;
 
-    @Config.Comment("Compatibility patches for mods") public static final Mods mods = new Mods();
+    @Config.Comment("Compatibility patches for mods") public static final Mods MODS = new Mods();
 
     public static final class Mods {
 

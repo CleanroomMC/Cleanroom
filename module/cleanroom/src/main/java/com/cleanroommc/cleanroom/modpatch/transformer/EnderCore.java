@@ -27,6 +27,8 @@ final class EnderCore {
 
     private static final String ENDER_CORE_TRANSFORMER = "com.enderio.core.common.transform.EnderCoreTransformer";
 
+    private EnderCore() { }
+
     public static byte[] transform(String name, byte[] bytes) {
         if (name.equals(ENDER_CORE_TRANSFORMER)) {
             ClassNode classNode = new ClassNode();

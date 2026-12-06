@@ -30,7 +30,9 @@ final class PreSplashPhaseFSM {
             .addTransition(PreSplashPhase.MINECRAFT_INIT, 0, PreSplashPhase.RIGHT_BEFORE_SPLASH)
             .error((state, input) -> {
                 throw new RuntimeException(String.format(
-                        "An error occurred inside PreSplashPhaseFSM. The input=%d leads to a non-existent route. Current state=%s.", input, state));
+                    "An error occurred inside PreSplashPhaseFSM. The input=%d leads to a non-existent route. Current state=%s.",
+                    input, state
+                ));
             })
             .validate()
             .build();
@@ -49,4 +51,5 @@ final class PreSplashPhaseFSM {
             fsm.accept(0);
         }
     }
+
 }

@@ -21,17 +21,17 @@ import com.google.common.base.Preconditions;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.IReloadableResourceManager;
-import net.minecraft.client.resources.data.MetadataSerializer;
-import net.minecraft.launchwrapper.LaunchClassLoader;
-import net.minecraftforge.fml.common.launcher.FMLTweaker;
-import net.minecraftforge.fml.client.FMLClientHandler;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.IReloadableResourceManager;
+import net.minecraft.client.resources.data.MetadataSerializer;
+import net.minecraft.launchwrapper.LaunchClassLoader;
+import net.minecraftforge.fml.client.FMLClientHandler;
+import net.minecraftforge.fml.common.launcher.FMLTweaker;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.sdl.SDLError;
@@ -46,10 +46,6 @@ import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.Platform;
 import org.lwjgl.system.ThreadLocalUtil;
 
-import javax.swing.JDialog;
-import javax.swing.SwingUtilities;
-import javax.swing.Timer;
-import javax.swing.WindowConstants;
 import java.awt.Frame;
 import java.awt.GraphicsEnvironment;
 import java.awt.Rectangle;
@@ -81,18 +77,22 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
+import javax.swing.JDialog;
+import javax.swing.SwingUtilities;
+import javax.swing.Timer;
+import javax.swing.WindowConstants;
 
 /**
  * It owns the renderer lifecycle, SDL window OR Swing process.
  */
 public final class PreSplashScreenContainer {
 
-    private static @Nullable PreSplashScreenContainer instance;
-
     public static final Logger LOGGER = LogManager.getLogger("Pre Splash Screen");
 
     private static final int THREAD_START_TIMEOUT_SECOND = 45;
     private static final int THREAD_STOP_TIMEOUT_SECOND = 10;
+
+    private static @Nullable PreSplashScreenContainer instance;
 
     private final Thread gameThread;
     private final Thread thread;
@@ -152,7 +152,9 @@ public final class PreSplashScreenContainer {
         while (true) {
             try {
                 if (!screen.startupReady.await(deadline - System.nanoTime(), TimeUnit.NANOSECONDS)) {
-                    LOGGER.warn("Pre splash renderer did not become ready within {} seconds.", THREAD_START_TIMEOUT_SECOND);
+                    LOGGER.warn(
+                        "Pre splash renderer did not become ready within {} seconds.", THREAD_START_TIMEOUT_SECOND
+                    );
                     screen.stopAndWait();
                 }
                 break;
@@ -183,6 +185,15 @@ public final class PreSplashScreenContainer {
         }
 
         screen.stopAndWait();
+    }
+
+    //</editor-fold>
+
+    //<editor-fold desc="SdlRenderer & SwingRenderer">
+    @ApiStatus.Internal
+    public static String createWindowTitle() {
+        String title = "Cleanroom Pre Splash";
+        return System.getenv("NIRI_SOCKET") == null ? title : title + " [" + UUID.randomUUID() + "]";
     }
 
     private void stopAndWait() {
@@ -256,22 +267,14 @@ public final class PreSplashScreenContainer {
 
             Class<?> renderer = Class.forName(PreSplashScreenContainer.class.getName() + "$SdlRenderer", true, loader);
             Runnable render = (Runnable) renderer.getConstructor(
-                    Path.class,
-                    File.class,
-                    String.class,
-                    BooleanSupplier.class,
-                    Supplier.class,
-                    Runnable.class,
-                    Runnable.class,
-                    Runnable.class).newInstance(
-                            gameDirectory,
-                            assetsDirectory,
-                            assetIndex,
-                            (BooleanSupplier) this::isRunning,
-                            (Supplier<PreSplashState>) presentation::nextFrame,
-                            (Runnable) () -> running = false,
-                            (Runnable) startupReady::countDown,
-                            (Runnable) () -> unavailable[0] = true);
+                Path.class, File.class, String.class, BooleanSupplier.class, Supplier.class, Runnable.class,
+                Runnable.class, Runnable.class
+            )
+                .newInstance(
+                    gameDirectory, assetsDirectory, assetIndex, (BooleanSupplier) this::isRunning,
+                    (Supplier<PreSplashState>) presentation::nextFrame, (Runnable) () -> running = false,
+                    (Runnable) startupReady::countDown, (Runnable) () -> unavailable[0] = true
+                );
 
             // SDL ENTRYPOINT
             render.run();
@@ -288,26 +291,82 @@ public final class PreSplashScreenContainer {
 
     private void runSwing() throws IOException {
         // SWING ENTRYPOINT
-        new SwingRenderer(
-                this::isRunning,
-                presentation::nextFrame,
-                startupReady::countDown).run();
-    }
-    //</editor-fold>
-
-    //<editor-fold desc="SdlRenderer & SwingRenderer">
-    @ApiStatus.Internal
-    public static String createWindowTitle() {
-        String title = "Cleanroom Pre Splash";
-        return System.getenv("NIRI_SOCKET") == null ? title : title + " [" + UUID.randomUUID() + "]";
+        new SwingRenderer(this::isRunning, presentation::nextFrame, startupReady::countDown).run();
     }
 
     private static final class NiriWindowPlacement {
 
-        private NiriWindowPlacement() {
+        private NiriWindowPlacement() { }
+
+        public static boolean centerWindowOnNiri(String windowTitle) {
+            if (System.getenv("NIRI_SOCKET") == null) {
+                return true;
+            }
+
+            try {
+                JsonElement windows = niriMessage("windows");
+                if (windows == null) {
+                    return false;
+                }
+
+                JsonObject splash = null;
+                for (JsonElement element : windows.getAsJsonArray()) {
+                    JsonObject window = element.getAsJsonObject();
+                    JsonElement title = window.get("title");
+                    if (title != null &&
+                        title.isJsonPrimitive() &&
+                        windowTitle.equals(title.getAsString()) &&
+                        window.get("is_floating").getAsBoolean()) {
+                        if (splash != null) {
+                            return false;
+                        }
+
+                        splash = window;
+                    }
+                }
+
+                if (splash == null) {
+                    return false;
+                }
+
+                JsonElement workspaces = niriMessage("workspaces");
+                JsonElement outputs = niriMessage("outputs");
+                if (workspaces == null || outputs == null) {
+                    return false;
+                }
+
+                for (JsonElement element : workspaces.getAsJsonArray()) {
+                    JsonObject workspace = element.getAsJsonObject();
+                    if (!workspace.get("id").equals(splash.get("workspace_id")) ||
+                        workspace.get("output").isJsonNull()) {
+                        continue;
+                    }
+
+                    JsonObject output = outputs.getAsJsonObject()
+                        .getAsJsonObject(workspace.get("output").getAsString());
+                    JsonObject logical = output.getAsJsonObject("logical");
+                    JsonObject layout = splash.getAsJsonObject("layout");
+                    var size = layout.getAsJsonArray("tile_size");
+                    var position = layout.getAsJsonArray("tile_pos_in_workspace_view");
+                    double x = (logical.get("width").getAsDouble() - size.get(0).getAsDouble()) / 2;
+                    double y = (logical.get("height").getAsDouble() - size.get(1).getAsDouble()) / 2;
+
+                    niriMessage(
+                        "action", "move-floating-window", "--id", splash.get("id").getAsString(),
+                        "--x=" + String.format(Locale.ROOT, "%+.3f", x - position.get(0).getAsDouble()),
+                        "--y=" + String.format(Locale.ROOT, "%+.3f", y - position.get(1).getAsDouble())
+                    );
+
+                    return true;
+                }
+            } catch (RuntimeException failure) {
+                LOGGER.debug("Could not center pre splash through niri.", failure);
+            }
+            return false;
         }
 
-        private static @Nullable JsonElement niriMessage(String... arguments) {
+        private static @Nullable
+        JsonElement niriMessage(String... arguments) {
             List<String> command = new ArrayList<>(List.of("niri", "msg", "--json"));
             command.addAll(List.of(arguments));
 
@@ -331,71 +390,6 @@ public final class PreSplashScreenContainer {
             return null;
         }
 
-        public static boolean centerWindowOnNiri(String windowTitle) {
-            if (System.getenv("NIRI_SOCKET") == null) {
-                return true;
-            }
-
-            try {
-                JsonElement windows = niriMessage("windows");
-                if (windows == null) {
-                    return false;
-                }
-
-                JsonObject splash = null;
-                for (JsonElement element : windows.getAsJsonArray()) {
-                    JsonObject window = element.getAsJsonObject();
-                    JsonElement title = window.get("title");
-                    if (title != null
-                            && title.isJsonPrimitive()
-                            && windowTitle.equals(title.getAsString())
-                            && window.get("is_floating").getAsBoolean()) {
-                        if (splash != null) {
-                            return false;
-                        }
-
-                        splash = window;
-                    }
-                }
-
-                if (splash == null) {
-                    return false;
-                }
-
-                JsonElement workspaces = niriMessage("workspaces");
-                JsonElement outputs = niriMessage("outputs");
-                if (workspaces == null || outputs == null) {
-                    return false;
-                }
-
-                for (JsonElement element : workspaces.getAsJsonArray()) {
-                    JsonObject workspace = element.getAsJsonObject();
-                    if (!workspace.get("id").equals(splash.get("workspace_id")) || workspace.get("output").isJsonNull()) {
-                        continue;
-                    }
-
-                    JsonObject output = outputs.getAsJsonObject().getAsJsonObject(workspace.get("output").getAsString());
-                    JsonObject logical = output.getAsJsonObject("logical");
-                    JsonObject layout = splash.getAsJsonObject("layout");
-                    var size = layout.getAsJsonArray("tile_size");
-                    var position = layout.getAsJsonArray("tile_pos_in_workspace_view");
-                    double x = (logical.get("width").getAsDouble() - size.get(0).getAsDouble()) / 2;
-                    double y = (logical.get("height").getAsDouble() - size.get(1).getAsDouble()) / 2;
-
-                    niriMessage(
-                            "action",
-                            "move-floating-window",
-                            "--id", splash.get("id").getAsString(),
-                            "--x=" + String.format(Locale.ROOT, "%+.3f", x - position.get(0).getAsDouble()),
-                            "--y=" + String.format(Locale.ROOT, "%+.3f", y - position.get(1).getAsDouble()));
-
-                    return true;
-                }
-            } catch (RuntimeException failure) {
-                LOGGER.debug("Could not center pre splash through niri.", failure);
-            }
-            return false;
-        }
     }
 
     /**
@@ -415,14 +409,8 @@ public final class PreSplashScreenContainer {
 
         @ReflectiveInvocation
         public SdlRenderer(
-                Path gameDirectory,
-                File assetsDirectory,
-                @Nullable String assetIndex,
-                BooleanSupplier running,
-                Supplier<PreSplashState> state,
-                Runnable stop,
-                Runnable startupReady,
-                Runnable unavailable) {
+            Path gameDirectory, File assetsDirectory, @Nullable String assetIndex, BooleanSupplier running,
+            Supplier<PreSplashState> state, Runnable stop, Runnable startupReady, Runnable unavailable) {
 
             Preconditions.checkNotNull(gameDirectory);
             Preconditions.checkNotNull(assetsDirectory);
@@ -446,7 +434,9 @@ public final class PreSplashScreenContainer {
         public void run() {
             try (Window window = Window.open(stop)) {
                 if (running.getAsBoolean()) {
-                    try (SdlSplashRenderer renderer = new SdlSplashRenderer(gameDirectory, assetsDirectory, assetIndex, startupReady)) {
+                    try (SdlSplashRenderer renderer = new SdlSplashRenderer(
+                        gameDirectory, assetsDirectory, assetIndex, startupReady
+                    )) {
                         window.runLoop(running, (width, height) -> {
                             renderer.update(state.get());
                             renderer.render(width, height);
@@ -465,6 +455,7 @@ public final class PreSplashScreenContainer {
 
             private final @Nullable String originalLibraryPath = System.getProperty("org.lwjgl.librarypath");
             private final String windowTitle = createWindowTitle();
+
             private long window;
             private long context;
             private boolean videoInitialized;
@@ -490,151 +481,6 @@ public final class PreSplashScreenContainer {
 
             private static void checkSDL(boolean success, String operation) {
                 Preconditions.checkState(success, "%s: %s", operation, SDLError.SDL_GetError());
-            }
-
-            private void initialize(Runnable stop) {
-                // configure this loader's (PreSplashClassLoader) LWJGL copy
-                Configuration.LIBRARY_PATH.set(null);
-                Configuration.SHARED_LIBRARY_EXTRACT_PATH.set(null);
-                Configuration.SHARED_LIBRARY_EXTRACT_DIRECTORY.set("cleanroom-pre-splash");
-                Configuration.SHARED_LIBRARY_EXTRACT_FORCE.set(true);
-                Configuration.OPENGL_EXPLICIT_INIT.set(true);
-
-                if (Platform.get() == Platform.WINDOWS) {
-                    windowsAppRegistration = WindowsAppRegistration.register();
-                }
-
-                checkSDL(SDLInit.SDL_InitSubSystem(SDLInit.SDL_INIT_VIDEO | SDLInit.SDL_INIT_EVENTS), "SDL_InitSubSystem");
-
-                videoInitialized = true;
-                // on non-Apple platforms, the video initializing thread is SDL's main thread
-                Preconditions.checkState(SDLInit.SDL_IsMainThread(), "Pre splash must run on its SDL video thread.");
-
-                String videoDriver = SDLVideo.SDL_GetCurrentVideoDriver();
-                Preconditions.checkState(videoDriver != null, "SDL video driver is not initialized.");
-
-                SDLVideo.SDL_GL_ResetAttributes();
-                checkSDL(SDLVideo.SDL_GL_SetAttribute(SDLVideo.SDL_GL_CONTEXT_MAJOR_VERSION, 4), "GL major version");
-                checkSDL(SDLVideo.SDL_GL_SetAttribute(SDLVideo.SDL_GL_CONTEXT_MINOR_VERSION, 6), "GL minor version");
-                checkSDL(SDLVideo.SDL_GL_SetAttribute(SDLVideo.SDL_GL_CONTEXT_PROFILE_MASK, SDLVideo.SDL_GL_CONTEXT_PROFILE_COMPATIBILITY), "GL profile");
-                checkSDL(SDLVideo.SDL_GL_SetAttribute(SDLVideo.SDL_GL_DOUBLEBUFFER, 1), "GL double buffering");
-
-                int display = SDLVideo.SDL_GetPrimaryDisplay();
-                Preconditions.checkState(display != 0, "SDL_GetPrimaryDisplay: %s", SDLError.SDL_GetError());
-
-                try (MemoryStack stack = MemoryStack.stackPush()) {
-                    SDL_Rect bounds = SDL_Rect.malloc(stack);
-                    checkSDL(SDLVideo.SDL_GetDisplayBounds(display, bounds), "SDL_GetDisplayBounds");
-
-                    float scale = Math.min((float) bounds.w() / PreSplashLayout.WIDTH, (float) bounds.h() / PreSplashLayout.HEIGHT) * PreSplashLayout.SCREEN_PERCENTAGE;
-                    int windowWidth = Math.max(1, Math.round(PreSplashLayout.WIDTH * scale));
-                    int windowHeight = Math.max(1, Math.round(PreSplashLayout.HEIGHT * scale));
-
-                    window = SDLVideo.SDL_CreateWindow(windowTitle, windowWidth, windowHeight,
-                            SDLVideo.SDL_WINDOW_OPENGL
-                                    | SDLVideo.SDL_WINDOW_HIGH_PIXEL_DENSITY
-                                    | SDLVideo.SDL_WINDOW_HIDDEN
-                                    | SDLVideo.SDL_WINDOW_UTILITY
-                                    | SDLVideo.SDL_WINDOW_NOT_FOCUSABLE
-                                    | SDLVideo.SDL_WINDOW_ALWAYS_ON_TOP);
-
-                    Preconditions.checkState(window != 0, "SDL_CreateWindow: %s", SDLError.SDL_GetError());
-
-                    // fixed size window
-                    checkSDL(SDLVideo.SDL_SetWindowMinimumSize(window, windowWidth, windowHeight), "SDL_SetWindowMinimumSize");
-                    checkSDL(SDLVideo.SDL_SetWindowMaximumSize(window, windowWidth, windowHeight), "SDL_SetWindowMaximumSize");
-                }
-
-                // Wayland does not support explicit positioning
-                if (!"wayland".equals(videoDriver)) {
-                    int centered = SDLVideo.SDL_WINDOWPOS_CENTERED_DISPLAY(display);
-                    if (!SDLVideo.SDL_SetWindowPosition(window, centered, centered)) {
-                        LOGGER.debug("Could not center pre splash window: {}", SDLError.SDL_GetError());
-                    }
-                }
-
-                context = SDLVideo.SDL_GL_CreateContext(window);
-                Preconditions.checkState(context != 0, "SDL_GL_CreateContext: %s", SDLError.SDL_GetError());
-                checkSDL(SDLVideo.SDL_GL_MakeCurrent(window, context), "SDL_GL_MakeCurrent");
-
-                GL.create(SDLVideo::SDL_GL_GetProcAddress);
-
-                glInitialized = true;
-                boolean gl46 = GL.createCapabilities().OpenGL46;
-
-                // release LWJGL's global table so the game's LWJGL can initialize
-                ThreadLocalUtil.setFunctionMissingAddresses(0);
-
-                Preconditions.checkState(gl46, "Pre splash requires OpenGL 4.6.");
-                LOGGER.info("Pre splash GL context created.\nVideo Driver: {}\nGL Vendor: {}\nRenderer: {}\nVersion: {}",
-                        videoDriver,
-                        GL11.glGetString(GL11.GL_VENDOR),
-                        GL11.glGetString(GL11.GL_RENDERER),
-                        GL11.glGetString(GL11.GL_VERSION));
-
-                if (!SDLVideo.SDL_GL_SetSwapInterval(0)) {
-                    LOGGER.debug("Could not disable pre splash VSync: {}", SDLError.SDL_GetError());
-                }
-
-                SDLVideo.SDL_GL_ResetAttributes();
-
-                int windowId = SDLVideo.SDL_GetWindowID(window);
-                checkSDL(windowId != 0, "SDL_GetWindowID");
-
-                watch = SDL_EventFilter.create((_, address) -> {
-                    // borrowed. must not close
-                    SDL_Event event = SDL_Event.create(address);
-                    if (event.type() == SDLEvents.SDL_EVENT_QUIT
-                            || (event.type() == SDLEvents.SDL_EVENT_WINDOW_CLOSE_REQUESTED && event.window().windowID() == windowId)) {
-                        stop.run();
-                    }
-                    return true;
-                });
-                checkSDL(SDLEvents.SDL_AddEventWatch(watch, 0), "SDL_AddEventWatch");
-
-                if (originalLibraryPath == null) {
-                    System.clearProperty("org.lwjgl.librarypath");
-                } else {
-                    System.setProperty("org.lwjgl.librarypath", originalLibraryPath);
-                }
-
-                initialized = true;
-            }
-
-            void runLoop(BooleanSupplier running, BiConsumer<Integer, Integer> draw) {
-                checkSDL(SDLVideo.SDL_ShowWindow(window), "SDL_ShowWindow");
-
-                boolean centerPending = System.getenv("NIRI_SOCKET") != null;
-                long centerDeadline = 0;
-
-                try (MemoryStack stack = MemoryStack.stackPush()) {
-                    IntBuffer width = stack.mallocInt(1);
-                    IntBuffer height = stack.mallocInt(1);
-                    while (running.getAsBoolean()) {
-                        long frameStart = System.nanoTime();
-                        SDLEvents.SDL_PumpEvents();
-                        checkSDL(SDLVideo.SDL_GetWindowSizeInPixels(window, width, height), "SDL_GetWindowSizeInPixels");
-                        if (width.get(0) <= 0 || height.get(0) <= 0) {
-                            LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(100));
-                            continue;
-                        }
-
-                        draw.accept(width.get(0), height.get(0));
-                        checkSDL(SDLVideo.SDL_GL_SwapWindow(window), "SDL_GL_SwapWindow");
-
-                        if (centerPending) {
-                            if (centerDeadline == 0) {
-                                centerDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(1);
-                            }
-                            centerPending = System.nanoTime() < centerDeadline && !NiriWindowPlacement.centerWindowOnNiri(windowTitle);
-                        }
-
-                        long remaining = TimeUnit.SECONDS.toNanos(1) / TARGET_FRAME_RATE - (System.nanoTime() - frameStart);
-                        if (remaining > 0) {
-                            LockSupport.parkNanos(remaining);
-                        }
-                    }
-                }
             }
 
             @Override
@@ -696,7 +542,174 @@ public final class PreSplashScreenContainer {
                     }
                 }
             }
+
+            void runLoop(BooleanSupplier running, BiConsumer<Integer, Integer> draw) {
+                checkSDL(SDLVideo.SDL_ShowWindow(window), "SDL_ShowWindow");
+
+                boolean centerPending = System.getenv("NIRI_SOCKET") != null;
+                long centerDeadline = 0;
+
+                try (MemoryStack stack = MemoryStack.stackPush()) {
+                    IntBuffer width = stack.mallocInt(1);
+                    IntBuffer height = stack.mallocInt(1);
+                    while (running.getAsBoolean()) {
+                        long frameStart = System.nanoTime();
+                        SDLEvents.SDL_PumpEvents();
+                        checkSDL(
+                            SDLVideo.SDL_GetWindowSizeInPixels(window, width, height), "SDL_GetWindowSizeInPixels"
+                        );
+                        if (width.get(0) <= 0 || height.get(0) <= 0) {
+                            LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(100));
+                            continue;
+                        }
+
+                        draw.accept(width.get(0), height.get(0));
+                        checkSDL(SDLVideo.SDL_GL_SwapWindow(window), "SDL_GL_SwapWindow");
+
+                        if (centerPending) {
+                            if (centerDeadline == 0) {
+                                centerDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(1);
+                            }
+                            centerPending = System.nanoTime() < centerDeadline &&
+                                !NiriWindowPlacement.centerWindowOnNiri(windowTitle);
+                        }
+
+                        long remaining = TimeUnit.SECONDS.toNanos(1) / TARGET_FRAME_RATE -
+                            (System.nanoTime() - frameStart);
+                        if (remaining > 0) {
+                            LockSupport.parkNanos(remaining);
+                        }
+                    }
+                }
+            }
+
+            private void initialize(Runnable stop) {
+                // configure this loader's (PreSplashClassLoader) LWJGL copy
+                Configuration.LIBRARY_PATH.set(null);
+                Configuration.SHARED_LIBRARY_EXTRACT_PATH.set(null);
+                Configuration.SHARED_LIBRARY_EXTRACT_DIRECTORY.set("cleanroom-pre-splash");
+                Configuration.SHARED_LIBRARY_EXTRACT_FORCE.set(true);
+                Configuration.OPENGL_EXPLICIT_INIT.set(true);
+
+                if (Platform.get() == Platform.WINDOWS) {
+                    windowsAppRegistration = WindowsAppRegistration.register();
+                }
+
+                checkSDL(
+                    SDLInit.SDL_InitSubSystem(SDLInit.SDL_INIT_VIDEO | SDLInit.SDL_INIT_EVENTS), "SDL_InitSubSystem"
+                );
+
+                videoInitialized = true;
+                // on non-Apple platforms, the video initializing thread is SDL's main thread
+                Preconditions.checkState(SDLInit.SDL_IsMainThread(), "Pre splash must run on its SDL video thread.");
+
+                String videoDriver = SDLVideo.SDL_GetCurrentVideoDriver();
+                Preconditions.checkState(videoDriver != null, "SDL video driver is not initialized.");
+
+                SDLVideo.SDL_GL_ResetAttributes();
+                checkSDL(SDLVideo.SDL_GL_SetAttribute(SDLVideo.SDL_GL_CONTEXT_MAJOR_VERSION, 4), "GL major version");
+                checkSDL(SDLVideo.SDL_GL_SetAttribute(SDLVideo.SDL_GL_CONTEXT_MINOR_VERSION, 6), "GL minor version");
+                checkSDL(
+                    SDLVideo.SDL_GL_SetAttribute(
+                        SDLVideo.SDL_GL_CONTEXT_PROFILE_MASK, SDLVideo.SDL_GL_CONTEXT_PROFILE_COMPATIBILITY
+                    ),
+                    "GL profile"
+                );
+                checkSDL(SDLVideo.SDL_GL_SetAttribute(SDLVideo.SDL_GL_DOUBLEBUFFER, 1), "GL double buffering");
+
+                int display = SDLVideo.SDL_GetPrimaryDisplay();
+                Preconditions.checkState(display != 0, "SDL_GetPrimaryDisplay: %s", SDLError.SDL_GetError());
+
+                try (MemoryStack stack = MemoryStack.stackPush()) {
+                    SDL_Rect bounds = SDL_Rect.malloc(stack);
+                    checkSDL(SDLVideo.SDL_GetDisplayBounds(display, bounds), "SDL_GetDisplayBounds");
+
+                    float scale = Math.min(
+                            (float) bounds.w() / PreSplashLayout.WIDTH, (float) bounds.h() / PreSplashLayout.HEIGHT
+                        ) *
+                        PreSplashLayout.SCREEN_PERCENTAGE;
+                    int windowWidth = Math.max(1, Math.round(PreSplashLayout.WIDTH * scale));
+                    int windowHeight = Math.max(1, Math.round(PreSplashLayout.HEIGHT * scale));
+
+                    window = SDLVideo.SDL_CreateWindow(
+                        windowTitle, windowWidth, windowHeight,
+                        SDLVideo.SDL_WINDOW_OPENGL | SDLVideo.SDL_WINDOW_HIGH_PIXEL_DENSITY |
+                            SDLVideo.SDL_WINDOW_HIDDEN | SDLVideo.SDL_WINDOW_UTILITY |
+                            SDLVideo.SDL_WINDOW_NOT_FOCUSABLE | SDLVideo.SDL_WINDOW_ALWAYS_ON_TOP
+                    );
+
+                    Preconditions.checkState(window != 0, "SDL_CreateWindow: %s", SDLError.SDL_GetError());
+
+                    // fixed size window
+                    checkSDL(
+                        SDLVideo.SDL_SetWindowMinimumSize(window, windowWidth, windowHeight),
+                        "SDL_SetWindowMinimumSize"
+                    );
+                    checkSDL(
+                        SDLVideo.SDL_SetWindowMaximumSize(window, windowWidth, windowHeight),
+                        "SDL_SetWindowMaximumSize"
+                    );
+                }
+
+                // Wayland does not support explicit positioning
+                if (!"wayland".equals(videoDriver)) {
+                    int centered = SDLVideo.SDL_WINDOWPOS_CENTERED_DISPLAY(display);
+                    if (!SDLVideo.SDL_SetWindowPosition(window, centered, centered)) {
+                        LOGGER.debug("Could not center pre splash window: {}", SDLError.SDL_GetError());
+                    }
+                }
+
+                context = SDLVideo.SDL_GL_CreateContext(window);
+                Preconditions.checkState(context != 0, "SDL_GL_CreateContext: %s", SDLError.SDL_GetError());
+                checkSDL(SDLVideo.SDL_GL_MakeCurrent(window, context), "SDL_GL_MakeCurrent");
+
+                GL.create(SDLVideo::SDL_GL_GetProcAddress);
+
+                glInitialized = true;
+                boolean gl46 = GL.createCapabilities().OpenGL46;
+
+                // release LWJGL's global table so the game's LWJGL can initialize
+                ThreadLocalUtil.setFunctionMissingAddresses(0);
+
+                Preconditions.checkState(gl46, "Pre splash requires OpenGL 4.6.");
+                LOGGER.info(
+                    "Pre splash GL context created.\nVideo Driver: {}\nGL Vendor: {}\nRenderer: {}\nVersion: {}",
+                    videoDriver, GL11.glGetString(GL11.GL_VENDOR), GL11.glGetString(GL11.GL_RENDERER),
+                    GL11.glGetString(GL11.GL_VERSION)
+                );
+
+                if (!SDLVideo.SDL_GL_SetSwapInterval(0)) {
+                    LOGGER.debug("Could not disable pre splash VSync: {}", SDLError.SDL_GetError());
+                }
+
+                SDLVideo.SDL_GL_ResetAttributes();
+
+                int windowId = SDLVideo.SDL_GetWindowID(window);
+                checkSDL(windowId != 0, "SDL_GetWindowID");
+
+                watch = SDL_EventFilter.create((_, address) -> {
+                    // borrowed. must not close
+                    SDL_Event event = SDL_Event.create(address);
+                    if (event.type() == SDLEvents.SDL_EVENT_QUIT ||
+                        (event.type() == SDLEvents.SDL_EVENT_WINDOW_CLOSE_REQUESTED &&
+                            event.window().windowID() == windowId)) {
+                        stop.run();
+                    }
+                    return true;
+                });
+                checkSDL(SDLEvents.SDL_AddEventWatch(watch, 0), "SDL_AddEventWatch");
+
+                if (originalLibraryPath == null) {
+                    System.clearProperty("org.lwjgl.librarypath");
+                } else {
+                    System.setProperty("org.lwjgl.librarypath", originalLibraryPath);
+                }
+
+                initialized = true;
+            }
+
         }
+
     }
 
     /**
@@ -729,8 +742,7 @@ public final class PreSplashScreenContainer {
             private static final int LOG = 4;
             private static final int MAX_LOG_BYTES = 1024 * 1024;
 
-            private Protocol() {
-            }
+            private Protocol() { }
 
             static void writeState(DataOutputStream output, PreSplashState state) throws IOException {
                 output.writeByte(STATE);
@@ -769,7 +781,9 @@ public final class PreSplashScreenContainer {
                 }
             }
 
-            static void log(DataOutputStream output, PreSplashLogger.Level level, String message, @Nullable Throwable failure) throws IOException {
+            static void log(
+                DataOutputStream output, PreSplashLogger.Level level, String message, @Nullable Throwable failure
+            ) throws IOException {
                 if (failure != null) {
                     StringWriter stack = new StringWriter();
                     failure.printStackTrace(new PrintWriter(stack));
@@ -793,6 +807,7 @@ public final class PreSplashScreenContainer {
             private static final class ReplyReader {
 
                 private final DataInputStream input;
+
                 private byte @Nullable [] bytes;
                 private int level;
                 private int offset;
@@ -834,16 +849,21 @@ public final class PreSplashScreenContainer {
                         return 0;
                     }
 
-                    PreSplashLogger.LOGGER.log(PreSplashLogger.Level.values()[level], new String(bytes, StandardCharsets.UTF_8));
+                    PreSplashLogger.LOGGER.log(
+                        PreSplashLogger.Level.values()[level], new String(bytes, StandardCharsets.UTF_8)
+                    );
                     bytes = null;
                     return LOG;
                 }
+
             }
+
         }
 
         private record HelperProcess(BooleanSupplier running, Supplier<PreSplashState> state, Runnable startupReady) {
 
-            private static void writeHelperClass(JarOutputStream output, Class<?> type, Set<String> entries) throws IOException {
+            private static void writeHelperClass(JarOutputStream output, Class<?> type, Set<String> entries)
+                throws IOException {
                 String resource = type.getName().replace('.', '/') + ".class";
                 if (!entries.add(resource)) {
                     return;
@@ -861,6 +881,37 @@ public final class PreSplashScreenContainer {
                 }
             }
 
+            private static void stopHelper(Process helper) {
+                boolean interrupted = false;
+                try {
+                    if (!helper.waitFor(HELPER_STOP_TIMEOUT_SECOND, TimeUnit.SECONDS)) {
+                        helper.destroy();
+                        helper.waitFor(HELPER_STOP_TIMEOUT_SECOND, TimeUnit.SECONDS);
+                    }
+                } catch (InterruptedException ignored) {
+                    interrupted = true;
+                } finally {
+                    if (helper.isAlive()) {
+                        helper.destroyForcibly();
+                        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(HELPER_STOP_TIMEOUT_SECOND);
+                        while (helper.isAlive()) {
+                            long remaining = deadline - System.nanoTime();
+                            if (remaining <= 0) {
+                                break;
+                            }
+                            try {
+                                helper.waitFor(remaining, TimeUnit.NANOSECONDS);
+                            } catch (InterruptedException ignored) {
+                                interrupted = true;
+                            }
+                        }
+                    }
+                    if (interrupted) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+            }
+
             private void run() throws IOException {
                 String renderer = SwingRenderer.class.getName() + "$Helper";
                 String windowTitle = createWindowTitle();
@@ -870,7 +921,10 @@ public final class PreSplashScreenContainer {
                 try {
                     try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(helperJar))) {
                         Set<String> entries = new HashSet<>();
-                        for (Class<?> type : List.of(Protocol.class, Helper.class, PreSplashState.class, SwingSplashRenderer.class, PreSplashLayout.class, PreSplashLogger.class)) {
+                        for (Class<?> type : List.of(
+                            Protocol.class, Helper.class, PreSplashState.class, SwingSplashRenderer.class,
+                            PreSplashLayout.class, PreSplashLogger.class
+                        )) {
                             writeHelperClass(output, type, entries);
                         }
                     }
@@ -879,12 +933,9 @@ public final class PreSplashScreenContainer {
                     Path java = Path.of(System.getProperty("java.home"), "bin", windows ? "java.exe" : "java");
 
                     ProcessBuilder builder = new ProcessBuilder(
-                            java.toString(),
-                            "-Dapple.awt.UIElement=true",
-                            "-cp", helperJar.toString(),
-                            renderer,
-                            Long.toString(ProcessHandle.current().pid()),
-                            windowTitle);
+                        java.toString(), "-Dapple.awt.UIElement=true", "-cp", helperJar.toString(), renderer,
+                        Long.toString(ProcessHandle.current().pid()), windowTitle
+                    );
 
                     builder.environment().remove("JDK_JAVA_OPTIONS");
                     builder.environment().remove("JAVA_TOOL_OPTIONS");
@@ -893,8 +944,11 @@ public final class PreSplashScreenContainer {
 
                     helper = builder.start();
 
-                    try (DataOutputStream commands = new DataOutputStream(new BufferedOutputStream(helper.getOutputStream()));
-                         DataInputStream replies = new DataInputStream(new BufferedInputStream(helper.getInputStream()))) {
+                    try (DataOutputStream commands = new DataOutputStream(new BufferedOutputStream(
+                        helper.getOutputStream()
+                    )); DataInputStream replies = new DataInputStream(new BufferedInputStream(
+                        helper.getInputStream()
+                    ))) {
 
                         PreSplashState previous = null;
                         boolean ready = false;
@@ -941,36 +995,6 @@ public final class PreSplashScreenContainer {
                 }
             }
 
-            private static void stopHelper(Process helper) {
-                boolean interrupted = false;
-                try {
-                    if (!helper.waitFor(HELPER_STOP_TIMEOUT_SECOND, TimeUnit.SECONDS)) {
-                        helper.destroy();
-                        helper.waitFor(HELPER_STOP_TIMEOUT_SECOND, TimeUnit.SECONDS);
-                    }
-                } catch (InterruptedException ignored) {
-                    interrupted = true;
-                } finally {
-                    if (helper.isAlive()) {
-                        helper.destroyForcibly();
-                        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(HELPER_STOP_TIMEOUT_SECOND);
-                        while (helper.isAlive()) {
-                            long remaining = deadline - System.nanoTime();
-                            if (remaining <= 0) {
-                                break;
-                            }
-                            try {
-                                helper.waitFor(remaining, TimeUnit.NANOSECONDS);
-                            } catch (InterruptedException ignored) {
-                                interrupted = true;
-                            }
-                        }
-                    }
-                    if (interrupted) {
-                        Thread.currentThread().interrupt();
-                    }
-                }
-            }
         }
 
         /**
@@ -1027,10 +1051,36 @@ public final class PreSplashScreenContainer {
                 }
             }
 
+            private static void signalStartupReady() {
+                try {
+                    Protocol.ready(REPLIES);
+                } catch (IOException failure) {
+                    failure.printStackTrace(System.err);
+                    System.exit(1);
+                }
+            }
+
+            private static void log(PreSplashLogger.Level level, String message, @Nullable Throwable failure) {
+                try {
+                    Protocol.log(REPLIES, level, message, failure);
+                } catch (IOException error) {
+                    System.err.println("[" + level + "] [Pre Splash Renderer]: " + message);
+                    if (failure != null) {
+                        failure.printStackTrace(System.err);
+                    }
+                    error.printStackTrace(System.err);
+                }
+            }
+
             private void open(String windowTitle) {
-                var configuration = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice().getDefaultConfiguration();
+                var configuration = GraphicsEnvironment.getLocalGraphicsEnvironment()
+                    .getDefaultScreenDevice()
+                    .getDefaultConfiguration();
                 Rectangle bounds = configuration.getBounds();
-                float scale = Math.min((float) bounds.width / PreSplashLayout.WIDTH, (float) bounds.height / PreSplashLayout.HEIGHT) * PreSplashLayout.SCREEN_PERCENTAGE;
+                float scale = Math.min(
+                        (float) bounds.width / PreSplashLayout.WIDTH, (float) bounds.height / PreSplashLayout.HEIGHT
+                    ) *
+                    PreSplashLayout.SCREEN_PERCENTAGE;
                 int width = Math.max(1, Math.round(PreSplashLayout.WIDTH * scale));
                 int height = Math.max(1, Math.round(PreSplashLayout.HEIGHT * scale));
 
@@ -1058,27 +1108,6 @@ public final class PreSplashScreenContainer {
                 timer.start();
             }
 
-            private static void signalStartupReady() {
-                try {
-                    Protocol.ready(REPLIES);
-                } catch (IOException failure) {
-                    failure.printStackTrace(System.err);
-                    System.exit(1);
-                }
-            }
-
-            private static void log(PreSplashLogger.Level level, String message, @Nullable Throwable failure) {
-                try {
-                    Protocol.log(REPLIES, level, message, failure);
-                } catch (IOException error) {
-                    System.err.println("[" + level + "] [Pre Splash Renderer]: " + message);
-                    if (failure != null) {
-                        failure.printStackTrace(System.err);
-                    }
-                    error.printStackTrace(System.err);
-                }
-            }
-
             private void close() {
                 if (timer != null) {
                     timer.stop();
@@ -1088,7 +1117,10 @@ public final class PreSplashScreenContainer {
                 }
                 System.exit(0);
             }
+
         }
+
     }
+
     //</editor-fold>
 }

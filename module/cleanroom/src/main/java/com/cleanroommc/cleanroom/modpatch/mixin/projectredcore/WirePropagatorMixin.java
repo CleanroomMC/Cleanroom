@@ -8,7 +8,7 @@
  * This is visible-source software and is not open-source software.
  */
 
-package com.cleanroommc.cleanroom.modpatch.mixin.projectred_core;
+package com.cleanroommc.cleanroom.modpatch.mixin.projectredcore;
 
 import mrtjp.projectred.core.WirePropagator$;
 

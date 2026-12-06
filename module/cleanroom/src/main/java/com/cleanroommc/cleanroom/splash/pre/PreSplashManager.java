@@ -26,10 +26,10 @@ public final class PreSplashManager {
 
     private final PreSplashPhaseFSM fsm = new PreSplashPhaseFSM();
     private final Queue<PreSplashState> states = new ConcurrentLinkedQueue<>();
+
     private volatile @Nullable PreSplashPhase currentPhase = null;
 
-    private PreSplashManager() {
-    }
+    private PreSplashManager() { }
 
     private static String title() {
         return "Cleanroom";
@@ -53,8 +53,9 @@ public final class PreSplashManager {
     @ApiStatus.Internal
     public synchronized void notifyPhase(PreSplashPhase phase) {
         Preconditions.checkNotNull(phase);
-        Preconditions.checkState(phase == fsm.getState(),
-                "Expected pre splash phase: %s; Observed: %s", fsm.getState(), phase);
+        Preconditions.checkState(
+            phase == fsm.getState(), "Expected pre splash phase: %s; Observed: %s", fsm.getState(), phase
+        );
 
         fsm.next();
 
@@ -102,4 +103,5 @@ public final class PreSplashManager {
     PreSplashState poll() {
         return states.poll();
     }
+
 }

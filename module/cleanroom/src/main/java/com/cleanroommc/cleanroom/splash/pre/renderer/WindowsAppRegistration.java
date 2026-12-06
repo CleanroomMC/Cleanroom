@@ -11,6 +11,7 @@
 package com.cleanroommc.cleanroom.splash.pre.renderer;
 
 import com.google.common.base.Preconditions;
+
 import org.lwjgl.sdl.SDL;
 import org.lwjgl.sdl.SDLError;
 import org.lwjgl.system.APIUtil;
@@ -38,8 +39,10 @@ public final class WindowsAppRegistration implements AutoCloseable {
             // pre splash and game otherwise register SDL_app for the same process HINSTANCE
             long name = MemoryUtil.memAddress(stack.UTF8("Cleanroom_PreSplash_" + UUID.randomUUID()));
 
-            Preconditions.checkState(JNI.invokePPZ(name, User32.CS_BYTEALIGNCLIENT | User32.CS_OWNDC, 0L, register),
-                    "SDL_RegisterApp: %s", SDLError.SDL_GetError());
+            Preconditions.checkState(
+                JNI.invokePPZ(name, User32.CS_BYTEALIGNCLIENT | User32.CS_OWNDC, 0L, register), "SDL_RegisterApp: %s",
+                SDLError.SDL_GetError()
+            );
         }
 
         return new WindowsAppRegistration(unregister);
@@ -52,4 +55,5 @@ public final class WindowsAppRegistration implements AutoCloseable {
             unregister = 0L;
         }
     }
+
 }

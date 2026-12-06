@@ -14,12 +14,12 @@ import com.cleanroommc.cleanroom.splash.pre.PreSplashState;
 
 import org.jspecify.annotations.Nullable;
 
-import javax.swing.JPanel;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import javax.swing.JPanel;
 
 import static com.cleanroommc.cleanroom.splash.pre.renderer.PreSplashLogger.LOGGER;
 
@@ -34,6 +34,12 @@ public final class SwingSplashRenderer extends JPanel {
         LOGGER.info("Pre Splash Screen Backend: Swing");
 
         this.startupReady = startupReady;
+    }
+
+    private static void drawText(Graphics2D draw, String value, float x, float y, float size, int color) {
+        draw.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 1).deriveFont(size));
+        draw.setColor(new Color(color, true));
+        draw.drawString(value, x, y);
     }
 
     public void update(PreSplashState state) {
@@ -55,8 +61,12 @@ public final class SwingSplashRenderer extends JPanel {
         try {
             draw.setColor(new Color(PreSplashLayout.BACKGROUND, true));
             draw.fillRect(0, 0, getWidth(), getHeight());
-            double scale = Math.min((double) getWidth() / PreSplashLayout.WIDTH, (double) getHeight() / PreSplashLayout.HEIGHT);
-            draw.translate((getWidth() - PreSplashLayout.WIDTH * scale) / 2, (getHeight() - PreSplashLayout.HEIGHT * scale) / 2);
+            double scale = Math.min(
+                (double) getWidth() / PreSplashLayout.WIDTH, (double) getHeight() / PreSplashLayout.HEIGHT
+            );
+            draw.translate(
+                (getWidth() - PreSplashLayout.WIDTH * scale) / 2, (getHeight() - PreSplashLayout.HEIGHT * scale) / 2
+            );
             draw.scale(scale, scale);
             draw.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             draw.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
@@ -73,9 +83,4 @@ public final class SwingSplashRenderer extends JPanel {
         }
     }
 
-    private static void drawText(Graphics2D draw, String value, float x, float y, float size, int color) {
-        draw.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 1).deriveFont(size));
-        draw.setColor(new Color(color, true));
-        draw.drawString(value, x, y);
-    }
 }

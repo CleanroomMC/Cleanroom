@@ -442,7 +442,9 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
                 continue;
             }
             if (CleanroomEnvironment.side().isClient()) {
-                PreSplashManager.INSTANCE.notifyDetails(PreSplashPhase.CORE_MOD_LAUNCH, "Loading mixins: " + mod.file().getName());
+                PreSplashManager.INSTANCE.notifyDetails(
+                    PreSplashPhase.CORE_MOD_LAUNCH, "Loading mixins: " + mod.file().getName()
+                );
             }
             if (mod.coremod() == null) {
                 try {
@@ -470,7 +472,9 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
         findDerpMods(modsDir);
         if (fileDirector != null) {
             if (CleanroomEnvironment.side().isClient()) {
-                PreSplashManager.INSTANCE.notifyDetails(PreSplashPhase.CORE_MOD_LAUNCH, "Installing mods with File Director");
+                PreSplashManager.INSTANCE.notifyDetails(
+                    PreSplashPhase.CORE_MOD_LAUNCH, "Installing mods with File Director"
+                );
             }
             discoverFileDirectorMods(minecraftDirectory, classLoader);
         }
@@ -611,7 +615,9 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
             }
             discover(installed);
             if (CleanroomEnvironment.side().isClient()) {
-                PreSplashManager.INSTANCE.notifyDetails(PreSplashPhase.CORE_MOD_LAUNCH, "Finished discovering installed mods");
+                PreSplashManager.INSTANCE.notifyDetails(
+                    PreSplashPhase.CORE_MOD_LAUNCH, "Finished discovering installed mods"
+                );
             }
         }
     }
@@ -790,7 +796,9 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
                     addContainedDepsToClasspath(classLoader, attributes, containedDepsDir);
                 }
                 if (CleanroomEnvironment.side().isClient()) {
-                    PreSplashManager.INSTANCE.notifyDetails(PreSplashPhase.CORE_MOD_LAUNCH, "Loading launch plugin: " + file.getName());
+                    PreSplashManager.INSTANCE.notifyDetails(
+                        PreSplashPhase.CORE_MOD_LAUNCH, "Loading launch plugin: " + file.getName()
+                    );
                 }
                 CleanroomLog.get().info("Cascading tweaker {} from {}", discoveredMod.tweaker(), file.getName());
                 Integer sortOrder = Ints.tryParse(Strings.nullToEmpty(attributes.getValue("TweakOrder")));

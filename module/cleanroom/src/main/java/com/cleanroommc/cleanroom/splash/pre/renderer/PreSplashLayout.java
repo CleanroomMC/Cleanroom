@@ -19,6 +19,6 @@ public final class PreSplashLayout {
     public static final int GLOW_COLOR = 0xFF455D74;
     public static final boolean ENABLE_GLOW = false;
 
-    private PreSplashLayout() {
-    }
+    private PreSplashLayout() { }
+
 }

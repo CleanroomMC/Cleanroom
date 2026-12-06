@@ -10,5 +10,4 @@
 
 package com.cleanroommc.cleanroom.splash.pre;
 
-public record PreSplashState(String title, String message, String details) {
-}
+public record PreSplashState(String title, String message, String details) { }

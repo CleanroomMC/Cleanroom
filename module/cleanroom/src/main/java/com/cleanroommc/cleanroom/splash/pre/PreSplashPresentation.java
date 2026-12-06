@@ -16,12 +16,12 @@ import org.jspecify.annotations.Nullable;
 public final class PreSplashPresentation {
 
     private final PreSplashManager manager;
+
     private PreSplashState current;
 
     public PreSplashPresentation(PreSplashManager manager) {
         this.manager = manager;
-        current = Preconditions.checkNotNull(manager.peek(),
-                "The initial pre splash frame must be published.");
+        current = Preconditions.checkNotNull(manager.peek(), "The initial pre splash frame must be published.");
     }
 
     public boolean isFinished() {
@@ -48,4 +48,5 @@ public final class PreSplashPresentation {
         }
         return current;
     }
+
 }

@@ -8,7 +8,6 @@
  * This is visible-source software and is not open-source software.
  */
 
-@NullMarked
-package com.cleanroommc.cleanroom.splash.pre;
+@NullMarked package com.cleanroommc.cleanroom.splash.pre;
 
 import org.jspecify.annotations.NullMarked;
