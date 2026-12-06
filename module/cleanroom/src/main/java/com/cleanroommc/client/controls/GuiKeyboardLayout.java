@@ -74,11 +74,7 @@ public class GuiKeyboardLayout extends Gui {
 
     private static final int TAB_HEIGHT = 14;
     private static final int LEGEND_SWATCH_SIZE = 8;
-    private static final int[] LEGEND_TINTS = {
-        KEY_CONFLICT_TINT,
-        KEY_USED_TINT,
-        KEY_FREE_TINT
-    };
+    private static final int[] LEGEND_TINTS = { KEY_CONFLICT_TINT, KEY_USED_TINT, KEY_FREE_TINT };
 
     private static final KeyModifier[] MODIFIER_BUTTONS = {
         KeyModifier.NONE,
@@ -110,17 +106,18 @@ public class GuiKeyboardLayout extends Gui {
 
     private final int[] tabX = new int[MODIFIER_BUTTONS.length];
     private final int[] tabW = new int[MODIFIER_BUTTONS.length];
+
     private int tabY;
 
     private final String[] legendLabels = new String[LEGEND_TINTS.length];
     private final int[] legendTextX = new int[LEGEND_TINTS.length];
     private final int[] legendSwatchX = new int[LEGEND_TINTS.length];
+
     private int legendY;
 
     private int activeModifiersMask = KeyModifier.MASK_NONE;
 
-    @SuppressWarnings("unchecked")
-    private final List<KeyBinding>[] activeBindings = new List[256];
+    @SuppressWarnings("unchecked") private final List<KeyBinding>[] activeBindings = new List[256];
     private final int[] otherModifierCounts = new int[256];
     private final boolean[] conflictingKeys = new boolean[256];
     private final String[] countLabels = new String[256];
@@ -240,8 +237,8 @@ public class GuiKeyboardLayout extends Gui {
         }
         for (int i = 0; i < LEGEND_TINTS.length; i++) {
             emitButtonQuads(
-                buf, legendSwatchX[i], legendY,
-                legendSwatchX[i] + LEGEND_SWATCH_SIZE, legendY + LEGEND_SWATCH_SIZE, LEGEND_TINTS[i]
+                buf, legendSwatchX[i], legendY, legendSwatchX[i] + LEGEND_SWATCH_SIZE, legendY + LEGEND_SWATCH_SIZE,
+                LEGEND_TINTS[i]
             );
         }
         for (int i = 0; i < LAYOUT.size(); i++) {
@@ -340,7 +337,9 @@ public class GuiKeyboardLayout extends Gui {
             GlStateManager.pushMatrix();
             GlStateManager.translate((x1 + x2) * 0.5F, (y1 + y2) * 0.5F, 0.0F);
             GlStateManager.scale(scale, scale, 1.0F);
-            font.drawStringWithShadow(key.label(), -keyLabelW[index] * 0.5F, -font.FONT_HEIGHT * 0.5F + 0.5F, textColor);
+            font.drawStringWithShadow(
+                key.label(), -keyLabelW[index] * 0.5F, -font.FONT_HEIGHT * 0.5F + 0.5F, textColor
+            );
             GlStateManager.popMatrix();
         }
 
@@ -447,16 +446,16 @@ public class GuiKeyboardLayout extends Gui {
         emitQuad(buf, x2 - rightW, y1, BTN_TEX_X + BTN_TEX_W - rightW, BTN_TEX_Y, rightW, topH, r, g, b, a);
         emitQuad(buf, x1, y2 - bottomH, BTN_TEX_X, BTN_TEX_Y + BTN_TEX_H - bottomH, leftW, bottomH, r, g, b, a);
         emitQuad(
-            buf, x2 - rightW, y2 - bottomH, BTN_TEX_X + BTN_TEX_W - rightW, BTN_TEX_Y + BTN_TEX_H - bottomH,
-            rightW, bottomH, r, g, b, a
+            buf, x2 - rightW, y2 - bottomH, BTN_TEX_X + BTN_TEX_W - rightW, BTN_TEX_Y + BTN_TEX_H - bottomH, rightW,
+            bottomH, r, g, b, a
         );
 
         for (int ox = 0; ox < midW; ox += srcMidW) {
             int cw = Math.min(srcMidW, midW - ox);
             emitQuad(buf, x1 + leftW + ox, y1, BTN_TEX_X + 3, BTN_TEX_Y, cw, topH, r, g, b, a);
             emitQuad(
-                buf, x1 + leftW + ox, y2 - bottomH, BTN_TEX_X + 3, BTN_TEX_Y + BTN_TEX_H - bottomH,
-                cw, bottomH, r, g, b, a
+                buf, x1 + leftW + ox, y2 - bottomH, BTN_TEX_X + 3, BTN_TEX_Y + BTN_TEX_H - bottomH, cw, bottomH, r, g,
+                b, a
             );
         }
 
@@ -464,8 +463,8 @@ public class GuiKeyboardLayout extends Gui {
             int ch = Math.min(srcMidH, midH - oy);
             emitQuad(buf, x1, y1 + topH + oy, BTN_TEX_X, BTN_TEX_Y + 3, leftW, ch, r, g, b, a);
             emitQuad(
-                buf, x2 - rightW, y1 + topH + oy, BTN_TEX_X + BTN_TEX_W - rightW, BTN_TEX_Y + 3,
-                rightW, ch, r, g, b, a
+                buf, x2 - rightW, y1 + topH + oy, BTN_TEX_X + BTN_TEX_W - rightW, BTN_TEX_Y + 3, rightW, ch, r, g, b,
+                a
             );
         }
 
