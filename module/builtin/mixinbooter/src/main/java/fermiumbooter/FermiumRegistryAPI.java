@@ -5,6 +5,7 @@ import zone.rong.mixinbooter.service.ModDiscoverer;
 
 import java.util.function.Supplier;
 
+@Deprecated
 public abstract class FermiumRegistryAPI {
 
     public static void enqueueMixin(String... configurations) {

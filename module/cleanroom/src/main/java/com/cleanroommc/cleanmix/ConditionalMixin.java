@@ -243,6 +243,24 @@ public final class ConditionalMixin {
      * @return whether the configurations were added
      */
     public boolean register() {
+        if (!this.test()) {
+            return false;
+        }
+        ILogger logger = MixinService.getService().getLogger("CleanMix");
+        for (String configuration : this.configurations) {
+            logger.info("Adding [{}] mixin configuration.", configuration);
+            Mixins.addConfiguration(configuration);
+        }
+        return true;
+    }
+
+    /**
+     * Checks every condition, option and mod rule like {@link #register()} without adding the configurations, such
+     * as from a mixin plugin deciding on single mixins.
+     *
+     * @return whether {@link #register()} would add the configurations
+     */
+    public boolean test() {
         ILogger logger = MixinService.getService().getLogger("CleanMix");
         String configurations = Arrays.toString(this.configurations);
         // Options turned off are common and the user's own choice
@@ -280,10 +298,6 @@ public final class ConditionalMixin {
                 logger.info("Skipping {} as it {}.", configurations, String.join(", and ", unmet));
             }
             return false;
-        }
-        for (String configuration : this.configurations) {
-            logger.info("Adding [{}] mixin configuration.", configuration);
-            Mixins.addConfiguration(configuration);
         }
         return true;
     }
