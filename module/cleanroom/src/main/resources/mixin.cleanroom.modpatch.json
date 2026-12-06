@@ -14,7 +14,7 @@
     "lockdown.GuiMainMenuTweakedMixin",
     "mcjtylib.AbstractContainerWidgetMixin",
     "mcjtylib.SliderMixin",
-    "projectred_core.WirePropagatorMixin",
+    "projectredcore.WirePropagatorMixin",
     "waterpower.ClassEngineMixin",
     "xaeroplus.ChunkHighlightSavingCacheMixin"
   ]
