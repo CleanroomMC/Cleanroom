@@ -41,12 +41,13 @@ cleanroom.gui.website=Website
 cleanroom.gui.submit_bug=Submit Bug
 cleanroom.gui.mod_id=Mod ID: %s
 
-cleanroom.gui.controls.sort=Sort by: %s
+cleanroom.gui.controls.sort=Sort: %s
 cleanroom.gui.controls.filter=Filter: %s
-cleanroom.gui.controls.search=Search by: %s
+cleanroom.gui.controls.group=Group: %s
 cleanroom.gui.controls.layout=Toggle layout
 cleanroom.gui.controls.mode.category=Category
 cleanroom.gui.controls.mode.name=Name
+cleanroom.gui.controls.mode.mod=Mod
 cleanroom.gui.controls.mode.key=Key
 cleanroom.gui.controls.mode.none=None
 cleanroom.gui.controls.mode.conflict=Conflict
