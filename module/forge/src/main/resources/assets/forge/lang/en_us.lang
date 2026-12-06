@@ -241,7 +241,7 @@ forge.controlsgui.control_shift=CTRL + SHIFT + %s
 forge.controlsgui.control_shift.mac=CMD + SHIFT + %s
 forge.controlsgui.control_alt=CTRL + ALT + %s
 forge.controlsgui.control_alt.mac=CMD + ALT + %s
-forge.controlsgui.control_alt_shift=CTRL + ALT + SHIFT  + %s
+forge.controlsgui.control_alt_shift=CTRL + ALT + SHIFT + %s
 forge.controlsgui.control_alt_shift.mac=CMD + ALT + SHIFT + %s
 forge.controlsgui.alt_shift=ALT + SHIFT + %s
 
