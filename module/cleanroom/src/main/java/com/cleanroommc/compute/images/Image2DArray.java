@@ -436,14 +436,14 @@ public final class Image2DArray extends Image<Vector3L> {
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, short[], boolean, CommandQueue.Event...)
+     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, short[], CommandQueue.Event...)
      * @author EΣrie
      */
     @Override
-    public long read(MemoryStack stack, CommandQueue commandQueue, Vector3L from, int mipmap, Vector3L size, long rowPitch, long slicePitch, short [] array, boolean blocking, CommandQueue.Event... dependencies) {
+    public long read(MemoryStack stack, CommandQueue commandQueue, Vector3L from, int mipmap, Vector3L size,
+                     long rowPitch, long slicePitch, short [] array, CommandQueue.Event... dependencies) {
         Preconditions.checkArgument(from.x + size.x <= this.size.x);
         Preconditions.checkArgument(from.y + size.y <= this.size.y);
         Preconditions.checkArgument(from.z + size.z <= this.length);
@@ -452,25 +452,24 @@ public final class Image2DArray extends Image<Vector3L> {
 
         try (MemoryStack substack = stack.push()) {
             PointerBuffer waitList = null;
-            if (dependencies != null && dependencies.length > 0)
+            if (dependencies.length > 0)
                 waitList = substack.mallocPointer(dependencies.length).put(CommandQueue.eventIDs(dependencies)).rewind();
             PointerBuffer ev = substack.mallocPointer(1);
             if (this.isGLTexture()) {
                 CL12GL.clEnqueueAcquireGLObjects(commandQueue.commandQueue, this.handle, waitList, ev);
-                if (dependencies != null)
-                    for (CommandQueue.Event dependency : dependencies)
-                        dependency.close();
+                for (CommandQueue.Event dependency : dependencies)
+                    dependency.close();
                 waitList = substack.mallocPointer(1).put(0, ev.get(0));
             }
             handleEnqueueReadWriteImageError(CL12.clEnqueueReadImage(
-                    commandQueue.commandQueue, this.handle, blocking,
+                    commandQueue.commandQueue, this.handle, true,
                     getCoordinates(substack, from, mipmap), getRegion(substack, size),
                     rowPitch, slicePitch, array, waitList, ev
             ));
-            if (dependencies != null && !this.isGLTexture())
+            if (!this.isGLTexture())
                 for (CommandQueue.Event dependency : dependencies)
                     dependency.close();
-            else if (this.isGLTexture()) {
+            else {
                 waitList.put(0, ev.get(0)).rewind();
                 CL12GL.clEnqueueReleaseGLObjects(commandQueue.commandQueue, this.handle,
                         waitList.slice(0, 1), ev);
@@ -489,14 +488,14 @@ public final class Image2DArray extends Image<Vector3L> {
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, int[], boolean, CommandQueue.Event...)
+     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, int[], CommandQueue.Event...)
      * @author EΣrie
      */
     @Override
-    public long read(MemoryStack stack, CommandQueue commandQueue, Vector3L from, int mipmap, Vector3L size, long rowPitch, long slicePitch, int [] array, boolean blocking, CommandQueue.Event... dependencies) {
+    public long read(MemoryStack stack, CommandQueue commandQueue, Vector3L from, int mipmap, Vector3L size,
+                     long rowPitch, long slicePitch, int [] array, CommandQueue.Event... dependencies) {
         Preconditions.checkArgument(from.x + size.x <= this.size.x);
         Preconditions.checkArgument(from.y + size.y <= this.size.y);
         Preconditions.checkArgument(from.z + size.z <= this.length);
@@ -505,25 +504,24 @@ public final class Image2DArray extends Image<Vector3L> {
 
         try (MemoryStack substack = stack.push()) {
             PointerBuffer waitList = null;
-            if (dependencies != null && dependencies.length > 0)
+            if (dependencies.length > 0)
                 waitList = substack.mallocPointer(dependencies.length).put(CommandQueue.eventIDs(dependencies)).rewind();
             PointerBuffer ev = substack.mallocPointer(1);
             if (this.isGLTexture()) {
                 CL12GL.clEnqueueAcquireGLObjects(commandQueue.commandQueue, this.handle, waitList, ev);
-                if (dependencies != null)
-                    for (CommandQueue.Event dependency : dependencies)
-                        dependency.close();
+                for (CommandQueue.Event dependency : dependencies)
+                    dependency.close();
                 waitList = substack.mallocPointer(1).put(0, ev.get(0));
             }
             handleEnqueueReadWriteImageError(CL12.clEnqueueReadImage(
-                    commandQueue.commandQueue, this.handle, blocking,
+                    commandQueue.commandQueue, this.handle, true,
                     getCoordinates(substack, from, mipmap), getRegion(substack, size),
                     rowPitch, slicePitch, array, waitList, ev
             ));
-            if (dependencies != null && !this.isGLTexture())
+            if (!this.isGLTexture())
                 for (CommandQueue.Event dependency : dependencies)
                     dependency.close();
-            else if (this.isGLTexture()) {
+            else {
                 waitList.put(0, ev.get(0)).rewind();
                 CL12GL.clEnqueueReleaseGLObjects(commandQueue.commandQueue, this.handle,
                         waitList.slice(0, 1), ev);
@@ -542,14 +540,14 @@ public final class Image2DArray extends Image<Vector3L> {
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, float[], boolean, CommandQueue.Event...)
+     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, float[], CommandQueue.Event...)
      * @author EΣrie
      */
     @Override
-    public long read(MemoryStack stack, CommandQueue commandQueue, Vector3L from, int mipmap, Vector3L size, long rowPitch, long slicePitch, float [] array, boolean blocking, CommandQueue.Event... dependencies) {
+    public long read(MemoryStack stack, CommandQueue commandQueue, Vector3L from, int mipmap, Vector3L size,
+                     long rowPitch, long slicePitch, float [] array, CommandQueue.Event... dependencies) {
         Preconditions.checkArgument(from.x + size.x <= this.size.x);
         Preconditions.checkArgument(from.y + size.y <= this.size.y);
         Preconditions.checkArgument(from.z + size.z <= this.length);
@@ -558,25 +556,24 @@ public final class Image2DArray extends Image<Vector3L> {
 
         try (MemoryStack substack = stack.push()) {
             PointerBuffer waitList = null;
-            if (dependencies != null && dependencies.length > 0)
+            if (dependencies.length > 0)
                 waitList = substack.mallocPointer(dependencies.length).put(CommandQueue.eventIDs(dependencies)).rewind();
             PointerBuffer ev = substack.mallocPointer(1);
             if (this.isGLTexture()) {
                 CL12GL.clEnqueueAcquireGLObjects(commandQueue.commandQueue, this.handle, waitList, ev);
-                if (dependencies != null)
-                    for (CommandQueue.Event dependency : dependencies)
-                        dependency.close();
+                for (CommandQueue.Event dependency : dependencies)
+                    dependency.close();
                 waitList = substack.mallocPointer(1).put(0, ev.get(0));
             }
             handleEnqueueReadWriteImageError(CL12.clEnqueueReadImage(
-                    commandQueue.commandQueue, this.handle, blocking,
+                    commandQueue.commandQueue, this.handle, true,
                     getCoordinates(substack, from, mipmap), getRegion(substack, size),
                     rowPitch, slicePitch, array, waitList, ev
             ));
-            if (dependencies != null && !this.isGLTexture())
+            if (!this.isGLTexture())
                 for (CommandQueue.Event dependency : dependencies)
                     dependency.close();
-            else if (this.isGLTexture()) {
+            else {
                 waitList.put(0, ev.get(0)).rewind();
                 CL12GL.clEnqueueReleaseGLObjects(commandQueue.commandQueue, this.handle,
                         waitList.slice(0, 1), ev);
@@ -595,14 +592,14 @@ public final class Image2DArray extends Image<Vector3L> {
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, double[], boolean, CommandQueue.Event...)
+     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, double[], CommandQueue.Event...)
      * @author EΣrie
      */
     @Override
-    public long read(MemoryStack stack, CommandQueue commandQueue, Vector3L from, int mipmap, Vector3L size, long rowPitch, long slicePitch, double [] array, boolean blocking, CommandQueue.Event... dependencies) {
+    public long read(MemoryStack stack, CommandQueue commandQueue, Vector3L from, int mipmap, Vector3L size,
+                     long rowPitch, long slicePitch, double [] array, CommandQueue.Event... dependencies) {
         Preconditions.checkArgument(from.x + size.x <= this.size.x);
         Preconditions.checkArgument(from.y + size.y <= this.size.y);
         Preconditions.checkArgument(from.z + size.z <= this.length);
@@ -611,25 +608,24 @@ public final class Image2DArray extends Image<Vector3L> {
 
         try (MemoryStack substack = stack.push()) {
             PointerBuffer waitList = null;
-            if (dependencies != null && dependencies.length > 0)
+            if (dependencies.length > 0)
                 waitList = substack.mallocPointer(dependencies.length).put(CommandQueue.eventIDs(dependencies)).rewind();
             PointerBuffer ev = substack.mallocPointer(1);
             if (this.isGLTexture()) {
                 CL12GL.clEnqueueAcquireGLObjects(commandQueue.commandQueue, this.handle, waitList, ev);
-                if (dependencies != null)
-                    for (CommandQueue.Event dependency : dependencies)
-                        dependency.close();
+                for (CommandQueue.Event dependency : dependencies)
+                    dependency.close();
                 waitList = substack.mallocPointer(1).put(0, ev.get(0));
             }
             handleEnqueueReadWriteImageError(CL12.clEnqueueReadImage(
-                    commandQueue.commandQueue, this.handle, blocking,
+                    commandQueue.commandQueue, this.handle, true,
                     getCoordinates(substack, from, mipmap), getRegion(substack, size),
                     rowPitch, slicePitch, array, waitList, ev
             ));
-            if (dependencies != null && !this.isGLTexture())
+            if (!this.isGLTexture())
                 for (CommandQueue.Event dependency : dependencies)
                     dependency.close();
-            else if (this.isGLTexture()) {
+            else {
                 waitList.put(0, ev.get(0)).rewind();
                 CL12GL.clEnqueueReleaseGLObjects(commandQueue.commandQueue, this.handle,
                         waitList.slice(0, 1), ev);
@@ -715,14 +711,14 @@ public final class Image2DArray extends Image<Vector3L> {
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, short[], boolean, CommandQueue.Event...)
+     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, short[], CommandQueue.Event...)
      * @author EΣrie
      */
     @Override
-    public long write(MemoryStack stack, CommandQueue commandQueue, Vector3L from, int mipmap, Vector3L size, long rowPitch, long slicePitch, short [] array, boolean blocking, CommandQueue.Event... dependencies) {
+    public long write(MemoryStack stack, CommandQueue commandQueue, Vector3L from, int mipmap, Vector3L size,
+                      long rowPitch, long slicePitch, short [] array, CommandQueue.Event... dependencies) {
         Preconditions.checkArgument(from.x + size.x <= this.size.x);
         Preconditions.checkArgument(from.y + size.y <= this.size.y);
         Preconditions.checkArgument(from.z + size.z <= this.length);
@@ -731,25 +727,24 @@ public final class Image2DArray extends Image<Vector3L> {
 
         try (MemoryStack substack = stack.push()) {
             PointerBuffer waitList = null;
-            if (dependencies != null && dependencies.length > 0)
+            if (dependencies.length > 0)
                 waitList = substack.mallocPointer(dependencies.length).put(CommandQueue.eventIDs(dependencies)).rewind();
             PointerBuffer ev = substack.mallocPointer(1);
             if (this.isGLTexture()) {
                 CL12GL.clEnqueueAcquireGLObjects(commandQueue.commandQueue, this.handle, waitList, ev);
-                if (dependencies != null)
-                    for (CommandQueue.Event dependency : dependencies)
-                        dependency.close();
+                for (CommandQueue.Event dependency : dependencies)
+                    dependency.close();
                 waitList = substack.mallocPointer(1).put(0, ev.get(0));
             }
             handleEnqueueReadWriteImageError(CL12.clEnqueueWriteImage(
-                    commandQueue.commandQueue, this.handle, blocking,
+                    commandQueue.commandQueue, this.handle, true,
                     getCoordinates(substack, from, mipmap), getRegion(substack, size),
                     rowPitch, slicePitch, array, waitList, ev
             ));
-            if (dependencies != null && !this.isGLTexture())
+            if (!this.isGLTexture())
                 for (CommandQueue.Event dependency : dependencies)
                     dependency.close();
-            else if (this.isGLTexture()) {
+            else {
                 waitList.put(0, ev.get(0)).rewind();
                 CL12GL.clEnqueueReleaseGLObjects(commandQueue.commandQueue, this.handle,
                         waitList.slice(0, 1), ev);
@@ -768,14 +763,14 @@ public final class Image2DArray extends Image<Vector3L> {
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, int[], boolean, CommandQueue.Event...)
+     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, int[], CommandQueue.Event...)
      * @author EΣrie
      */
     @Override
-    public long write(MemoryStack stack, CommandQueue commandQueue, Vector3L from, int mipmap, Vector3L size, long rowPitch, long slicePitch, int [] array, boolean blocking, CommandQueue.Event... dependencies) {
+    public long write(MemoryStack stack, CommandQueue commandQueue, Vector3L from, int mipmap, Vector3L size,
+                      long rowPitch, long slicePitch, int [] array, CommandQueue.Event... dependencies) {
         Preconditions.checkArgument(from.x + size.x <= this.size.x);
         Preconditions.checkArgument(from.y + size.y <= this.size.y);
         Preconditions.checkArgument(from.z + size.z <= this.length);
@@ -784,25 +779,24 @@ public final class Image2DArray extends Image<Vector3L> {
 
         try (MemoryStack substack = stack.push()) {
             PointerBuffer waitList = null;
-            if (dependencies != null && dependencies.length > 0)
+            if (dependencies.length > 0)
                 waitList = substack.mallocPointer(dependencies.length).put(CommandQueue.eventIDs(dependencies)).rewind();
             PointerBuffer ev = substack.mallocPointer(1);
             if (this.isGLTexture()) {
                 CL12GL.clEnqueueAcquireGLObjects(commandQueue.commandQueue, this.handle, waitList, ev);
-                if (dependencies != null)
-                    for (CommandQueue.Event dependency : dependencies)
-                        dependency.close();
+                for (CommandQueue.Event dependency : dependencies)
+                    dependency.close();
                 waitList = substack.mallocPointer(1).put(0, ev.get(0));
             }
             handleEnqueueReadWriteImageError(CL12.clEnqueueWriteImage(
-                    commandQueue.commandQueue, this.handle, blocking,
+                    commandQueue.commandQueue, this.handle, true,
                     getCoordinates(substack, from, mipmap), getRegion(substack, size),
                     rowPitch, slicePitch, array, waitList, ev
             ));
-            if (dependencies != null && !this.isGLTexture())
+            if (!this.isGLTexture())
                 for (CommandQueue.Event dependency : dependencies)
                     dependency.close();
-            else if (this.isGLTexture()) {
+            else {
                 waitList.put(0, ev.get(0)).rewind();
                 CL12GL.clEnqueueReleaseGLObjects(commandQueue.commandQueue, this.handle,
                         waitList.slice(0, 1), ev);
@@ -821,14 +815,14 @@ public final class Image2DArray extends Image<Vector3L> {
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, float[], boolean, CommandQueue.Event...)
+     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, float[], CommandQueue.Event...)
      * @author EΣrie
      */
     @Override
-    public long write(MemoryStack stack, CommandQueue commandQueue, Vector3L from, int mipmap, Vector3L size, long rowPitch, long slicePitch, float [] array, boolean blocking, CommandQueue.Event... dependencies) {
+    public long write(MemoryStack stack, CommandQueue commandQueue, Vector3L from, int mipmap, Vector3L size,
+                      long rowPitch, long slicePitch, float [] array, CommandQueue.Event... dependencies) {
         Preconditions.checkArgument(from.x + size.x <= this.size.x);
         Preconditions.checkArgument(from.y + size.y <= this.size.y);
         Preconditions.checkArgument(from.z + size.z <= this.length);
@@ -837,25 +831,24 @@ public final class Image2DArray extends Image<Vector3L> {
 
         try (MemoryStack substack = stack.push()) {
             PointerBuffer waitList = null;
-            if (dependencies != null && dependencies.length > 0)
+            if (dependencies.length > 0)
                 waitList = substack.mallocPointer(dependencies.length).put(CommandQueue.eventIDs(dependencies)).rewind();
             PointerBuffer ev = substack.mallocPointer(1);
             if (this.isGLTexture()) {
                 CL12GL.clEnqueueAcquireGLObjects(commandQueue.commandQueue, this.handle, waitList, ev);
-                if (dependencies != null)
-                    for (CommandQueue.Event dependency : dependencies)
-                        dependency.close();
+                for (CommandQueue.Event dependency : dependencies)
+                    dependency.close();
                 waitList = substack.mallocPointer(1).put(0, ev.get(0));
             }
             handleEnqueueReadWriteImageError(CL12.clEnqueueWriteImage(
-                    commandQueue.commandQueue, this.handle, blocking,
+                    commandQueue.commandQueue, this.handle, true,
                     getCoordinates(substack, from, mipmap), getRegion(substack, size),
                     rowPitch, slicePitch, array, waitList, ev
             ));
-            if (dependencies != null && !this.isGLTexture())
+            if (!this.isGLTexture())
                 for (CommandQueue.Event dependency : dependencies)
                     dependency.close();
-            else if (this.isGLTexture()) {
+            else {
                 waitList.put(0, ev.get(0)).rewind();
                 CL12GL.clEnqueueReleaseGLObjects(commandQueue.commandQueue, this.handle,
                         waitList.slice(0, 1), ev);
@@ -874,14 +867,14 @@ public final class Image2DArray extends Image<Vector3L> {
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, double[], boolean, CommandQueue.Event...)
+     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, double[], CommandQueue.Event...)
      * @author EΣrie
      */
     @Override
-    public long write(MemoryStack stack, CommandQueue commandQueue, Vector3L from, int mipmap, Vector3L size, long rowPitch, long slicePitch, double [] array, boolean blocking, CommandQueue.Event... dependencies) {
+    public long write(MemoryStack stack, CommandQueue commandQueue, Vector3L from, int mipmap, Vector3L size,
+                      long rowPitch, long slicePitch, double [] array, CommandQueue.Event... dependencies) {
         Preconditions.checkArgument(from.x + size.x <= this.size.x);
         Preconditions.checkArgument(from.y + size.y <= this.size.y);
         Preconditions.checkArgument(from.z + size.z <= this.length);
@@ -890,25 +883,24 @@ public final class Image2DArray extends Image<Vector3L> {
 
         try (MemoryStack substack = stack.push()) {
             PointerBuffer waitList = null;
-            if (dependencies != null && dependencies.length > 0)
+            if (dependencies.length > 0)
                 waitList = substack.mallocPointer(dependencies.length).put(CommandQueue.eventIDs(dependencies)).rewind();
             PointerBuffer ev = substack.mallocPointer(1);
             if (this.isGLTexture()) {
                 CL12GL.clEnqueueAcquireGLObjects(commandQueue.commandQueue, this.handle, waitList, ev);
-                if (dependencies != null)
-                    for (CommandQueue.Event dependency : dependencies)
-                        dependency.close();
+                for (CommandQueue.Event dependency : dependencies)
+                    dependency.close();
                 waitList = substack.mallocPointer(1).put(0, ev.get(0));
             }
             handleEnqueueReadWriteImageError(CL12.clEnqueueWriteImage(
-                    commandQueue.commandQueue, this.handle, blocking,
+                    commandQueue.commandQueue, this.handle, true,
                     getCoordinates(substack, from, mipmap), getRegion(substack, size),
                     rowPitch, slicePitch, array, waitList, ev
             ));
-            if (dependencies != null && !this.isGLTexture())
+            if (!this.isGLTexture())
                 for (CommandQueue.Event dependency : dependencies)
                     dependency.close();
-            else if (this.isGLTexture()) {
+            else {
                 waitList.put(0, ev.get(0)).rewind();
                 CL12GL.clEnqueueReleaseGLObjects(commandQueue.commandQueue, this.handle,
                         waitList.slice(0, 1), ev);
@@ -919,7 +911,7 @@ public final class Image2DArray extends Image<Vector3L> {
 
     private static PointerBuffer makeParameterBuffer(MemoryStack stack, Vector3L from, Vector3L region, int mipmap, CommandQueue.Event... dependencies) {
         int bufLen = 8;
-        if (dependencies != null && dependencies.length > 0)
+        if (dependencies.length > 0)
             bufLen += dependencies.length;
         PointerBuffer coordinates = stack.mallocPointer(bufLen);
         coordinates.put(from.x);
@@ -929,7 +921,7 @@ public final class Image2DArray extends Image<Vector3L> {
         coordinates.put(region.x);
         coordinates.put(region.y);
         coordinates.put(region.z);
-        if (dependencies != null && dependencies.length > 0)
+        if (dependencies.length > 0)
             coordinates.put(CommandQueue.eventIDs(dependencies));
         return coordinates.rewind();
     }
