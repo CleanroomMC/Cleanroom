@@ -12,14 +12,21 @@ package com.cleanroommc.client.controls;
 
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import org.apache.commons.lang3.ArrayUtils;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
+import net.minecraft.client.gui.GuiControls;
+import net.minecraft.client.gui.GuiKeyBindingList;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraftforge.client.settings.KeyModifier;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.Consumer;
 
 @SideOnly(Side.CLIENT)
 public final class GuiControlsHooks {
@@ -93,6 +100,63 @@ public final class GuiControlsHooks {
             return I18n.format(bind1.getKeyCategory()).compareTo(I18n.format(bind2.getKeyCategory()));
         }
         return Integer.compare(c2, c1);
+    }
+
+    public static boolean search(KeyBinding keyBinding, List<SearchTokenizer.Token> tokens) {
+        for (SearchTokenizer.Token token : tokens) {
+            if (token.mapping()) {
+                String[] kv = token.text().split(":", 2);
+                KeyInfo info = KeyInfo.get(kv[0]);
+                if (info == null) {
+                    continue;
+                }
+
+                if (!info.contains(keyBinding, kv[1])) {
+                    return false;
+                }
+            } else if (!KeyInfo.NAME.contains(keyBinding, token.text())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public static void buildKeyBindingList(
+        GuiKeyBindingList gui, GuiControls parentGui, Consumer<String> addCategory,
+        Consumer<KeyBinding> addKeyBinding) {
+        KeyBinding[] akeybinding = ArrayUtils.clone(parentGui.mc.gameSettings.keyBindings);
+        Arrays.sort(akeybinding);
+        String s = null;
+
+        List<SearchTokenizer.Token> tokens = SearchTokenizer.tokenize(parentGui.currentSearch());
+
+        for (KeyBinding keybinding : akeybinding) {
+            if (!FilterBy.mode.check(keybinding)) {
+                continue;
+            }
+            if (!GuiControlsHooks.search(keybinding, tokens)) {
+                continue;
+            }
+
+            String s1 = keybinding.getKeyCategory();
+            if (GroupBy.isCategory() && !s1.equals(s)) {
+                s = s1;
+                addCategory.accept(s1);
+            }
+
+            s1 = keybinding.getModName();
+            if (GroupBy.isMod() && !s1.equals(s)) {
+                s = s1;
+                addCategory.accept(s1);
+            }
+
+            int j = parentGui.mc.fontRenderer.getStringWidth(I18n.format(keybinding.getKeyDescription()));
+            if (j > gui.getMaxListLabelWidth()) {
+                gui.setMaxListLabelWidth(j);
+            }
+
+            addKeyBinding.accept(keybinding);
+        }
     }
 
     public enum SortBy implements IncrementalEnum {

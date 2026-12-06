@@ -134,7 +134,7 @@
                  GuiKeyBindingList.this.mc.gameSettings.setOptionKeyBinding(this.keybinding, this.keybinding.getKeyCodeDefault());
                  KeyBinding.resetKeyBindingArrayAndHash();
                  return true;
-@@ -207,4 +192,38 @@
+@@ -207,4 +192,20 @@
          public void updatePosition(int slotIndex, int x, int y, float partialTicks) {
          }
      }
@@ -143,33 +143,15 @@
 +
 +    public void cleanroom$updateList() {
 +        listEntries.clear();
-+        KeyBinding[] akeybinding = ArrayUtils.clone(this.mc.gameSettings.keyBindings);
-+        Arrays.sort(akeybinding);
-+        String s = null;
++        com.cleanroommc.client.controls.GuiControlsHooks.buildKeyBindingList(this, controlsScreen, c -> listEntries.add(new GuiKeyBindingList.CategoryEntry(c)), k -> listEntries.add(new GuiKeyBindingList.KeyEntry(k)));
++    }
 +
-+        for (KeyBinding keybinding : akeybinding) {
-+            if (!com.cleanroommc.client.controls.GuiControlsHooks.FilterBy.mode().check(keybinding)) continue;
-+//            if (!GuiControls.searchMode().allow(keybinding, controlsScreen.currentSearch())) continue;
++    public int getMaxListLabelWidth() {
++        return this.maxListLabelWidth;
++    }
 +
-+            String s1 = keybinding.getKeyCategory();
-+            if (com.cleanroommc.client.controls.GuiControlsHooks.GroupBy.isCategory() && !s1.equals(s)) {
-+                s = s1;
-+                listEntries.add(new GuiKeyBindingList.CategoryEntry(s1));
-+            }
-+
-+            s1 = keybinding.getModName();
-+            if (com.cleanroommc.client.controls.GuiControlsHooks.GroupBy.isMod() && !s1.equals(s)) {
-+                s = s1;
-+                listEntries.add(new GuiKeyBindingList.CategoryEntry(s1));
-+            }
-+
-+            int j = this.mc.fontRenderer.getStringWidth(I18n.format(keybinding.getKeyDescription()));
-+            if (j > this.maxListLabelWidth) {
-+                this.maxListLabelWidth = j;
-+            }
-+
-+            listEntries.add(new GuiKeyBindingList.KeyEntry(keybinding));
-+        }
++    public void setMaxListLabelWidth(int maxListLabelWidth) {
++        this.maxListLabelWidth = maxListLabelWidth;
 +    }
 +    /* ========================================= CLEANROOM END ======================================*/
  }
