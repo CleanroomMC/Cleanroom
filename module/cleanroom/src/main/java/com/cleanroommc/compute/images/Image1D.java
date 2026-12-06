@@ -434,17 +434,16 @@ public sealed class Image1D extends Image<Long> permits Image1DBuffer{
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, short[], boolean, CommandQueue.Event...)
+     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, short[], CommandQueue.Event...)
      * @author EΣrie
      */
     @Override
     public long read(MemoryStack stack, CommandQueue commandQueue,
                      Long from, int mipmap, Long size,
                      long rowPitch, long slicePitch, short [] array,
-                     boolean blocking, CommandQueue.Event... dependencies) {
+                     CommandQueue.Event... dependencies) {
         Preconditions.checkArgument(!commandQueue.isClosed());
         Preconditions.checkArgument(from + size <= this.size.x);
         Preconditions.checkArgument(mipmap >= 0 && mipmap < Math.max(1, this.mipmaps));
@@ -460,7 +459,7 @@ public sealed class Image1D extends Image<Long> permits Image1DBuffer{
                 waitList = substack.mallocPointer(1).put(0, ev.get(0));
             }
             handleEnqueueReadWriteImageError(CL12.clEnqueueReadImage(
-                    commandQueue.commandQueue, this.handle, blocking,
+                    commandQueue.commandQueue, this.handle, true,
                     getCoordinates(substack, from, mipmap), getRegion(substack, size),
                     rowPitch, slicePitch, array, this.isGLTexture() ? waitList.slice(0, 1) : waitList, ev
             ));
@@ -485,14 +484,13 @@ public sealed class Image1D extends Image<Long> permits Image1DBuffer{
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, int[], boolean, CommandQueue.Event...)
+     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, int[], CommandQueue.Event...)
      * @author EΣrie
      */
     @Override
-    public long read(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch, long slicePitch, int [] array, boolean blocking, CommandQueue.Event... dependencies) {
+    public long read(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch, long slicePitch, int [] array, CommandQueue.Event... dependencies) {
         Preconditions.checkArgument(!commandQueue.isClosed());
         Preconditions.checkArgument(from + size <= this.size.x);
         Preconditions.checkArgument(mipmap >= 0 && mipmap < Math.max(1, this.mipmaps));
@@ -508,7 +506,7 @@ public sealed class Image1D extends Image<Long> permits Image1DBuffer{
                 waitList = substack.mallocPointer(1).put(0, ev.get(0));
             }
             handleEnqueueReadWriteImageError(CL12.clEnqueueReadImage(
-                    commandQueue.commandQueue, this.handle, blocking,
+                    commandQueue.commandQueue, this.handle, true,
                     getCoordinates(substack, from, mipmap), getRegion(substack, size),
                     rowPitch, slicePitch, array, this.isGLTexture() ? waitList.slice(0, 1) : waitList, ev
             ));
@@ -533,14 +531,13 @@ public sealed class Image1D extends Image<Long> permits Image1DBuffer{
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, float[], boolean, CommandQueue.Event...)
+     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, float[], CommandQueue.Event...)
      * @author EΣrie
      */
     @Override
-    public long read(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch, long slicePitch, float [] array, boolean blocking, CommandQueue.Event... dependencies) {
+    public long read(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch, long slicePitch, float [] array, CommandQueue.Event... dependencies) {
         Preconditions.checkArgument(!commandQueue.isClosed());
         Preconditions.checkArgument(from + size <= this.size.x);
         Preconditions.checkArgument(mipmap >= 0 && mipmap < Math.max(1, this.mipmaps));
@@ -556,7 +553,7 @@ public sealed class Image1D extends Image<Long> permits Image1DBuffer{
                 waitList = substack.mallocPointer(1).put(0, ev.get(0));
             }
             handleEnqueueReadWriteImageError(CL12.clEnqueueReadImage(
-                    commandQueue.commandQueue, this.handle, blocking,
+                    commandQueue.commandQueue, this.handle, true,
                     getCoordinates(substack, from, mipmap), getRegion(substack, size),
                     rowPitch, slicePitch, array, this.isGLTexture() ? waitList.slice(0, 1) : waitList, ev
             ));
@@ -581,14 +578,13 @@ public sealed class Image1D extends Image<Long> permits Image1DBuffer{
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, double[], boolean, CommandQueue.Event...)
+     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, double[], CommandQueue.Event...)
      * @author EΣrie
      */
     @Override
-    public long read(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch, long slicePitch, double [] array, boolean blocking, CommandQueue.Event... dependencies) {
+    public long read(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch, long slicePitch, double [] array, CommandQueue.Event... dependencies) {
         Preconditions.checkArgument(!commandQueue.isClosed());
         Preconditions.checkArgument(from + size <= this.size.x);
         Preconditions.checkArgument(mipmap >= 0 && mipmap < Math.max(1, this.mipmaps));
@@ -604,7 +600,7 @@ public sealed class Image1D extends Image<Long> permits Image1DBuffer{
                 waitList = substack.mallocPointer(1).put(0, ev.get(0));
             }
             handleEnqueueReadWriteImageError(CL12.clEnqueueReadImage(
-                    commandQueue.commandQueue, this.handle, blocking,
+                    commandQueue.commandQueue, this.handle, true,
                     getCoordinates(substack, from, mipmap), getRegion(substack, size),
                     rowPitch, slicePitch, array, this.isGLTexture() ? waitList.slice(0, 1) : waitList, ev
             ));
@@ -694,14 +690,13 @@ public sealed class Image1D extends Image<Long> permits Image1DBuffer{
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, short[], boolean, CommandQueue.Event...)
+     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, short[], CommandQueue.Event...)
      * @author EΣrie
      */
     @Override
-    public long write(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch, long slicePitch, short [] array, boolean blocking, CommandQueue.Event... dependencies) {
+    public long write(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch, long slicePitch, short [] array, CommandQueue.Event... dependencies) {
         Preconditions.checkArgument(!commandQueue.isClosed());
         Preconditions.checkArgument(from + size <= this.size.x);
         Preconditions.checkArgument(mipmap >= 0 && mipmap < Math.max(1, this.mipmaps));
@@ -717,7 +712,7 @@ public sealed class Image1D extends Image<Long> permits Image1DBuffer{
                 waitList = substack.mallocPointer(1).put(0, ev.get(0));
             }
             handleEnqueueReadWriteImageError(CL12.clEnqueueWriteImage(
-                    commandQueue.commandQueue, this.handle, blocking,
+                    commandQueue.commandQueue, this.handle, true,
                     getCoordinates(substack, from, mipmap), getRegion(substack, size),
                     rowPitch, slicePitch, array, this.isGLTexture() ? waitList.slice(0, 1) : waitList, ev
             ));
@@ -742,14 +737,13 @@ public sealed class Image1D extends Image<Long> permits Image1DBuffer{
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, int[], boolean, CommandQueue.Event...)
+     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, int[], CommandQueue.Event...)
      * @author EΣrie
      */
     @Override
-    public long write(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch, long slicePitch, int [] array, boolean blocking, CommandQueue.Event... dependencies) {
+    public long write(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch, long slicePitch, int [] array, CommandQueue.Event... dependencies) {
         Preconditions.checkArgument(!commandQueue.isClosed());
         Preconditions.checkArgument(from + size <= this.size.x);
         Preconditions.checkArgument(mipmap >= 0 && mipmap < Math.max(1, this.mipmaps));
@@ -765,7 +759,7 @@ public sealed class Image1D extends Image<Long> permits Image1DBuffer{
                 waitList = substack.mallocPointer(1).put(0, ev.get(0));
             }
             handleEnqueueReadWriteImageError(CL12.clEnqueueWriteImage(
-                    commandQueue.commandQueue, this.handle, blocking,
+                    commandQueue.commandQueue, this.handle, true,
                     getCoordinates(substack, from, mipmap), getRegion(substack, size),
                     rowPitch, slicePitch, array, this.isGLTexture() ? waitList.slice(0, 1) : waitList, ev
             ));
@@ -790,14 +784,13 @@ public sealed class Image1D extends Image<Long> permits Image1DBuffer{
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, float[], boolean, CommandQueue.Event...)
+     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, float[], CommandQueue.Event...)
      * @author EΣrie
      */
     @Override
-    public long write(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch, long slicePitch, float [] array, boolean blocking, CommandQueue.Event... dependencies) {
+    public long write(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch, long slicePitch, float [] array, CommandQueue.Event... dependencies) {
         Preconditions.checkArgument(!commandQueue.isClosed());
         Preconditions.checkArgument(from + size <= this.size.x);
         Preconditions.checkArgument(mipmap >= 0 && mipmap < Math.max(1, this.mipmaps));
@@ -813,7 +806,7 @@ public sealed class Image1D extends Image<Long> permits Image1DBuffer{
                 waitList = substack.mallocPointer(1).put(0, ev.get(0));
             }
             handleEnqueueReadWriteImageError(CL12.clEnqueueWriteImage(
-                    commandQueue.commandQueue, this.handle, blocking,
+                    commandQueue.commandQueue, this.handle, true,
                     getCoordinates(substack, from, mipmap), getRegion(substack, size),
                     rowPitch, slicePitch, array, this.isGLTexture() ? waitList.slice(0, 1) : waitList, ev
             ));
@@ -838,14 +831,13 @@ public sealed class Image1D extends Image<Long> permits Image1DBuffer{
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, double[], boolean, CommandQueue.Event...)
+     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, double[], CommandQueue.Event...)
      * @author EΣrie
      */
     @Override
-    public long write(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch, long slicePitch, double [] array, boolean blocking, CommandQueue.Event... dependencies) {
+    public long write(MemoryStack stack, CommandQueue commandQueue, Long from, int mipmap, Long size, long rowPitch, long slicePitch, double [] array, CommandQueue.Event... dependencies) {
         Preconditions.checkArgument(!commandQueue.isClosed());
         Preconditions.checkArgument(from + size <= this.size.x);
         Preconditions.checkArgument(mipmap >= 0 && mipmap < Math.max(1, this.mipmaps));
@@ -861,7 +853,7 @@ public sealed class Image1D extends Image<Long> permits Image1DBuffer{
                 waitList = substack.mallocPointer(1).put(0, ev.get(0));
             }
             handleEnqueueReadWriteImageError(CL12.clEnqueueWriteImage(
-                    commandQueue.commandQueue, this.handle, blocking,
+                    commandQueue.commandQueue, this.handle, true,
                     getCoordinates(substack, from, mipmap), getRegion(substack, size),
                     rowPitch, slicePitch, array, this.isGLTexture() ? waitList.slice(0, 1) : waitList, ev
             ));
