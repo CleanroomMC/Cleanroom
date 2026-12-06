@@ -420,39 +420,10 @@ public final class ImageCommands {
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @param <CT> Image coordinate type.
      * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, short[], boolean, Event...)
-     * @author EΣrie
-     */
-    public <CT> Event read(MemoryStack stack, Image<CT> image,
-                                CT from, int mipmap, CT size,
-                                long rowPitch, long slicePitch, short [] array,
-                                boolean blocking, Event... dependencies) {
-        Preconditions.checkNotNull(stack);
-        Preconditions.checkNotNull(image);
-        Preconditions.checkNotNull(array);
-        Preconditions.checkNotNull(from);
-        Preconditions.checkNotNull(size);
-        return queue.new Event(image.read(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, blocking, dependencies), stack);
-    }
-
-    /**
-     * <p>Read a region of an OpenCL image into a short array.</p>
-     * @param stack MemoryStack used for temporary native allocations.
-     * @param image The image involved in the operation.
-     * @param from Origin of the image region.
-     * @param mipmap Mipmap level of the image.
-     * @param size Size of the image region.
-     * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param array Destination array for the image data.
-     * @param dependencies Additional events this operation depends on.
-     * @param <CT> Image coordinate type.
-     * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, Object, long, long, short[], boolean, Event...)
+     * @see Image#read(MemoryStack, CommandQueue, Object, Object, long, long, short[], Event...)
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -465,36 +436,7 @@ public final class ImageCommands {
         Preconditions.checkNotNull(array);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.new Event(image.read(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, true, dependencies), stack);
-    }
-
-    /**
-     * <p>Read a region of an OpenCL image into a short array.</p>
-     * @param stack MemoryStack used for temporary native allocations.
-     * @param image The image involved in the operation.
-     * @param from Origin of the image region.
-     * @param size Size of the image region.
-     * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
-     * @param dependencies Additional events this operation depends on.
-     * @param <CT> Image coordinate type.
-     * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, Object, long, long, short[], boolean, Event...)
-     * @author EΣrie
-     * @apiNote This operates on mipmap level 0.
-     */
-    public <CT> Event read(MemoryStack stack, Image<CT> image,
-                                CT from, CT size,
-                                long rowPitch, long slicePitch, short [] array,
-                                boolean blocking, Event... dependencies) {
-        Preconditions.checkNotNull(stack);
-        Preconditions.checkNotNull(image);
-        Preconditions.checkNotNull(array);
-        Preconditions.checkNotNull(from);
-        Preconditions.checkNotNull(size);
-        return queue.new Event(image.read(stack, queue, from, size, rowPitch, slicePitch, array, blocking, dependencies), stack);
+        return queue.new Event(image.read(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, dependencies), stack);
     }
 
     /**
@@ -509,7 +451,7 @@ public final class ImageCommands {
      * @param dependencies Additional events this operation depends on.
      * @param <CT> Image coordinate type.
      * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, Object, long, long, short[], boolean, Event...)
+     * @see Image#read(MemoryStack, CommandQueue, Object, Object, long, long, short[], Event...)
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates on mipmap level 0.
@@ -523,36 +465,7 @@ public final class ImageCommands {
         Preconditions.checkNotNull(array);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.new Event(image.read(stack, queue, from, size, rowPitch, slicePitch, array, true, dependencies), stack);
-    }
-
-    /**
-     * <p>Read a region of an OpenCL image into a int array.</p>
-     * @param stack MemoryStack used for temporary native allocations.
-     * @param image The image involved in the operation.
-     * @param from Origin of the image region.
-     * @param mipmap Mipmap level of the image.
-     * @param size Size of the image region.
-     * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
-     * @param dependencies Additional events this operation depends on.
-     * @param <CT> Image coordinate type.
-     * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, int[], boolean, Event...)
-     * @author EΣrie
-     */
-    public <CT> Event read(MemoryStack stack, Image<CT> image,
-                                CT from, int mipmap, CT size,
-                                long rowPitch, long slicePitch, int [] array,
-                                boolean blocking, Event... dependencies) {
-        Preconditions.checkNotNull(stack);
-        Preconditions.checkNotNull(image);
-        Preconditions.checkNotNull(array);
-        Preconditions.checkNotNull(from);
-        Preconditions.checkNotNull(size);
-        return queue.new Event(image.read(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, blocking, dependencies), stack);
+        return queue.new Event(image.read(stack, queue, from, size, rowPitch, slicePitch, array, dependencies), stack);
     }
 
     /**
@@ -568,7 +481,7 @@ public final class ImageCommands {
      * @param dependencies Additional events this operation depends on.
      * @param <CT> Image coordinate type.
      * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, Object, long, long, int[], boolean, Event...)
+     * @see Image#read(MemoryStack, CommandQueue, Object, Object, long, long, int[], Event...)
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -581,36 +494,7 @@ public final class ImageCommands {
         Preconditions.checkNotNull(array);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.new Event(image.read(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, true, dependencies), stack);
-    }
-
-    /**
-     * <p>Read a region of an OpenCL image into a int array.</p>
-     * @param stack MemoryStack used for temporary native allocations.
-     * @param image The image involved in the operation.
-     * @param from Origin of the image region.
-     * @param size Size of the image region.
-     * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
-     * @param dependencies Additional events this operation depends on.
-     * @param <CT> Image coordinate type.
-     * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, Object, long, long, int[], boolean, Event...)
-     * @author EΣrie
-     * @apiNote This operates on mipmap level 0.
-     */
-    public <CT> Event read(MemoryStack stack, Image<CT> image,
-                                CT from, CT size,
-                                long rowPitch, long slicePitch, int [] array,
-                                boolean blocking, Event... dependencies) {
-        Preconditions.checkNotNull(stack);
-        Preconditions.checkNotNull(image);
-        Preconditions.checkNotNull(array);
-        Preconditions.checkNotNull(from);
-        Preconditions.checkNotNull(size);
-        return queue.new Event(image.read(stack, queue, from, size, rowPitch, slicePitch, array, blocking, dependencies), stack);
+        return queue.new Event(image.read(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, dependencies), stack);
     }
 
     /**
@@ -625,7 +509,7 @@ public final class ImageCommands {
      * @param dependencies Additional events this operation depends on.
      * @param <CT> Image coordinate type.
      * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, Object, long, long, int[], boolean, Event...)
+     * @see Image#read(MemoryStack, CommandQueue, Object, Object, long, long, int[], Event...)
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates on mipmap level 0.
@@ -639,36 +523,7 @@ public final class ImageCommands {
         Preconditions.checkNotNull(array);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.new Event(image.read(stack, queue, from, size, rowPitch, slicePitch, array, true, dependencies), stack);
-    }
-
-    /**
-     * <p>Read a region of an OpenCL image into a float array.</p>
-     * @param stack MemoryStack used for temporary native allocations.
-     * @param image The image involved in the operation.
-     * @param from Origin of the image region.
-     * @param mipmap Mipmap level of the image.
-     * @param size Size of the image region.
-     * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
-     * @param dependencies Additional events this operation depends on.
-     * @param <CT> Image coordinate type.
-     * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, float[], boolean, Event...)
-     * @author EΣrie
-     */
-    public <CT> Event read(MemoryStack stack, Image<CT> image,
-                                CT from, int mipmap, CT size,
-                                long rowPitch, long slicePitch, float [] array,
-                                boolean blocking, Event... dependencies) {
-        Preconditions.checkNotNull(stack);
-        Preconditions.checkNotNull(image);
-        Preconditions.checkNotNull(array);
-        Preconditions.checkNotNull(from);
-        Preconditions.checkNotNull(size);
-        return queue.new Event(image.read(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, blocking, dependencies), stack);
+        return queue.new Event(image.read(stack, queue, from, size, rowPitch, slicePitch, array, dependencies), stack);
     }
 
     /**
@@ -684,7 +539,7 @@ public final class ImageCommands {
      * @param dependencies Additional events this operation depends on.
      * @param <CT> Image coordinate type.
      * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, Object, long, long, float[], boolean, Event...)
+     * @see Image#read(MemoryStack, CommandQueue, Object, Object, long, long, float[], Event...)
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -697,36 +552,7 @@ public final class ImageCommands {
         Preconditions.checkNotNull(array);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.new Event(image.read(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, true, dependencies), stack);
-    }
-
-    /**
-     * <p>Read a region of an OpenCL image into a float array.</p>
-     * @param stack MemoryStack used for temporary native allocations.
-     * @param image The image involved in the operation.
-     * @param from Origin of the image region.
-     * @param size Size of the image region.
-     * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
-     * @param dependencies Additional events this operation depends on.
-     * @param <CT> Image coordinate type.
-     * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, Object, long, long, float[], boolean, Event...)
-     * @author EΣrie
-     * @apiNote This operates on mipmap level 0.
-     */
-    public <CT> Event read(MemoryStack stack, Image<CT> image,
-                                CT from, CT size,
-                                long rowPitch, long slicePitch, float [] array,
-                                boolean blocking, Event... dependencies) {
-        Preconditions.checkNotNull(stack);
-        Preconditions.checkNotNull(image);
-        Preconditions.checkNotNull(array);
-        Preconditions.checkNotNull(from);
-        Preconditions.checkNotNull(size);
-        return queue.new Event(image.read(stack, queue, from, size, rowPitch, slicePitch, array, blocking, dependencies), stack);
+        return queue.new Event(image.read(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, dependencies), stack);
     }
 
     /**
@@ -741,7 +567,7 @@ public final class ImageCommands {
      * @param dependencies Additional events this operation depends on.
      * @param <CT> Image coordinate type.
      * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, Object, long, long, float[], boolean, Event...)
+     * @see Image#read(MemoryStack, CommandQueue, Object, Object, long, long, float[], Event...)
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates on mipmap level 0.
@@ -755,36 +581,7 @@ public final class ImageCommands {
         Preconditions.checkNotNull(array);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.new Event(image.read(stack, queue, from, size, rowPitch, slicePitch, array, true, dependencies), stack);
-    }
-
-    /**
-     * <p>Read a region of an OpenCL image into a double array.</p>
-     * @param stack MemoryStack used for temporary native allocations.
-     * @param image The image involved in the operation.
-     * @param from Origin of the image region.
-     * @param mipmap Mipmap level of the image.
-     * @param size Size of the image region.
-     * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
-     * @param dependencies Additional events this operation depends on.
-     * @param <CT> Image coordinate type.
-     * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, int, Object, long, long, double[], boolean, Event...)
-     * @author EΣrie
-     */
-    public <CT> Event read(MemoryStack stack, Image<CT> image,
-                                CT from, int mipmap, CT size,
-                                long rowPitch, long slicePitch, double [] array,
-                                boolean blocking, Event... dependencies) {
-        Preconditions.checkNotNull(stack);
-        Preconditions.checkNotNull(image);
-        Preconditions.checkNotNull(array);
-        Preconditions.checkNotNull(from);
-        Preconditions.checkNotNull(size);
-        return queue.new Event(image.read(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, blocking, dependencies), stack);
+        return queue.new Event(image.read(stack, queue, from, size, rowPitch, slicePitch, array, dependencies), stack);
     }
 
     /**
@@ -800,7 +597,7 @@ public final class ImageCommands {
      * @param dependencies Additional events this operation depends on.
      * @param <CT> Image coordinate type.
      * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, Object, long, long, double[], boolean, Event...)
+     * @see Image#read(MemoryStack, CommandQueue, Object, Object, long, long, double[], Event...)
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -813,36 +610,7 @@ public final class ImageCommands {
         Preconditions.checkNotNull(array);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.new Event(image.read(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, true, dependencies), stack);
-    }
-
-    /**
-     * <p>Read a region of an OpenCL image into a double array.</p>
-     * @param stack MemoryStack used for temporary native allocations.
-     * @param image The image involved in the operation.
-     * @param from Origin of the image region.
-     * @param size Size of the image region.
-     * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param array Destination array for the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
-     * @param dependencies Additional events this operation depends on.
-     * @param <CT> Image coordinate type.
-     * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, Object, long, long, double[], boolean, Event...)
-     * @author EΣrie
-     * @apiNote This operates on mipmap level 0.
-     */
-    public <CT> Event read(MemoryStack stack, Image<CT> image,
-                                CT from, CT size,
-                                long rowPitch, long slicePitch, double [] array,
-                                boolean blocking, Event... dependencies) {
-        Preconditions.checkNotNull(stack);
-        Preconditions.checkNotNull(image);
-        Preconditions.checkNotNull(array);
-        Preconditions.checkNotNull(from);
-        Preconditions.checkNotNull(size);
-        return queue.new Event(image.read(stack, queue, from, size, rowPitch, slicePitch, array, blocking, dependencies), stack);
+        return queue.new Event(image.read(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, dependencies), stack);
     }
 
     /**
@@ -857,7 +625,7 @@ public final class ImageCommands {
      * @param dependencies Additional events this operation depends on.
      * @param <CT> Image coordinate type.
      * @return Event of the operation.
-     * @see Image#read(MemoryStack, CommandQueue, Object, Object, long, long, double[], boolean, Event...)
+     * @see Image#read(MemoryStack, CommandQueue, Object, Object, long, long, double[], Event...)
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates on mipmap level 0.
@@ -871,7 +639,7 @@ public final class ImageCommands {
         Preconditions.checkNotNull(array);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.new Event(image.read(stack, queue, from, size, rowPitch, slicePitch, array, true, dependencies), stack);
+        return queue.new Event(image.read(stack, queue, from, size, rowPitch, slicePitch, array, dependencies), stack);
     }
 
     /**
@@ -1002,39 +770,10 @@ public final class ImageCommands {
      * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on.
      * @param <CT> Image coordinate type.
      * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, short[], boolean, Event...)
-     * @author EΣrie
-     */
-    public <CT> Event write(MemoryStack stack, Image<CT> image,
-                                 CT from, int mipmap, CT size,
-                                 long rowPitch, long slicePitch, short [] array,
-                                 boolean blocking, Event... dependencies) {
-        Preconditions.checkNotNull(stack);
-        Preconditions.checkNotNull(image);
-        Preconditions.checkNotNull(array);
-        Preconditions.checkNotNull(from);
-        Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, blocking, dependencies), stack, image, blocking, null);
-    }
-
-    /**
-     * <p>Write data from a short array to a region of an OpenCL image.</p>
-     * @param stack MemoryStack used for temporary native allocations.
-     * @param image The image involved in the operation.
-     * @param from Origin of the image region.
-     * @param mipmap Mipmap level of the image.
-     * @param size Size of the image region.
-     * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param array Source array containing the image data.
-     * @param dependencies Additional events this operation depends on.
-     * @param <CT> Image coordinate type.
-     * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, Object, long, long, short[], boolean, Event...)
+     * @see Image#write(MemoryStack, CommandQueue, Object, Object, long, long, short[], Event...)
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -1046,36 +785,7 @@ public final class ImageCommands {
         Preconditions.checkNotNull(array);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, true, dependencies), stack, image, true, null);
-    }
-
-    /**
-     * <p>Write data from a short array to a region of an OpenCL image.</p>
-     * @param stack MemoryStack used for temporary native allocations.
-     * @param image The image involved in the operation.
-     * @param from Origin of the image region.
-     * @param size Size of the image region.
-     * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
-     * @param dependencies Additional events this operation depends on.
-     * @param <CT> Image coordinate type.
-     * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, Object, long, long, short[], boolean, Event...)
-     * @author EΣrie
-     * @apiNote This operates on mipmap level 0.
-     */
-    public <CT> Event write(MemoryStack stack, Image<CT> image,
-                                 CT from, CT size,
-                                 long rowPitch, long slicePitch, short [] array,
-                                 boolean blocking, Event... dependencies) {
-        Preconditions.checkNotNull(stack);
-        Preconditions.checkNotNull(image);
-        Preconditions.checkNotNull(array);
-        Preconditions.checkNotNull(from);
-        Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, size, rowPitch, slicePitch, array, blocking, dependencies), stack, image, blocking, null);
+        return queue.createWriteEvent(image.write(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, dependencies), stack, image, true, null);
     }
 
     /**
@@ -1090,7 +800,7 @@ public final class ImageCommands {
      * @param dependencies Additional events this operation depends on.
      * @param <CT> Image coordinate type.
      * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, Object, long, long, short[], boolean, Event...)
+     * @see Image#write(MemoryStack, CommandQueue, Object, Object, long, long, short[], Event...)
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates on mipmap level 0.
@@ -1103,36 +813,7 @@ public final class ImageCommands {
         Preconditions.checkNotNull(array);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, size, rowPitch, slicePitch, array, true, dependencies), stack, image, true, null);
-    }
-
-    /**
-     * <p>Write data from a int array to a region of an OpenCL image.</p>
-     * @param stack MemoryStack used for temporary native allocations.
-     * @param image The image involved in the operation.
-     * @param from Origin of the image region.
-     * @param mipmap Mipmap level of the image.
-     * @param size Size of the image region.
-     * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
-     * @param dependencies Additional events this operation depends on.
-     * @param <CT> Image coordinate type.
-     * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, int[], boolean, Event...)
-     * @author EΣrie
-     */
-    public <CT> Event write(MemoryStack stack, Image<CT> image,
-                                 CT from, int mipmap, CT size,
-                                 long rowPitch, long slicePitch, int [] array,
-                                 boolean blocking, Event... dependencies) {
-        Preconditions.checkNotNull(stack);
-        Preconditions.checkNotNull(image);
-        Preconditions.checkNotNull(array);
-        Preconditions.checkNotNull(from);
-        Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, blocking, dependencies), stack, image, blocking, null);
+        return queue.createWriteEvent(image.write(stack, queue, from, size, rowPitch, slicePitch, array, dependencies), stack, image, true, null);
     }
 
     /**
@@ -1148,7 +829,7 @@ public final class ImageCommands {
      * @param dependencies Additional events this operation depends on.
      * @param <CT> Image coordinate type.
      * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, Object, long, long, int[], boolean, Event...)
+     * @see Image#write(MemoryStack, CommandQueue, Object, Object, long, long, int[], Event...)
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -1160,36 +841,7 @@ public final class ImageCommands {
         Preconditions.checkNotNull(array);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, true, dependencies), stack, image, true, null);
-    }
-
-    /**
-     * <p>Write data from a int array to a region of an OpenCL image.</p>
-     * @param stack MemoryStack used for temporary native allocations.
-     * @param image The image involved in the operation.
-     * @param from Origin of the image region.
-     * @param size Size of the image region.
-     * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
-     * @param dependencies Additional events this operation depends on.
-     * @param <CT> Image coordinate type.
-     * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, Object, long, long, int[], boolean, Event...)
-     * @author EΣrie
-     * @apiNote This operates on mipmap level 0.
-     */
-    public <CT> Event write(MemoryStack stack, Image<CT> image,
-                                 CT from, CT size,
-                                 long rowPitch, long slicePitch, int [] array,
-                                 boolean blocking, Event... dependencies) {
-        Preconditions.checkNotNull(stack);
-        Preconditions.checkNotNull(image);
-        Preconditions.checkNotNull(array);
-        Preconditions.checkNotNull(from);
-        Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, size, rowPitch, slicePitch, array, blocking, dependencies), stack, image, blocking, null);
+        return queue.createWriteEvent(image.write(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, dependencies), stack, image, true, null);
     }
 
     /**
@@ -1204,7 +856,7 @@ public final class ImageCommands {
      * @param dependencies Additional events this operation depends on.
      * @param <CT> Image coordinate type.
      * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, Object, long, long, int[], boolean, Event...)
+     * @see Image#write(MemoryStack, CommandQueue, Object, Object, long, long, int[], Event...)
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates on mipmap level 0.
@@ -1217,36 +869,7 @@ public final class ImageCommands {
         Preconditions.checkNotNull(array);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, size, rowPitch, slicePitch, array, true, dependencies), stack, image, true, null);
-    }
-
-    /**
-     * <p>Write data from a float array to a region of an OpenCL image.</p>
-     * @param stack MemoryStack used for temporary native allocations.
-     * @param image The image involved in the operation.
-     * @param from Origin of the image region.
-     * @param mipmap Mipmap level of the image.
-     * @param size Size of the image region.
-     * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
-     * @param dependencies Additional events this operation depends on.
-     * @param <CT> Image coordinate type.
-     * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, float[], boolean, Event...)
-     * @author EΣrie
-     */
-    public <CT> Event write(MemoryStack stack, Image<CT> image,
-                                 CT from, int mipmap, CT size,
-                                 long rowPitch, long slicePitch, float [] array,
-                                 boolean blocking, Event... dependencies) {
-        Preconditions.checkNotNull(stack);
-        Preconditions.checkNotNull(image);
-        Preconditions.checkNotNull(array);
-        Preconditions.checkNotNull(from);
-        Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, blocking, dependencies), stack, image, blocking, null);
+        return queue.createWriteEvent(image.write(stack, queue, from, size, rowPitch, slicePitch, array, dependencies), stack, image, true, null);
     }
 
     /**
@@ -1262,7 +885,7 @@ public final class ImageCommands {
      * @param dependencies Additional events this operation depends on.
      * @param <CT> Image coordinate type.
      * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, Object, long, long, float[], boolean, Event...)
+     * @see Image#write(MemoryStack, CommandQueue, Object, Object, long, long, float[], Event...)
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -1274,36 +897,7 @@ public final class ImageCommands {
         Preconditions.checkNotNull(array);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, true, dependencies), stack, image, true, null);
-    }
-
-    /**
-     * <p>Write data from a float array to a region of an OpenCL image.</p>
-     * @param stack MemoryStack used for temporary native allocations.
-     * @param image The image involved in the operation.
-     * @param from Origin of the image region.
-     * @param size Size of the image region.
-     * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
-     * @param dependencies Additional events this operation depends on.
-     * @param <CT> Image coordinate type.
-     * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, Object, long, long, float[], boolean, Event...)
-     * @author EΣrie
-     * @apiNote This operates on mipmap level 0.
-     */
-    public <CT> Event write(MemoryStack stack, Image<CT> image,
-                                 CT from, CT size,
-                                 long rowPitch, long slicePitch, float [] array,
-                                 boolean blocking, Event... dependencies) {
-        Preconditions.checkNotNull(stack);
-        Preconditions.checkNotNull(image);
-        Preconditions.checkNotNull(array);
-        Preconditions.checkNotNull(from);
-        Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, size, rowPitch, slicePitch, array, blocking, dependencies), stack, image, blocking, null);
+        return queue.createWriteEvent(image.write(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, dependencies), stack, image, true, null);
     }
 
     /**
@@ -1318,7 +912,7 @@ public final class ImageCommands {
      * @param dependencies Additional events this operation depends on.
      * @param <CT> Image coordinate type.
      * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, Object, long, long, float[], boolean, Event...)
+     * @see Image#write(MemoryStack, CommandQueue, Object, Object, long, long, float[], Event...)
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates on mipmap level 0.
@@ -1331,36 +925,7 @@ public final class ImageCommands {
         Preconditions.checkNotNull(array);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, size, rowPitch, slicePitch, array, true, dependencies), stack, image, true, null);
-    }
-
-    /**
-     * <p>Write data from a double array to a region of an OpenCL image.</p>
-     * @param stack MemoryStack used for temporary native allocations.
-     * @param image The image involved in the operation.
-     * @param from Origin of the image region.
-     * @param mipmap Mipmap level of the image.
-     * @param size Size of the image region.
-     * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
-     * @param dependencies Additional events this operation depends on.
-     * @param <CT> Image coordinate type.
-     * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, int, Object, long, long, double[], boolean, Event...)
-     * @author EΣrie
-     */
-    public <CT> Event write(MemoryStack stack, Image<CT> image,
-                                 CT from, int mipmap, CT size,
-                                 long rowPitch, long slicePitch, double [] array,
-                                 boolean blocking, Event... dependencies) {
-        Preconditions.checkNotNull(stack);
-        Preconditions.checkNotNull(image);
-        Preconditions.checkNotNull(array);
-        Preconditions.checkNotNull(from);
-        Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, blocking, dependencies), stack, image, blocking, null);
+        return queue.createWriteEvent(image.write(stack, queue, from, size, rowPitch, slicePitch, array, dependencies), stack, image, true, null);
     }
 
     /**
@@ -1376,7 +941,7 @@ public final class ImageCommands {
      * @param dependencies Additional events this operation depends on.
      * @param <CT> Image coordinate type.
      * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, Object, long, long, double[], boolean, Event...)
+     * @see Image#write(MemoryStack, CommandQueue, Object, Object, long, long, double[], Event...)
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -1388,36 +953,7 @@ public final class ImageCommands {
         Preconditions.checkNotNull(array);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, true, dependencies), stack, image, true, null);
-    }
-
-    /**
-     * <p>Write data from a double array to a region of an OpenCL image.</p>
-     * @param stack MemoryStack used for temporary native allocations.
-     * @param image The image involved in the operation.
-     * @param from Origin of the image region.
-     * @param size Size of the image region.
-     * @param rowPitch Row pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
-     * @param array Source array containing the image data.
-     * @param blocking Whether the operation blocks until the transfer is complete.
-     * @param dependencies Additional events this operation depends on.
-     * @param <CT> Image coordinate type.
-     * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, Object, long, long, double[], boolean, Event...)
-     * @author EΣrie
-     * @apiNote This operates on mipmap level 0.
-     */
-    public <CT> Event write(MemoryStack stack, Image<CT> image,
-                                 CT from, CT size,
-                                 long rowPitch, long slicePitch, double [] array,
-                                 boolean blocking, Event... dependencies) {
-        Preconditions.checkNotNull(stack);
-        Preconditions.checkNotNull(image);
-        Preconditions.checkNotNull(array);
-        Preconditions.checkNotNull(from);
-        Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, size, rowPitch, slicePitch, array, blocking, dependencies), stack, image, blocking, null);
+        return queue.createWriteEvent(image.write(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, dependencies), stack, image, true, null);
     }
 
     /**
@@ -1432,7 +968,7 @@ public final class ImageCommands {
      * @param dependencies Additional events this operation depends on.
      * @param <CT> Image coordinate type.
      * @return Event of the operation.
-     * @see Image#write(MemoryStack, CommandQueue, Object, Object, long, long, double[], boolean, Event...)
+     * @see Image#write(MemoryStack, CommandQueue, Object, Object, long, long, double[], Event...)
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates on mipmap level 0.
@@ -1445,6 +981,6 @@ public final class ImageCommands {
         Preconditions.checkNotNull(array);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, size, rowPitch, slicePitch, array, true, dependencies), stack, image, true, null);
+        return queue.createWriteEvent(image.write(stack, queue, from, size, rowPitch, slicePitch, array, dependencies), stack, image, true, null);
     }
 }
