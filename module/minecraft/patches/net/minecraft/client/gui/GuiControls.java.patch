@@ -39,7 +39,7 @@
              this.buttonId = null;
              KeyBinding.resetKeyBindingArrayAndHash();
 -        } else if (mouseButton != 0 || !this.keyBindingList.mouseClicked(mouseX, mouseY, mouseButton)) {
-+        } else if (!this.search.mouseClicked(mouseX, mouseY, mouseButton) && ( mouseButton != 0 || !this.keyBindingList.mouseClicked(mouseX, mouseY, mouseButton))) {
++        } else if (!this.cleanroom$search.mouseClicked(mouseX, mouseY, mouseButton) && ( mouseButton != 0 || !this.keyBindingList.mouseClicked(mouseX, mouseY, mouseButton))) {
              super.mouseClicked(mouseX, mouseY, mouseButton);
          }
      }
@@ -70,7 +70,7 @@
          this.drawDefaultBackground();
          this.keyBindingList.drawScreen(mouseX, mouseY, partialTicks);
          this.drawCenteredString(this.fontRenderer, this.screenTitle, this.width / 2, 8, 16777215);
-+        this.search.drawTextBox();
++        this.cleanroom$search.drawTextBox();
          boolean flag = false;
  
          for (KeyBinding keybinding : this.options.keyBindings) {
@@ -79,7 +79,7 @@
                  flag = true;
                  break;
              }
-@@ -147,4 +156,78 @@
+@@ -147,4 +156,64 @@
          this.buttonReset.enabled = flag;
          super.drawScreen(mouseX, mouseY, partialTicks);
      }
@@ -88,53 +88,39 @@
 +    private static final int CLR_BTT_LAYOUT_AWARENESS = 300;
 +    private static final int CLR_BTT_SORT_BY = 301;
 +    private static final int CLR_BTT_FILTER_MODE = 302;
-+    private static final int CLR_BTT_SEARCH_BY = 303;
++    private static final int CLR_BTT_GROUP_BY = 303;
 +    private static final int CLR_BTT_LAYOUT = 304;
 +
-+    private static com.cleanroommc.client.controls.GuiControlsHooks.SortMode sortMode = com.cleanroommc.client.controls.GuiControlsHooks.SortMode.CATEGORY;
-+    private static com.cleanroommc.client.controls.GuiControlsHooks.SearchMode searchMode = com.cleanroommc.client.controls.GuiControlsHooks.SearchMode.NAME;
-+    private static com.cleanroommc.client.controls.GuiControlsHooks.FilterMode filterMode = com.cleanroommc.client.controls.GuiControlsHooks.FilterMode.NONE;
-+
-+    private GuiTextField search;
++    private boolean cleanroom$init;
++    private GuiTextField cleanroom$search;
 +
 +    private void cleanroom$initGui() {
-+        sortMode   = com.cleanroommc.client.controls.GuiControlsHooks.SortMode.CATEGORY;
-+        searchMode = com.cleanroommc.client.controls.GuiControlsHooks.SearchMode.NAME;
-+        filterMode = com.cleanroommc.client.controls.GuiControlsHooks.FilterMode.NONE;
++        if (!cleanroom$init) {
++            com.cleanroommc.client.controls.GuiControlsHooks.reset();
++            cleanroom$init = true;
++        }
 +
-+        search = new GuiTextField(0, fontRenderer, this.width / 2 - 155 + 2, this.height - 29 - 40, 146, 16);
++        cleanroom$search = new com.cleanroommc.client.controls.GuiClearableTextField(0, fontRenderer, this.width / 2 - 155 + 2, this.height - 29 - 40, 146, 16);
 +
 +        this.buttonList.add(new GuiButton(CLR_BTT_LAYOUT_AWARENESS, this.width - 1 - 83, 2, 83, 13,
 +            I18n.format("cleanroom.layout_awareness", org.lwjgl.input.Keyboard.isLayoutAwarenessEnabled() ? "OS" : "QWERTY")));
-+        buttonList.add(new GuiButton(CLR_BTT_SEARCH_BY, this.width / 2 - 155 + 160, this.height - 29 - 21 * 2, 150, 20, searchMode.translateText()));
-+        buttonList.add(new GuiButton(CLR_BTT_SORT_BY, this.width / 2 - 155 + 160, this.height - 29 - 21, 150, 20, sortMode.translateText()));
-+        buttonList.add(new GuiButton(CLR_BTT_FILTER_MODE, this.width / 2 - 155, this.height - 29 - 21, 150, 20, filterMode.translateText()));
++        buttonList.add(new GuiButton(CLR_BTT_GROUP_BY, this.width / 2 - 155 + 160, this.height - 29 - 21 * 2, 150, 20, com.cleanroommc.client.controls.GuiControlsHooks.GroupBy.mode().translateText()));
++        buttonList.add(new GuiButton(CLR_BTT_SORT_BY, this.width / 2 - 155 + 160, this.height - 29 - 21, 150, 20, com.cleanroommc.client.controls.GuiControlsHooks.SortBy.mode().translateText()));
++        buttonList.add(new GuiButton(CLR_BTT_FILTER_MODE, this.width / 2 - 155, this.height - 29 - 21, 150, 20, com.cleanroommc.client.controls.GuiControlsHooks.FilterBy.mode().translateText()));
 +        buttonList.add(new GuiButton(CLR_BTT_LAYOUT, this.width / 2 - 155 + 78, this.height - 29, 72, 20, I18n.format(com.cleanroommc.client.controls.GuiControlsHooks.TRANSLATE_LAYOUT)));
 +    }
 +
 +    private boolean cleanroom$keyTyped(char typedChar, int keyCode) {
-+        String previousSearch = search.getText();
-+        if (search.textboxKeyTyped(typedChar, keyCode) && !previousSearch.equals(search.getText())) {
++        String previousSearch = cleanroom$search.getText();
++        if (cleanroom$search.textboxKeyTyped(typedChar, keyCode) && !previousSearch.equals(cleanroom$search.getText())) {
 +            this.keyBindingList.cleanroom$updateList();
 +            return true;
 +        }
 +        return false;
 +    }
 +
-+    public static com.cleanroommc.client.controls.GuiControlsHooks.SortMode sortMode() {
-+        return sortMode;
-+    }
-+
-+    public static com.cleanroommc.client.controls.GuiControlsHooks.SearchMode searchMode() {
-+        return searchMode;
-+    }
-+
-+    public static com.cleanroommc.client.controls.GuiControlsHooks.FilterMode filterMode() {
-+        return filterMode;
-+    }
-+
 +    public String currentSearch() {
-+        return search.getText();
++        return cleanroom$search.getText();
 +    }
 +
 +    private boolean cleanroom$actionPerformed(GuiButton button) {
@@ -146,9 +132,9 @@
 +                button.displayString = I18n.format("cleanroom.layout_awareness", enabled ? "OS" : "QWERTY");
 +                success = false;
 +            }
-+            case CLR_BTT_SORT_BY -> sortMode = sortMode.next(button);
-+            case CLR_BTT_FILTER_MODE -> filterMode = filterMode.next(button);
-+            case CLR_BTT_SEARCH_BY -> searchMode = searchMode.next(button);
++            case CLR_BTT_SORT_BY -> com.cleanroommc.client.controls.GuiControlsHooks.SortBy.next(button);
++            case CLR_BTT_FILTER_MODE -> com.cleanroommc.client.controls.GuiControlsHooks.FilterBy.next(button);
++            case CLR_BTT_GROUP_BY -> com.cleanroommc.client.controls.GuiControlsHooks.GroupBy.next(button);
 +            case CLR_BTT_LAYOUT -> {
 +
 +            }

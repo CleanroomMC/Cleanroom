@@ -41,7 +41,18 @@
          if (Minecraft.getMinecraft().currentScreen != null) {
              Minecraft.getMinecraft().currentScreen.setFocused(isFocusedIn);
          }
-@@ -592,4 +596,8 @@
+@@ -578,6 +582,10 @@
+         }
+     }
+ 
++    public boolean getCanLoseFocus() {
++        return this.canLoseFocus;
++    }
++
+     /** Sets whether this text box loses focus when something other than it is clicked. */
+     public void setCanLoseFocus(boolean canLoseFocusIn) {
+         this.canLoseFocus = canLoseFocusIn;
+@@ -592,4 +600,8 @@
      public void setVisible(boolean isVisible) {
          this.visible = isVisible;
      }

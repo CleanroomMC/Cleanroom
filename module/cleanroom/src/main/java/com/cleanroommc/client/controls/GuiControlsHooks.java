@@ -11,6 +11,7 @@
 package com.cleanroommc.client.controls;
 
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
@@ -34,55 +35,85 @@ public final class GuiControlsHooks {
 
     private GuiControlsHooks() { }
 
-    public enum SortMode implements Translate {
+    public static void reset() {
+        SortBy.mode = SortBy.NAME;
+        GroupBy.mode = GroupBy.CATEGORY;
+        FilterBy.mode = FilterBy.NONE;
+    }
+
+    public static int compareKey(KeyBinding bind1, KeyBinding bind2, Object2IntOpenHashMap<String> categoryOrder) {
+        if (SortBy.mode == SortBy.CATEGORY) {
+            if (bind1.getKeyCategory().equals(bind2.getKeyCategory())) {
+                return I18n.format(bind1.getKeyDescription()).compareTo(I18n.format(bind2.getKeyDescription()));
+            }
+        } else if (GroupBy.isSameGroup(bind1, bind2)) {
+            switch (SortBy.mode) {
+                case NAME -> {
+                    return I18n.format(bind1.getKeyDescription()).compareTo(I18n.format(bind2.getKeyDescription()));
+                }
+                case KEY -> {
+                    if ((bind1.getKeyModifiersMask() | bind2.getKeyModifiersMask()) == KeyModifier.MASK_NONE ||
+                        bind1.getKeyModifiersMask() == bind2.getKeyModifiersMask()) {
+                        String name1 = bind1.getDisplayName();
+                        String name2 = bind2.getDisplayName();
+                        if (name1.equals(name2)) {
+                            return I18n.format(bind1.getKeyDescription())
+                                .compareTo(I18n.format(bind2.getKeyDescription()));
+                        } else {
+                            if (name1.equals("NONE")) {
+                                return -1;
+                            } else if (name2.equals("NONE")) {
+                                return 1;
+                            } else {
+                                return (name1.length() == name2.length()
+                                    ? name1.compareTo(name2)
+                                    : (name1.length() > name2.length() ? 1 : -1));
+                            }
+                        }
+                    } else if (bind1.getKeyModifiersMask() == KeyModifier.MASK_NONE &&
+                        bind2.getKeyModifiersMask() != KeyModifier.MASK_NONE) {
+                        return -1;
+                    } else if (bind1.getKeyModifiersMask() != KeyModifier.MASK_NONE &&
+                        bind2.getKeyModifiersMask() == KeyModifier.MASK_NONE) {
+                        return 1;
+                    } else {
+                        return Integer.compare(
+                            maskPriority.indexOf(bind1.getKeyModifiersMask()),
+                            maskPriority.indexOf(bind2.getKeyModifiersMask())
+                        );
+                    }
+                }
+                default -> { }
+            }
+        }
+
+        int c1 = categoryOrder.getInt(bind1.getKeyCategory());
+        int c2 = categoryOrder.getInt(bind2.getKeyCategory());
+        if (c1 == -1 && c2 == -1) {
+            return I18n.format(bind1.getKeyCategory()).compareTo(I18n.format(bind2.getKeyCategory()));
+        }
+        return Integer.compare(c2, c1);
+    }
+
+    public enum SortBy implements IncrementalEnum {
 
         CATEGORY,
         NAME,
         KEY;
-
         private static final String TRANSLATE_KEY = "cleanroom.gui.controls.sort";
-        private static final SortMode[] modes = { CATEGORY, NAME, KEY };
+        private static final SortBy[] modes = { CATEGORY, NAME, KEY };
+
+        private static SortBy mode;
 
         private final String modeKey = "cleanroom.gui.controls.mode." + this.name().toLowerCase();
 
-        public static int compareKey(KeyBinding bind1, KeyBinding bind2) {
-            if ((bind1.getKeyModifiersMask() | bind2.getKeyModifiersMask()) == KeyModifier.MASK_NONE ||
-                bind1.getKeyModifiersMask() == bind2.getKeyModifiersMask()) {
-                String name1 = bind1.getDisplayName();
-                String name2 = bind2.getDisplayName();
-                return name1.equals(name2)
-                    ? I18n.format(bind1.getKeyDescription()).compareTo(I18n.format(bind2.getKeyDescription()))
-                    : (name1.length() == name2.length()
-                        ? name1.compareTo(name2)
-                        : (name1.length() > name2.length() ? 1 : -1));
-            } else if (bind1.getKeyModifiersMask() == KeyModifier.MASK_NONE &&
-                bind2.getKeyModifiersMask() != KeyModifier.MASK_NONE) {
-                return -1;
-            } else if (bind1.getKeyModifiersMask() != KeyModifier.MASK_NONE &&
-                bind2.getKeyModifiersMask() == KeyModifier.MASK_NONE) {
-                return 1;
-            } else {
-                return Integer.compare(
-                    maskPriority.indexOf(bind1.getKeyModifiersMask()),
-                    maskPriority.indexOf(bind2.getKeyModifiersMask())
-                );
-            }
+        public static SortBy mode() {
+            return mode;
         }
 
-        public boolean byCategory() {
-            return this == CATEGORY;
-        }
-
-        public boolean byName() {
-            return this == NAME;
-        }
-
-        public boolean byKey() {
-            return this == KEY;
-        }
-
-        public SortMode next(GuiButton button) {
-            return modes[(this.ordinal() + 1) % modes.length].updateButton(button);
+        public static void next(GuiButton button) {
+            mode = modes[(mode.ordinal() + 1) % modes.length];
+            button.displayString = mode.translateText();
         }
 
         public String buttonKey() {
@@ -93,29 +124,78 @@ public final class GuiControlsHooks {
             return modeKey;
         }
 
-        private SortMode updateButton(GuiButton button) {
-            button.displayString = translateText();
-            return this;
+    }
+
+    public enum GroupBy implements IncrementalEnum {
+
+        CATEGORY,
+        MOD,
+        NONE;
+        private static final String TRANSLATE_KEY = "cleanroom.gui.controls.group";
+        private static final GroupBy[] modes = { CATEGORY, MOD, NONE };
+
+        private static GroupBy mode;
+
+        private final String modeKey = "cleanroom.gui.controls.mode." + this.name().toLowerCase();
+
+        public static boolean isCategory() {
+            return mode == CATEGORY;
+        }
+
+        public static boolean isMod() {
+            return mode == MOD;
+        }
+
+        public static boolean isSameGroup(KeyBinding bind1, KeyBinding bind2) {
+            return switch (mode) {
+                case NONE -> true;
+                case CATEGORY -> bind1.getKeyCategory().equals(bind2.getKeyCategory());
+                case MOD -> bind1.getModName().equals(bind2.getModName());
+            };
+        }
+
+        public static GroupBy mode() {
+            return mode;
+        }
+
+        public static void next(GuiButton button) {
+            mode = modes[(mode.ordinal() + 1) % modes.length];
+            button.displayString = mode.translateText();
+        }
+
+        public String buttonKey() {
+            return TRANSLATE_KEY;
+        }
+
+        public String modeKey() {
+            return modeKey;
         }
 
     }
 
-    public enum FilterMode implements Translate {
+    public enum FilterBy implements IncrementalEnum {
 
         NONE,
         CONFLICT,
         FREE;
 
         private static final String TRANSLATE_KEY = "cleanroom.gui.controls.filter";
-        private static final FilterMode[] modes = { NONE, CONFLICT, FREE };
+        private static final FilterBy[] modes = { NONE, CONFLICT, FREE };
+
+        private static FilterBy mode;
 
         private final String modeKey = "cleanroom.gui.controls.mode." + this.name().toLowerCase();
 
-        public FilterMode next(GuiButton button) {
-            return modes[(this.ordinal() + 1) % modes.length].updateButton(button);
+        public static FilterBy mode() {
+            return mode;
         }
 
-        public boolean allow(KeyBinding key) {
+        public static void next(GuiButton button) {
+            mode = modes[(mode.ordinal() + 1) % modes.length];
+            button.displayString = mode.translateText();
+        }
+
+        public boolean check(KeyBinding key) {
             return switch (this) {
                 case CONFLICT -> {
                     if (key.getKeyCode() != 0) {
@@ -140,52 +220,9 @@ public final class GuiControlsHooks {
             return modeKey;
         }
 
-        private FilterMode updateButton(GuiButton button) {
-            button.displayString = translateText();
-            return this;
-        }
-
     }
 
-    public enum SearchMode implements Translate {
-
-        NAME,
-        CATEGORY,
-        KEY;
-
-        private static final String TRANSLATE_KEY = "cleanroom.gui.controls.search";
-        private static final SearchMode[] modes = { NAME, CATEGORY, KEY };
-
-        private final String modeKey = "cleanroom.gui.controls.mode." + this.name().toLowerCase();
-
-        public SearchMode next(GuiButton button) {
-            return modes[(this.ordinal() + 1) % modes.length].updateButton(button);
-        }
-
-        public String buttonKey() {
-            return TRANSLATE_KEY;
-        }
-
-        public String modeKey() {
-            return modeKey;
-        }
-
-        public boolean allow(KeyBinding key, String searchText) {
-            return switch (this) {
-                case NAME -> I18n.format(key.getKeyDescription()).toLowerCase().contains(searchText.toLowerCase());
-                case CATEGORY -> I18n.format(key.getKeyCategory()).toLowerCase().contains(searchText.toLowerCase());
-                case KEY -> key.getDisplayName().toLowerCase().contains(searchText.toLowerCase());
-            };
-        }
-
-        private SearchMode updateButton(GuiButton button) {
-            button.displayString = translateText();
-            return this;
-        }
-
-    }
-
-    interface Translate {
+    interface IncrementalEnum {
 
         String buttonKey();
 
