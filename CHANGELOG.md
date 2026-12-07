@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.19-alpha - 2026-12-07
+
+### Build and Dependencies
+
+- **deps**: Update fb to 1.7.0 *[commit by [@Rongmario](https://github.com/Rongmario) in [0693d73](https://github.com/CleanroomMC/Cleanroom/commit/0693d73bbaea2dd2c4ce6a6c532efc6690ca44a8)]*
+
+**Full Changelog**: https://github.com/CleanroomMC/Cleanroom/compare/0.7.18-alpha...0.7.19-alpha
+
 ## 0.7.18-alpha - 2026-12-04
 
 ### Bug Fix
