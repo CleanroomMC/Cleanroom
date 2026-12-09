@@ -28,7 +28,7 @@
          return this.potion;
      }
  
-@@ -172,12 +179,13 @@
+@@ -171,12 +178,13 @@
          nbt.setInteger("Duration", this.getDuration());
          nbt.setBoolean("Ambient", this.getIsAmbient());
          nbt.setBoolean("ShowParticles", this.doesShowParticles());
@@ -43,16 +43,16 @@
          Potion potion = Potion.getPotionById(i);
          if (potion == null) {
              return null;
-@@ -191,7 +199,7 @@
-             flag1 = nbt.getBoolean("ShowParticles");
-         }
+@@ -189,7 +197,7 @@
+                 flag1 = nbt.getBoolean("ShowParticles");
+             }
  
--        return new PotionEffect(potion, k, j < 0 ? 0 : j, flag, flag1);
-+        return readCurativeItems(new PotionEffect(potion, k, j < 0 ? 0 : j, flag, flag1), nbt);
+-            return new PotionEffect(potion, k, j < 0 ? 0 : j, flag, flag1);
++            return readCurativeItems(new PotionEffect(potion, k, j < 0 ? 0 : j, flag, flag1), nbt);
+         }
      }
  
-     /** Toggle the isPotionDurationMax field. */
-@@ -209,14 +217,82 @@
+@@ -208,14 +216,82 @@
      public int compareTo(PotionEffect p_compareTo_1_) {
          int i = 32147;
          return (this.getDuration() <= 32147 || p_compareTo_1_.getDuration() <= 32147) && (!this.getIsAmbient() || !p_compareTo_1_.getIsAmbient())

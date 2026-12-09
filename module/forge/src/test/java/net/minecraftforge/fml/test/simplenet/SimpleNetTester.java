@@ -19,23 +19,62 @@
 
 package net.minecraftforge.fml.test.simplenet;
 
+import io.netty.buffer.ByteBuf;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
+import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 import net.minecraftforge.fml.relauncher.Side;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 public class SimpleNetTester
 {
-
     @Test
-    public void test()
+    public void messagesReachTheHandlerOfTheirTypeAndSide()
     {
+        List<String> received = new ArrayList<>();
         SimpleNetworkWrapper simpleChannel = NetworkRegistry.INSTANCE.newSimpleChannel("TEST");
-        simpleChannel.registerMessage(SimpleNetHandler1.class, SimpleNetTestMessage1.class, 1, Side.SERVER);
-        simpleChannel.registerMessage(SimpleNetHandler2.class, SimpleNetTestMessage2.class, 2, Side.CLIENT);
-        assertTrue(true, "Hello");
+        simpleChannel.registerMessage((message, context) -> {
+            received.add("first " + message.value + " on " + context.side);
+            return null;
+        }, First.class, 1, Side.SERVER);
+        simpleChannel.registerMessage((message, context) -> {
+            received.add("second " + message.value + " on " + context.side);
+            return null;
+        }, Second.class, 2, Side.CLIENT);
+
+        First first = new First();
+        first.value = 7;
+        Second second = new Second();
+        second.value = 8;
+        NetworkRegistry.INSTANCE.getChannel("TEST", Side.SERVER).writeInbound(simpleChannel.getPacketFrom(first));
+        NetworkRegistry.INSTANCE.getChannel("TEST", Side.CLIENT).writeInbound(simpleChannel.getPacketFrom(second));
+
+        assertThat(received).containsExactly("first 7 on SERVER", "second 8 on CLIENT");
     }
 
+    public static class First implements IMessage
+    {
+        int value;
+
+        @Override
+        public void fromBytes(ByteBuf buf)
+        {
+            value = buf.readInt();
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf)
+        {
+            buf.writeInt(value);
+        }
+    }
+
+    public static class Second extends First
+    {
+    }
 }

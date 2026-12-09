@@ -1,0 +1,23 @@
+--- original/net/minecraft/client/renderer/block/model/ModelBlock.java
++++ modified/net/minecraft/client/renderer/block/model/ModelBlock.java
+@@ -40,6 +40,7 @@
+         .registerTypeAdapter(ItemCameraTransforms.class, new ItemCameraTransforms.Deserializer())
+         .registerTypeAdapter(ItemOverride.class, new ItemOverride.Deserializer())
+         .create();
++    static { com.cleanroommc.cleanroom.strata.client.ModelReader.vanilla(SERIALIZER); }
+     private final List<BlockPart> elements;
+     private final boolean gui3d;
+     public final boolean ambientOcclusion;
+@@ -54,7 +55,11 @@
+     protected ResourceLocation parentLocation;
+ 
+     public static ModelBlock deserialize(Reader readerIn) {
+-        return JsonUtils.gsonDeserialize(SERIALIZER, readerIn, ModelBlock.class, false);
++        try {
++            return com.cleanroommc.cleanroom.strata.client.ModelReader.read(readerIn, SERIALIZER);
++        } catch (java.io.IOException e) {
++            throw new com.google.gson.JsonParseException(e);
++        }
+     }
+ 
+     public static ModelBlock deserialize(String jsonString) {

@@ -1,0 +1,18 @@
+--- original/net/minecraft/network/play/INetHandlerPlayClient.java
++++ modified/net/minecraft/network/play/INetHandlerPlayClient.java
+@@ -107,7 +107,7 @@
+     /** Updates the players statistics or achievements */
+     void handleStatistics(SPacketStatistics var1);
+ 
+-    void handleRecipeBook(SPacketRecipeBook var1);
++    default void handleRecipeBook(SPacketRecipeBook var1) {}
+ 
+     /** Updates all registered IWorldAccess instances with destroyBlockInWorldPartially */
+     void handleBlockBreakAnim(SPacketBlockBreakAnim var1);
+@@ -275,5 +275,5 @@
+ 
+     void handleSelectAdvancementsTab(SPacketSelectAdvancementsTab var1);
+ 
+-    void func_194307_a(SPacketPlaceGhostRecipe var1);
++    default void func_194307_a(SPacketPlaceGhostRecipe var1) {}
+ }

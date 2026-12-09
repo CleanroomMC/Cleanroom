@@ -19,6 +19,8 @@
 
 package net.minecraftforge.event.world;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
+import com.cleanroommc.cleanroom.event.Event.WithResult;
 import java.util.EnumSet;
 import java.util.List;
 
@@ -114,7 +116,7 @@ public class BlockEvent extends Event
      * Canceling this event will prevent the Block from being broken.
      */
     @Cancelable
-    public static class BreakEvent extends BlockEvent
+    public static class BreakEvent extends BlockEvent implements Cancellable
     {
         /** Reference to the Player who broke the block. If no player is available, use a EntityFakePlayer */
         private final EntityPlayer player;
@@ -169,7 +171,7 @@ public class BlockEvent extends Event
      * If a Block Place event is cancelled, the block will not be placed.
      */
     @Cancelable
-    public static class EntityPlaceEvent extends BlockEvent
+    public static class EntityPlaceEvent extends BlockEvent implements Cancellable
     {
         private final Entity entity;
         private final BlockSnapshot blockSnapshot;
@@ -204,7 +206,7 @@ public class BlockEvent extends Event
      */
     @Cancelable
     @Deprecated // Remove in 1.13
-    public static class PlaceEvent extends EntityPlaceEvent
+    public static class PlaceEvent extends EntityPlaceEvent implements Cancellable
     {
         private final EntityPlayer player;
         private final EnumHand hand;
@@ -234,7 +236,7 @@ public class BlockEvent extends Event
      * block.
      */
     @Cancelable
-    public static class EntityMultiPlaceEvent extends EntityPlaceEvent
+    public static class EntityMultiPlaceEvent extends EntityPlaceEvent implements Cancellable
     {
         private final List<BlockSnapshot> blockSnapshots;
 
@@ -268,7 +270,7 @@ public class BlockEvent extends Event
      * block.
      */
     @Cancelable
-    public static class MultiPlaceEvent extends PlaceEvent
+    public static class MultiPlaceEvent extends PlaceEvent implements Cancellable
     {
         private final List<BlockSnapshot> blockSnapshots;
 
@@ -299,7 +301,7 @@ public class BlockEvent extends Event
      * does. This event is only called on the server.
      */
     @Cancelable
-    public static class NeighborNotifyEvent extends BlockEvent
+    public static class NeighborNotifyEvent extends BlockEvent implements Cancellable
     {
         private final EnumSet<EnumFacing> notifiedSides;
         private final boolean forceRedstoneUpdate;
@@ -338,7 +340,7 @@ public class BlockEvent extends Event
      * even if the liquid usually does do that (like water).
      */
     @HasResult
-    public static class CreateFluidSourceEvent extends BlockEvent
+    public static class CreateFluidSourceEvent extends BlockEvent implements WithResult
     {
         public CreateFluidSourceEvent(World world, BlockPos pos, IBlockState state)
         {
@@ -355,7 +357,7 @@ public class BlockEvent extends Event
      * {@link #getPos()} will return the position of the block to be changed.
      */
     @Cancelable
-    public static class FluidPlaceBlockEvent extends BlockEvent
+    public static class FluidPlaceBlockEvent extends BlockEvent implements Cancellable
     {
         private final BlockPos liquidPos;
         private IBlockState newState;
@@ -422,7 +424,7 @@ public class BlockEvent extends Event
          * <br>
          */
         @HasResult
-        public static class Pre extends CropGrowEvent
+        public static class Pre extends CropGrowEvent implements WithResult
         {
             public Pre(World world, BlockPos pos, IBlockState state)
             {
@@ -460,7 +462,7 @@ public class BlockEvent extends Event
      * This event is {@link Cancelable}
      */
     @Cancelable
-    public static class FarmlandTrampleEvent extends BlockEvent
+    public static class FarmlandTrampleEvent extends BlockEvent implements Cancellable
     {
 
         private final Entity entity;
@@ -489,7 +491,7 @@ public class BlockEvent extends Event
      * If cancelled, the portal will not be spawned.
      */
     @Cancelable
-    public static class PortalSpawnEvent extends BlockEvent
+    public static class PortalSpawnEvent extends BlockEvent implements Cancellable
     {
         private final BlockPortal.Size size;
 

@@ -1,0 +1,10 @@
+--- original/net/minecraft/client/renderer/texture/SimpleTexture.java
++++ modified/net/minecraft/client/renderer/texture/SimpleTexture.java
+@@ -24,6 +24,7 @@
+     @Override
+     public void loadTexture(IResourceManager resourceManager) throws IOException {
+         this.deleteGlTexture();
++        if (com.cleanroommc.cleanroom.strata.client.StandaloneTextures.upload(this, resourceManager, this.textureLocation)) return;
+         IResource iresource = null;
+ 
+         try {

@@ -22,6 +22,7 @@ package net.minecraftforge.fml.common;
 import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Supplier;
 
 import com.google.common.base.Joiner;
 
@@ -41,6 +42,21 @@ public class ProgressManager
     }
 
     private static volatile Listener listener;
+
+    // Bars step tens of thousands of times in large packs, so the message, listener and window pump only refresh this often
+    private static final long REFRESH_NANOS = 100_000_000L;
+
+    private static volatile long lastRefresh = System.nanoTime() - REFRESH_NANOS;
+
+    private static void processWindowMessages()
+    {
+        long now = System.nanoTime();
+        if (now - lastRefresh >= REFRESH_NANOS)
+        {
+            lastRefresh = now;
+            FMLCommonHandler.instance().processWindowMessages();
+        }
+    }
 
     public static void setListener(Listener l)
     {
@@ -81,7 +97,7 @@ public class ProgressManager
         }
         Listener l = listener;
         if (l != null) l.onPush(bar);
-        FMLCommonHandler.instance().processWindowMessages();
+        processWindowMessages();
         return bar;
     }
 
@@ -112,7 +128,7 @@ public class ProgressManager
             else
                 FMLLog.log.debug("Bar Finished: {} took {}s", bar.getTitle(), timeString);
         }
-        FMLCommonHandler.instance().processWindowMessages();
+        processWindowMessages();
     }
 
     /*
@@ -163,6 +179,14 @@ public class ProgressManager
          */
         public void step(String message)
         {
+            step(() -> message);
+        }
+
+        /**
+         * Move to the next step in a bar, building the message only when the bar shows it.
+         */
+        public void step(Supplier<String> message)
+        {
             if(step >= steps) throw new IllegalStateException("too much steps for ProgressBar " + title);
             if (timeEachStep && step != 0)
             {
@@ -171,7 +195,10 @@ public class ProgressManager
                 lastTime = newTime;
             }
             step++;
-            this.message = FMLCommonHandler.instance().stripSpecialChars(message);
+            long now = System.nanoTime();
+            if (step != 1 && step != steps && !timeEachStep && now - lastRefresh < REFRESH_NANOS) return;
+            lastRefresh = now;
+            this.message = FMLCommonHandler.instance().stripSpecialChars(message.get());
             Listener l = listener;
             if (l != null) l.onStep(this);
             FMLCommonHandler.instance().processWindowMessages();

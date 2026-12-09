@@ -19,6 +19,7 @@
 
 package net.minecraftforge.client.event;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
@@ -37,7 +38,7 @@ import java.io.File;
  * {@link #resultMessage} contains the {@link ITextComponent} to be returned. If {@code null}, the default vanilla message will be used instead
  */
 @Cancelable
-public class ScreenshotEvent extends Event
+public class ScreenshotEvent extends Event implements Cancellable
 {
 
     public static final ITextComponent DEFAULT_CANCEL_REASON = new TextComponentString("Screenshot canceled");

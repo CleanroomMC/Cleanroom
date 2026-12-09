@@ -26,8 +26,9 @@ import org.openjdk.jmh.annotations.TearDown;
 import org.openjdk.jmh.annotations.Warmup;
 
 import net.minecraft.launchwrapper.IClassTransformer;
-import net.minecraft.launchwrapper.LaunchClassLoader;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.concurrent.TimeUnit;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
@@ -46,13 +47,18 @@ public class LegacyEventBusBenchmark {
     private static <T> T workload(Class<T> result, String factory, String scenario, int count) throws Exception {
         Class<?> type = Class.forName(WORKLOAD, true, RuntimeLoader.LOADER);
         if (type.getClassLoader() != RuntimeLoader.LOADER) {
-            throw new IllegalStateException("Legacy workload must be defined by the Foundation launch loader");
+            throw new IllegalStateException("Legacy workload must be defined by the benchmark launch loader");
         }
         return result.cast(type.getMethod(factory, String.class, int.class).invoke(null, scenario, count));
     }
 
     @Benchmark
     public int post(Posts state) {
+        return state.post.getAsInt();
+    }
+
+    @Benchmark
+    public int postVaried(Varied state) {
         return state.post.getAsInt();
     }
 
@@ -94,17 +100,17 @@ public class LegacyEventBusBenchmark {
         return Class.forName(WORKLOAD + "$ColdEvent", true, state.loader).getConstructor().newInstance();
     }
 
-    // JMH and the runtime workload share only JDK interfaces across the loader boundary.
+    // JMH and the runtime workload share only JDK interfaces across the loader boundary
     private static final class RuntimeLoader {
 
-        private static final LaunchClassLoader LOADER = create();
+        private static final BenchmarkLaunchLoader LOADER = create();
 
-        private static LaunchClassLoader create() {
+        private static BenchmarkLaunchLoader create() {
             BenchmarkLaunchLoader loader = new BenchmarkLaunchLoader();
             boolean baseline = LegacyEventBusBenchmark.class
-                    .getClassLoader()
-                    .getResource(TRANSFORMER.replace('.', '/') + ".class") !=
-                null;
+                            .getClassLoader()
+                            .getResource(TRANSFORMER.replace('.', '/') + ".class")
+                    != null;
             String expected = System.getProperty("cleanroom.eventbusBenchmark.baseline");
             if (expected != null && Boolean.parseBoolean(expected) != baseline) {
                 throw new IllegalStateException("Unexpected legacy transformer availability in this worktree");
@@ -112,8 +118,8 @@ public class LegacyEventBusBenchmark {
             try {
                 if (baseline) {
                     loader.transformer = (IClassTransformer) loader.loadClass(TRANSFORMER)
-                        .getConstructor()
-                        .newInstance();
+                            .getConstructor()
+                            .newInstance();
                 }
                 Class<?> fixture = loader.loadClass(WORKLOAD + "$PlainEvent");
                 if (fixture.getSuperclass().getClassLoader() != loader) {
@@ -130,20 +136,17 @@ public class LegacyEventBusBenchmark {
 
     }
 
-    private static final class BenchmarkLaunchLoader extends LaunchClassLoader {
+    // Defines the game's classes again from the parent's bytes, as the game loader would
+    private static final class BenchmarkLaunchLoader extends ClassLoader {
+
+        static {
+            registerAsParallelCapable();
+        }
 
         private IClassTransformer transformer;
 
         private BenchmarkLaunchLoader() {
-            super(LegacyEventBusBenchmark.class.getClassLoader());
-        }
-
-        @Override
-        public byte[] runTransformers(String name, String transformedName, byte[] bytes) {
-            if (transformer == null || !name.startsWith(WORKLOAD)) {
-                return bytes;
-            }
-            return transformer.transform(name, transformedName, bytes);
+            super("eventbus-benchmark", LegacyEventBusBenchmark.class.getClassLoader());
         }
 
         @Override
@@ -151,10 +154,38 @@ public class LegacyEventBusBenchmark {
             if (name.equals(IClassTransformer.class.getName())) {
                 return IClassTransformer.class;
             }
-            if (name.startsWith("net.minecraftforge.")) {
-                return findClass(name);
+            synchronized (getClassLoadingLock(name)) {
+                Class<?> loaded = findLoadedClass(name);
+                if (loaded != null) {
+                    return loaded;
+                }
+                try {
+                    return Class.forName(name, false, getPlatformClassLoader());
+                } catch (ClassNotFoundException notPlatform) {
+                    return findClass(name);
+                }
             }
-            return super.loadClass(name, resolve);
+        }
+
+        @Override
+        protected Class<?> findClass(String name) throws ClassNotFoundException {
+            byte[] bytes;
+            try (InputStream in = getParent().getResourceAsStream(name.replace('.', '/') + ".class")) {
+                if (in == null) {
+                    throw new ClassNotFoundException(name);
+                }
+                bytes = in.readAllBytes();
+            } catch (IOException e) {
+                throw new ClassNotFoundException(name, e);
+            }
+            if (transformer != null && name.startsWith(WORKLOAD)) {
+                bytes = transformer.transform(name, name, bytes);
+            }
+            return defineClass(name, bytes, 0, bytes.length);
+        }
+
+        boolean isClassLoaded(String name) {
+            return findLoadedClass(name) != null;
         }
 
     }
@@ -173,9 +204,23 @@ public class LegacyEventBusBenchmark {
     }
 
     @State(Scope.Thread)
+    public static class Varied {
+
+        @Param({ "1", "4", "16", "64", "128", "256", "384" }) public int listeners;
+        @Param({ "varied", "mixed" }) public String shape;
+        private IntSupplier post;
+
+        @Setup
+        public void setup() throws Exception {
+            post = workload(IntSupplier.class, "posts", shape, listeners);
+        }
+
+    }
+
+    @State(Scope.Thread)
     public static class Scenarios {
 
-        @Param({ "inherited", "cancelAndRestore", "generic", "owner" }) public String scenario;
+        @Param({ "inherited", "cancelAndRestore", "virtualCancellation", "generic", "owner" }) public String scenario;
         private IntSupplier post;
 
         @Setup
@@ -231,8 +276,8 @@ public class LegacyEventBusBenchmark {
             prepare.run();
         }
 
-        // For the isolated timings, GC profiling includes the corresponding untimed setup or teardown.
-        // The round trip measures both operations in a single timed interval.
+        // For the isolated timings, GC profiling includes the corresponding untimed setup or teardown
+        // The round trip measures both operations in a single timed interval
 
         @TearDown(Level.Iteration)
         public void cleanupBatch() {
@@ -261,7 +306,7 @@ public class LegacyEventBusBenchmark {
         @Setup
         public void setup() throws Exception {
             loader = RuntimeLoader.LOADER;
-            // Establish the shared legacy infrastructure before timing a distinct, previously unseen type.
+            // Establish the shared legacy infrastructure before timing a distinct, previously unseen type
             workload(Supplier.class, "construction", "", 0).get();
             if (RuntimeLoader.LOADER.isClassLoaded(WORKLOAD + "$ColdEvent")) {
                 throw new IllegalStateException("Cold event fixture was already loaded");

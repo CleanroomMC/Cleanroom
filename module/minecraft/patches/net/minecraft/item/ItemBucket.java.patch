@@ -9,10 +9,10 @@
 +
          if (raytraceresult == null) {
              return new ActionResult<>(EnumActionResult.PASS, itemstack);
+         } else if (raytraceresult.typeOfHit != RayTraceResult.Type.BLOCK) {
+@@ -147,4 +150,13 @@
+             }
          }
-@@ -153,4 +156,13 @@
- 
-         return true;
      }
 +
 +    @Override

@@ -1,0 +1,12 @@
+{
+  "maven": "it.unimi.dsi:fastutil",
+  "name": "fastutil",
+  "summary": "Fast collections for Java",
+  "license": "Apache-2.0",
+  "authors": [
+    "Sebastiano Vigna"
+  ],
+  "links": {
+    "homepage": "https://fastutil.di.unimi.it"
+  }
+}

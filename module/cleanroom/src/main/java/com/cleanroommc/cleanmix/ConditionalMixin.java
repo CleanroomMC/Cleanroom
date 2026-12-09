@@ -10,17 +10,22 @@
 
 package com.cleanroommc.cleanmix;
 
-import com.cleanroommc.discovery.CleanroomModDiscoverer;
+import com.cleanroommc.cleanroom.boot.bedrock.DeclaredMods;
+import com.cleanroommc.cleanroom.boot.bedrock.ModDescriptor;
+import com.cleanroommc.cleanroom.mod.Mods;
+import com.cleanroommc.cleanroom.util.CleanroomLog;
+import com.cleanroommc.vectra.api.map.objs.Obj2ObjMap;
+import com.cleanroommc.vectra.api.set.objs.ObjSet;
 
-import org.spongepowered.asm.logging.ILogger;
+import org.apache.maven.artifact.versioning.InvalidVersionSpecificationException;
+import org.apache.maven.artifact.versioning.VersionRange;
+
 import org.spongepowered.asm.mixin.Mixins;
 import org.spongepowered.asm.service.MixinService;
 
 import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.common.config.Config;
 import net.minecraftforge.common.config.ConfigManager;
-import net.minecraftforge.fml.common.versioning.InvalidVersionSpecificationException;
-import net.minecraftforge.fml.common.versioning.VersionRange;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -32,14 +37,12 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * Adds mixin configurations only when their conditions, options and the installed mods allow it.
- * Mods are checked against {@link CleanroomModDiscoverer}, so this works from mods and
+ * Mods are checked against {@link Mods}, so this works from mods and
  * {@link org.spongepowered.asm.mixin.connect.IMixinConnector}s alike.
  * {@snippet :
  * ConditionalMixin.of("mixins.mymod.jei.json")
@@ -47,8 +50,10 @@ import java.util.Set;
  *         .requires("jei").version("[4.16,)").orCrash()
  *         .conflicts("otherfix").because("Both rewrite the same method")
  *         .recommends("jei").named("Had Enough Items")
+ *         .requires("it.unimi.dsi:fastutil").version("[8.5,)")
  *         .register();
  * }
+ * An id holding a colon is a library's Maven key, looked up with {@link Mods#library}.
  * {@link #named(String)}, {@link #version(String)}, {@link #because(String)}, {@link #orWarn()} and {@link #orCrash()}
  * refine the mod given just before them.
  *
@@ -56,8 +61,8 @@ import java.util.Set;
  */
 public final class ConditionalMixin {
 
-    private static final Map<String, Map<String, Boolean>> options = new HashMap<>();
-    private static final Set<Class<?>> loadedConfigs = new HashSet<>();
+    private static final Obj2ObjMap<String, Map<String, Boolean>> options = Obj2ObjMap.concurrent();
+    private static final ObjSet<Class<?>> loadedConfigs = ObjSet.concurrent();
 
     private final String[] configurations;
     private final List<ModRule> rules = new ArrayList<>();
@@ -109,8 +114,8 @@ public final class ConditionalMixin {
             }
         } catch (IOException e) {
             MixinService.getService()
-                .getLogger("CleanMix")
-                .error("Failed to read {}, using default values for its options.", file, e);
+                    .getLogger("CleanMix")
+                    .error("Failed to read {}, using default values for its options.", file, e);
         }
         return values;
     }
@@ -132,8 +137,9 @@ public final class ConditionalMixin {
     }
 
     /**
-     * Reads a boolean field of a Forge {@code @Config} class. Forge only loads the class from its config file once the
-     * mod is constructed, so it is loaded here first.
+     * Reads a boolean field of a Forge {@code @Config} class. {@code ConfigManager} loads the {@code @Config} classes it
+     * finds in the mods it scans before late mixins are gathered. The class is loaded here in case the read comes
+     * earlier, from an early mixin, or the class is not in a scanned mod.
      *
      * @param config the {@code @Config} class
      * @param field  the name of a {@code public static boolean} field in it
@@ -161,35 +167,43 @@ public final class ConditionalMixin {
     }
 
     /**
-     * Skips the configurations unless the mod is present.
+     * Skips the configurations unless the mod or library is present.
+     *
+     * @param modId a mod id, or a library's Maven key
      */
     public ConditionalMixin requires(String modId) {
         return this.rule(modId, true, true);
     }
 
     /**
-     * Skips the configurations if the mod is present.
+     * Skips the configurations if the mod or library is present.
+     *
+     * @param modId a mod id, or a library's Maven key
      */
     public ConditionalMixin conflicts(String modId) {
         return this.rule(modId, false, true);
     }
 
     /**
-     * Warns, but still adds the configurations, unless the mod is present.
+     * Warns, but still adds the configurations, unless the mod or library is present.
+     *
+     * @param modId a mod id, or a library's Maven key
      */
     public ConditionalMixin recommends(String modId) {
         return this.rule(modId, true, false);
     }
 
     /**
-     * Warns, but still adds the configurations, if the mod is present.
+     * Warns, but still adds the configurations, if the mod or library is present.
+     *
+     * @param modId a mod id, or a library's Maven key
      */
     public ConditionalMixin discourages(String modId) {
         return this.rule(modId, false, false);
     }
 
     /**
-     * Only counts the last given mod when it has exactly this name, to tell apart forks sharing a mod id.
+     * Only counts the last given mod or library when it has exactly this name, to tell apart forks sharing an id.
      */
     public ConditionalMixin named(String name) {
         this.lastRule().name = name;
@@ -197,7 +211,7 @@ public final class ConditionalMixin {
     }
 
     /**
-     * Only counts the last given mod when its version is in range.
+     * Only counts the last given mod or library when its version is in range.
      *
      * @param range a range in the same format as {@code @Mod(dependencies = ...)} such as {@code [1.2,2.0)}
      * @throws IllegalArgumentException if the range is invalid
@@ -246,9 +260,8 @@ public final class ConditionalMixin {
         if (!this.test()) {
             return false;
         }
-        ILogger logger = MixinService.getService().getLogger("CleanMix");
         for (String configuration : this.configurations) {
-            logger.info("Adding [{}] mixin configuration.", configuration);
+            CleanroomLog.cleanMix().info("Adding [{}] mixin configuration.", configuration);
             Mixins.addConfiguration(configuration);
         }
         return true;
@@ -261,11 +274,10 @@ public final class ConditionalMixin {
      * @return whether {@link #register()} would add the configurations
      */
     public boolean test() {
-        ILogger logger = MixinService.getService().getLogger("CleanMix");
         String configurations = Arrays.toString(this.configurations);
         // Options turned off are common and the user's own choice
         if (this.disabledBy != null) {
-            logger.debug("Skipping {} as it {}.", configurations, this.disabledBy);
+            CleanroomLog.cleanMix().debug("Skipping {} as it {}.", configurations, this.disabledBy);
             return false;
         }
         List<String> unmet = new ArrayList<>();
@@ -281,10 +293,9 @@ public final class ConditionalMixin {
                 unmet.add(rule.describe(rule.desired ? "needs" : "conflicts with"));
                 warn |= rule.warn;
             } else {
-                logger.warn(
-                    "{} may have issues as it {}.", configurations,
-                    rule.describe(rule.desired ? "works best with" : "works badly with")
-                );
+                CleanroomLog.cleanMix()
+                        .warn("{} may have issues as it {}.", configurations,
+                                rule.describe(rule.desired ? "works best with" : "works badly with"));
             }
         }
         if (!crashes.isEmpty()) {
@@ -293,9 +304,9 @@ public final class ConditionalMixin {
         }
         if (!unmet.isEmpty()) {
             if (warn) {
-                logger.warn("Skipping {} as it {}.", configurations, String.join(", and ", unmet));
+                CleanroomLog.cleanMix().warn("Skipping {} as it {}.", configurations, String.join(", and ", unmet));
             } else {
-                logger.info("Skipping {} as it {}.", configurations, String.join(", and ", unmet));
+                CleanroomLog.cleanMix().info("Skipping {} as it {}.", configurations, String.join(", and ", unmet));
             }
             return false;
         }
@@ -315,9 +326,8 @@ public final class ConditionalMixin {
 
     private ModRule lastRule() {
         if (this.rules.isEmpty()) {
-            throw new IllegalStateException(
-                "No mod was given to refine, call requires, conflicts, recommends or discourages first"
-            );
+            throw new IllegalStateException("No mod was given to refine, call requires, conflicts, recommends or "
+                            + "discourages first");
         }
         return this.rules.get(this.rules.size() - 1);
     }
@@ -341,10 +351,16 @@ public final class ConditionalMixin {
         }
 
         private boolean matches() {
-            CleanroomModDiscoverer discoverer = CleanroomModDiscoverer.instance();
-            return discoverer.isModPresent(this.modId) &&
-                (this.name == null || discoverer.isModNamed(this.modId, this.name)) &&
-                (this.range == null || discoverer.isModVersionInRange(this.modId, this.range));
+            boolean library = DeclaredMods.isMavenKey(this.modId);
+            ModDescriptor found = library
+                    ? Mods.library(this.modId)
+                    : Mods.isLoaded(this.modId) ? Mods.get(this.modId) : null;
+            return found != null
+                    && (this.name == null || this.name.equals(found.name()))
+                    && (this.range == null
+                            || (library
+                                    ? Mods.hasLibrary(this.modId, this.range)
+                                    : Mods.isLoaded(this.modId, this.range)));
         }
 
         private String describe(String relation) {

@@ -18,12 +18,12 @@
                      : BlockRailBase.EnumRailDirection.NORTH_SOUTH;
                  if (enumfacing != EnumFacing.DOWN && blockrailbase$enumraildirection1.isAscending()) {
                      d3 = -0.4;
-@@ -101,7 +101,7 @@
-         ItemStack itemstack = player.getHeldItem(hand);
-         if (!worldIn.isRemote) {
-             BlockRailBase.EnumRailDirection blockrailbase$enumraildirection = iblockstate.getBlock() instanceof BlockRailBase
--                ? iblockstate.getValue(((BlockRailBase)iblockstate.getBlock()).getShapeProperty())
-+                ? ((BlockRailBase)iblockstate.getBlock()).getRailDirection(worldIn, pos, iblockstate, null)
-                 : BlockRailBase.EnumRailDirection.NORTH_SOUTH;
-             double d0 = 0.0;
-             if (blockrailbase$enumraildirection.isAscending()) {
+@@ -100,7 +100,7 @@
+             ItemStack itemstack = player.getHeldItem(hand);
+             if (!worldIn.isRemote) {
+                 BlockRailBase.EnumRailDirection blockrailbase$enumraildirection = iblockstate.getBlock() instanceof BlockRailBase
+-                    ? iblockstate.getValue(((BlockRailBase)iblockstate.getBlock()).getShapeProperty())
++                    ? ((BlockRailBase)iblockstate.getBlock()).getRailDirection(worldIn, pos, iblockstate, null)
+                     : BlockRailBase.EnumRailDirection.NORTH_SOUTH;
+                 double d0 = 0.0;
+                 if (blockrailbase$enumraildirection.isAscending()) {

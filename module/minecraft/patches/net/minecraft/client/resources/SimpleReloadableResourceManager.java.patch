@@ -1,20 +1,87 @@
 --- original/net/minecraft/client/resources/SimpleReloadableResourceManager.java
 +++ modified/net/minecraft/client/resources/SimpleReloadableResourceManager.java
-@@ -79,6 +79,7 @@
+@@ -23,17 +23,24 @@
+ public class SimpleReloadableResourceManager implements IReloadableResourceManager {
+     private static final Logger LOGGER = LogManager.getLogger();
+     private static final Joiner JOINER_RESOURCE_PACKS = Joiner.on(", ");
+-    private final Map<String, FallbackResourceManager> domainResourceManagers = Maps.newHashMap();
++    private final Map<String, FallbackResourceManager> domainResourceManagers = new java.util.concurrent.ConcurrentHashMap<>();
+     private final List<IResourceManagerReloadListener> reloadListeners = Lists.newArrayList();
+     private final Set<String> setResourceDomains = Sets.newLinkedHashSet();
+     private final MetadataSerializer rmMetadataSerializer;
++    private final com.cleanroommc.cleanroom.strata.client.StrataResourceManager strata;
+ 
+     public SimpleReloadableResourceManager(MetadataSerializer rmMetadataSerializerIn) {
+         this.rmMetadataSerializer = rmMetadataSerializerIn;
++        this.strata = new com.cleanroommc.cleanroom.strata.client.StrataResourceManager(this.domainResourceManagers, rmMetadataSerializerIn);
+     }
+ 
++    public com.cleanroommc.cleanroom.strata.client.StrataResourceManager strata() {
++        return this.strata;
++    }
++
+     public void reloadResourcePack(IResourcePack resourcePack) {
+-        for (String s : resourcePack.getResourceDomains()) {
++        Set<String> domains = resourcePack.getResourceDomains();
++        for (String s : domains) {
+             this.setResourceDomains.add(s);
+             FallbackResourceManager fallbackresourcemanager = this.domainResourceManagers.get(s);
+             if (fallbackresourcemanager == null) {
+@@ -43,6 +50,7 @@
+ 
+             fallbackresourcemanager.addResourcePack(resourcePack);
+         }
++        this.strata.add(resourcePack, domains);
+     }
+ 
+     @Override
+@@ -52,26 +60,17 @@
+ 
+     @Override
+     public IResource getResource(ResourceLocation location) throws IOException {
+-        IResourceManager iresourcemanager = this.domainResourceManagers.get(location.getNamespace());
+-        if (iresourcemanager != null) {
+-            return iresourcemanager.getResource(location);
+-        } else {
+-            throw new FileNotFoundException(location.toString());
+-        }
++        return this.strata.getResource(location);
+     }
+ 
+     /** Gets all versions of the resource identified by {@code location}. The list is ordered by resource pack priority from lowest to highest. */
+     @Override
+     public List<IResource> getAllResources(ResourceLocation location) throws IOException {
+-        IResourceManager iresourcemanager = this.domainResourceManagers.get(location.getNamespace());
+-        if (iresourcemanager != null) {
+-            return iresourcemanager.getAllResources(location);
+-        } else {
+-            throw new FileNotFoundException(location.toString());
+-        }
++        return this.strata.getAllResources(location);
+     }
+ 
+     private void clearResources() {
++        this.strata.begin();
+         this.domainResourceManagers.clear();
+         this.setResourceDomains.clear();
+     }
+@@ -79,6 +78,8 @@
      /** Releases all current resource packs, loads the given list, then triggers all listeners */
      @Override
      public void reloadResources(List<IResourcePack> resourcesPacksList) {
++        if (com.cleanroommc.cleanroom.strata.client.AsyncModelLoad.reload(() -> this.reloadResources(resourcesPacksList))) return;
 +        net.minecraftforge.fml.common.ProgressManager.ProgressBar resReload = net.minecraftforge.fml.common.ProgressManager.push("Loading Resources", resourcesPacksList.size()+1, true);
          this.clearResources();
          LOGGER.info("Reloading ResourceManager: {}", JOINER_RESOURCE_PACKS.join(Iterables.transform(resourcesPacksList, new Function<IResourcePack, String>() {
              public String apply(@Nullable IResourcePack p_apply_1_) {
-@@ -87,22 +88,32 @@
+@@ -87,22 +88,34 @@
          })));
  
          for (IResourcePack iresourcepack : resourcesPacksList) {
 +            resReload.step(iresourcepack.getPackName());
              this.reloadResourcePack(iresourcepack);
          }
++        com.cleanroommc.cleanroom.strata.ClientStrataHooks.reload(this, this.strata);
  
 +        resReload.step("Reloading listeners");
          this.notifyReloadListeners();
@@ -27,6 +94,7 @@
 +        net.minecraftforge.fml.common.ProgressManager.ProgressBar resReload = net.minecraftforge.fml.common.ProgressManager.push("Loading Resource", 1);
 +        resReload.step(reloadListener.getClass());
          this.reloadListeners.add(reloadListener);
++        if (!com.cleanroommc.cleanroom.strata.client.AsyncModelLoad.register(reloadListener, this))
          reloadListener.onResourceManagerReload(this);
 +        net.minecraftforge.fml.common.ProgressManager.pop(resReload);
      }

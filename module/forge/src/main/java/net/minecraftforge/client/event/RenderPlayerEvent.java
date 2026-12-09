@@ -19,6 +19,7 @@
 
 package net.minecraftforge.client.event;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
 import net.minecraft.client.renderer.entity.RenderPlayer;
 import net.minecraft.entity.player.EntityPlayer;
@@ -58,7 +59,7 @@ public abstract class RenderPlayerEvent extends PlayerEvent
     public double getZ() { return z; }
 
     @Cancelable
-    public static class Pre extends RenderPlayerEvent
+    public static class Pre extends RenderPlayerEvent implements Cancellable
     {
         public Pre(EntityPlayer player, RenderPlayer renderer, float tick, double x, double y, double z){ super(player, renderer, tick, x, y, z); }
         @Deprecated
@@ -81,7 +82,7 @@ public abstract class RenderPlayerEvent extends PlayerEvent
         }
 
         @Cancelable
-        public static class Pre extends Specials
+        public static class Pre extends Specials implements Cancellable
         {
             private boolean renderHelmet = true;
             private boolean renderCape = true;

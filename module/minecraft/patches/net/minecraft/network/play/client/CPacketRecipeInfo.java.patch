@@ -1,0 +1,46 @@
+--- original/net/minecraft/network/play/client/CPacketRecipeInfo.java
++++ modified/net/minecraft/network/play/client/CPacketRecipeInfo.java
+@@ -1,7 +1,6 @@
+ package net.minecraft.network.play.client;
+ 
+ import java.io.IOException;
+-import net.minecraft.item.crafting.CraftingManager;
+ import net.minecraft.item.crafting.IRecipe;
+ import net.minecraft.network.Packet;
+ import net.minecraft.network.PacketBuffer;
+@@ -32,32 +31,14 @@
+ 
+     /** Reads the raw packet data from the data stream. */
+     @Override
+-    public void readPacketData(PacketBuffer buf) throws IOException {
+-        this.purpose = buf.readEnumValue(CPacketRecipeInfo.Purpose.class);
+-        if (this.purpose == CPacketRecipeInfo.Purpose.SHOWN) {
+-            this.recipe = CraftingManager.getRecipeById(buf.readInt());
+-        } else if (this.purpose == CPacketRecipeInfo.Purpose.SETTINGS) {
+-            this.isGuiOpen = buf.readBoolean();
+-            this.filteringCraftable = buf.readBoolean();
+-        }
+-    }
++    public void readPacketData(PacketBuffer buf) throws IOException {}
+ 
+     /** Writes the raw packet data to the data stream. */
+     @Override
+-    public void writePacketData(PacketBuffer buf) throws IOException {
+-        buf.writeEnumValue(this.purpose);
+-        if (this.purpose == CPacketRecipeInfo.Purpose.SHOWN) {
+-            buf.writeInt(CraftingManager.getIDForRecipe(this.recipe));
+-        } else if (this.purpose == CPacketRecipeInfo.Purpose.SETTINGS) {
+-            buf.writeBoolean(this.isGuiOpen);
+-            buf.writeBoolean(this.filteringCraftable);
+-        }
+-    }
++    public void writePacketData(PacketBuffer buf) throws IOException {}
+ 
+     /** Passes this Packet on to the NetHandler for processing. */
+-    public void processPacket(INetHandlerPlayServer handler) {
+-        handler.handleRecipeBookUpdate(this);
+-    }
++    public void processPacket(INetHandlerPlayServer handler) {}
+ 
+     public CPacketRecipeInfo.Purpose getPurpose() {
+         return this.purpose;

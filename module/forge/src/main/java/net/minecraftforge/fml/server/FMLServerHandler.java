@@ -26,8 +26,6 @@ import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-import com.cleanroommc.common.PatchModPresentChecker;
-import com.cleanroommc.discovery.CleanroomModDiscoverer;
 import com.cleanroommc.kirino.KirinoServerCore;
 import net.minecraft.network.INetHandler;
 import net.minecraft.network.NetHandlerPlayServer;
@@ -45,6 +43,7 @@ import net.minecraftforge.fml.common.IFMLSidedHandler;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ModContainer;
 import net.minecraftforge.fml.common.StartupQuery;
+import net.minecraftforge.fml.common.asm.FMLSanityChecker;
 import net.minecraftforge.fml.common.eventhandler.EventBus;
 import net.minecraftforge.fml.common.network.FMLNetworkEvent;
 import net.minecraftforge.fml.relauncher.FMLLaunchHandler;
@@ -52,6 +51,7 @@ import net.minecraftforge.fml.relauncher.Side;
 
 import com.google.common.collect.ImmutableList;
 import org.apache.commons.io.IOUtils;
+import org.apache.logging.log4j.Level;
 
 /**
  * Handles primary communication from hooked code into the system
@@ -98,16 +98,6 @@ public class FMLServerHandler implements IFMLSidedHandler
     public void beginServerLoading(MinecraftServer minecraftServer)
     {
         server = minecraftServer;
-
-        if (PatchModPresentChecker.isNotPresent() && CleanroomModDiscoverer.instance().hasForgeMods())
-        {
-            String text = PatchModPresentChecker.getWarningMessage() + "\n\n"
-                + "Run the command /fml confirm to proceed, or /fml cancel to abort.";
-            if (!StartupQuery.confirm(text))
-            {
-                StartupQuery.abort();
-            }
-        }
 
         Loader.instance().loadMods(injectedModContainers);
 
@@ -278,11 +268,12 @@ public class FMLServerHandler implements IFMLSidedHandler
                 stream = zip.getInputStream(entry);
             }
             if (stream != null)
-                LanguageMap.inject(stream);
+                LanguageMap.injectFile(stream);
         }
         catch (FileNotFoundException e)
         {
-            FMLLog.log.warn("Missing English translation for {}: {}", container.getModId(), e.getMessage());
+            // Cleanroom's own mods have nothing to translate on a server
+            FMLLog.log.log(source.equals(FMLSanityChecker.fmlLocation) ? Level.DEBUG : Level.WARN, "Missing English translation for {}: {}", container.getModId(), e.getMessage());
         }
         catch (IOException e)
         {

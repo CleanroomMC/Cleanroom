@@ -33,8 +33,9 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.translation.I18n;
-import net.minecraftforge.common.MinecraftForge;
 
+import com.cleanroommc.cleanroom.event.Events;
+import com.cleanroommc.cleanroom.mod.Zones;
 import com.google.common.base.Strings;
 import com.google.common.collect.BiMap;
 import com.google.common.collect.HashBiMap;
@@ -158,6 +159,7 @@ public abstract class FluidRegistry
      */
     public static boolean registerFluid(Fluid fluid)
     {
+        Zones.FLUIDS.write();
         masterFluidReference.put(uniqueName(fluid), fluid);
         delegates.put(fluid, new FluidDelegate(fluid, fluid.getName()));
         if (fluids.containsKey(fluid.getName()))
@@ -170,7 +172,7 @@ public abstract class FluidRegistry
         fluidNames.put(maxID, fluid.getName());
         defaultFluidName.put(fluid.getName(), uniqueName(fluid));
 
-        MinecraftForge.EVENT_BUS.post(new FluidRegisterEvent(fluid.getName(), maxID));
+        Events.post(new FluidRegisterEvent(fluid.getName(), maxID));
         return true;
     }
 
@@ -281,6 +283,7 @@ public abstract class FluidRegistry
      */
     public static boolean addBucketForFluid(Fluid fluid)
     {
+        Zones.FLUIDS.write();
         if(fluid == null) {
             return false;
         }

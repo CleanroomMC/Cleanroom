@@ -91,6 +91,11 @@ public class ChunkIOExecutor
             task = new ChunkIOProvider(key, loader, provider);
             task.run();
         }
+        // A null chunk would be generated again and saved over the one that failed to load off-thread
+        if (task.getFailure() != null)
+        {
+            throw new RuntimeException("Chunk (" + x + ", " + z + ") failed to load", task.getFailure());
+        }
         task.syncCallback();
         return task.getChunk();
     }
@@ -146,10 +151,16 @@ public class ChunkIOExecutor
             ChunkIOProvider task = itr.next();
             if (task.runFinished())
             {
+                // retired first, so a throwing callback can't run it again next tick
+                itr.remove();
+                // as in syncChunkLoad, a callback would generate the chunk again over the one that failed to load
+                if (task.getFailure() != null)
+                {
+                    QueuedChunk chunk = task.getChunkInfo();
+                    throw new RuntimeException("Chunk (" + chunk.x + ", " + chunk.z + ") failed to load", task.getFailure());
+                }
                 if (task.hasCallback())
                     task.syncCallback();
-
-                itr.remove();
             }
         }
     }

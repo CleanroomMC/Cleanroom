@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common.discovery;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Constructor;
@@ -44,6 +46,7 @@ import org.objectweb.asm.Type;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Multimap;
 
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.boot.bedrock.SourceIndex")
 public class JarDiscoverer implements ITypeDiscoverer
 {
     private static final boolean ENABLE_JSON_TEST = "true".equals(System.getProperty("fml.enableJsonAnnotations", "false"));

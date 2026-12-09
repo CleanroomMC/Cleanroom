@@ -4,7 +4,7 @@
      protected GuiTextField inputField;
      /** is the text that appears when you press the chat key and the input box appears pre-filled */
      private String defaultInputFieldText = "";
-+    private com.cleanroommc.client.chat.suggestion.CommandSuggestions suggestions;
++    private com.cleanroommc.cleanroom.client.chat.suggestion.CommandSuggestions suggestions;
  
      public GuiChat() {
      }
@@ -12,7 +12,7 @@
          this.inputField.setText(this.defaultInputFieldText);
          this.inputField.setCanLoseFocus(false);
          this.tabCompleter = new GuiChat.ChatTabCompleter(this.inputField);
-+        this.suggestions = new com.cleanroommc.client.chat.suggestion.CommandSuggestions(this.inputField, this.tabCompleter, false);
++        this.suggestions = new com.cleanroommc.cleanroom.client.chat.suggestion.CommandSuggestions(this.inputField, this.tabCompleter, false);
      }
  
      /** Called when the screen is unloaded. Used to disable keyboard repeat events */

@@ -1,11 +1,16 @@
 --- original/net/minecraft/block/BlockMushroom.java
 +++ modified/net/minecraft/block/BlockMushroom.java
-@@ -73,8 +73,8 @@
+@@ -71,12 +71,10 @@
+             IBlockState iblockstate = worldIn.getBlockState(pos.down());
+             if (iblockstate.getBlock() == Blocks.MYCELIUM) {
                  return true;
+-            } else if (iblockstate.getBlock() == Blocks.DIRT && iblockstate.getValue(BlockDirt.VARIANT) == BlockDirt.DirtType.PODZOL
+-                )
+-             {
+-                return true;
              } else {
-                 return iblockstate.getBlock() == Blocks.DIRT && iblockstate.getValue(BlockDirt.VARIANT) == BlockDirt.DirtType.PODZOL
--                    ? true
--                    : worldIn.getLight(pos) < 13 && this.canSustainBush(iblockstate);
+-                return worldIn.getLight(pos) < 13 && this.canSustainBush(iblockstate);
++                return iblockstate.getBlock() == Blocks.DIRT && iblockstate.getValue(BlockDirt.VARIANT) == BlockDirt.DirtType.PODZOL
 +                       ? true
 +                       : worldIn.getLight(pos) < 13 && iblockstate.getBlock().canSustainPlant(iblockstate, worldIn, pos.down(), net.minecraft.util.EnumFacing.UP, this);
              }

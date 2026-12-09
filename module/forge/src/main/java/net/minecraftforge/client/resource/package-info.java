@@ -19,7 +19,10 @@
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.strata.event.VeinReloadedEvent")
 package net.minecraftforge.client.resource;
+
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 

@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -42,6 +44,7 @@ import com.google.gson.stream.JsonWriter;
 
 import javax.annotation.Nullable;
 
+@HideFromUserdev
 public class MetadataCollection
 {
     private ModMetadata[] modList;

@@ -25,7 +25,16 @@
      public boolean isUvLock() {
          return this.uvLock;
      }
-@@ -123,4 +128,8 @@
+@@ -58,7 +63,7 @@
+     public boolean equals(Object p_equals_1_) {
+         if (this == p_equals_1_) {
+             return true;
+-        } else if (!(p_equals_1_ instanceof Variant)) {
++            } else if (p_equals_1_ == null || p_equals_1_.getClass() != this.getClass()) {
+             return false;
+         } else {
+             Variant variant = (Variant)p_equals_1_;
+@@ -122,4 +127,8 @@
              }
          }
      }

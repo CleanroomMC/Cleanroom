@@ -5,7 +5,7 @@
  
                      if (flag) {
 +                        net.minecraftforge.event.entity.living.EnderTeleportEvent event = new net.minecraftforge.event.entity.living.EnderTeleportEvent(this, blockpos1.getX(), blockpos1.getY(), blockpos1.getZ(), 0);
-+                        if (net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event)) flag = false;
++                        if (com.cleanroommc.cleanroom.event.Events.post(event)) flag = false;
 +                        blockpos1 = new BlockPos(event.getTargetX(), event.getTargetY(), event.getTargetZ());
 +                    }
 +

@@ -53,16 +53,46 @@
                  }
              }
          }
-@@ -230,7 +240,7 @@
+@@ -211,7 +221,7 @@
+         return modelblockdefinition;
+     }
+ 
+-    private ModelBlockDefinition loadMultipartMBD(ResourceLocation location, ResourceLocation fileIn) {
++    protected ModelBlockDefinition loadMultipartMBD(ResourceLocation location, ResourceLocation fileIn) {
+         List<ModelBlockDefinition> list = Lists.newArrayList();
  
          try {
+@@ -228,10 +238,9 @@
+     private ModelBlockDefinition loadModelBlockDefinition(ResourceLocation location, IResource resource) {
+         InputStream inputstream = null;
+ 
+-        ModelBlockDefinition lvt_4_1_;
+         try {
              inputstream = resource.getInputStream();
--            return ModelBlockDefinition.parseFromReader(new InputStreamReader(inputstream, StandardCharsets.UTF_8));
-+            return ModelBlockDefinition.parseFromReader(new InputStreamReader(inputstream, StandardCharsets.UTF_8), location);
+-            lvt_4_1_ = ModelBlockDefinition.parseFromReader(new InputStreamReader(inputstream, StandardCharsets.UTF_8));
++            return ModelBlockDefinition.parseFromReader(com.cleanroommc.cleanroom.strata.dialect.DirectJson.reader(inputstream), location);
          } catch (Exception exception) {
              throw new RuntimeException(
                  "Encountered an exception when loading model definition of '"
-@@ -353,6 +363,7 @@
+@@ -246,8 +255,6 @@
+         } finally {
+             IOUtils.closeQuietly(inputstream);
+         }
+-
+-        return lvt_4_1_;
+     }
+ 
+     private ResourceLocation getBlockstateLocation(ResourceLocation location) {
+@@ -306,7 +313,7 @@
+                     reader = new StringReader(s1);
+                 } else {
+                     iresource = this.resourceManager.getResource(this.getModelLocation(location));
+-                    reader = new InputStreamReader(iresource.getInputStream(), StandardCharsets.UTF_8);
++                    reader = com.cleanroommc.cleanroom.strata.dialect.DirectJson.reader(iresource.getInputStream());
+                 }
+ 
+                 lvt_5_2_ = ModelBlock.deserialize(reader);
+@@ -361,6 +368,7 @@
      }
  
      protected void registerVariantNames() {
@@ -70,7 +100,7 @@
          this.variantNames
              .put(
                  Item.getItemFromBlock(Blocks.STONE),
-@@ -609,6 +620,9 @@
+@@ -617,6 +625,9 @@
          this.variantNames.put(Items.OAK_DOOR, Lists.newArrayList("oak_door"));
          this.variantNames.put(Items.BOAT, Lists.newArrayList("oak_boat"));
          this.variantNames.put(Items.TOTEM_OF_UNDYING, Lists.newArrayList("totem"));
@@ -80,16 +110,16 @@
      }
  
      protected List<String> getVariantNames(Item stack) {
-@@ -621,7 +635,7 @@
+@@ -629,7 +640,7 @@
      }
  
      protected ResourceLocation getItemLocation(String location) {
 -        ResourceLocation resourcelocation = new ResourceLocation(location);
-+        ResourceLocation resourcelocation = new ResourceLocation(location.replaceAll("#.*", ""));
++        ResourceLocation resourcelocation = new ResourceLocation(location.indexOf('#') < 0 ? location : location.substring(0, location.indexOf('#')));
          return new ResourceLocation(resourcelocation.getNamespace(), "item/" + resourcelocation.getPath());
      }
  
-@@ -695,7 +709,7 @@
+@@ -703,7 +714,7 @@
      private void bakeItemModels() {
          for (Entry<String, ResourceLocation> entry : this.itemLocations.entrySet()) {
              ResourceLocation resourcelocation = entry.getValue();
@@ -98,7 +128,7 @@
              ModelBlock modelblock = this.models.get(resourcelocation);
              if (modelblock == null || !modelblock.isResolved()) {
                  LOGGER.warn("Missing model for: {}", resourcelocation);
-@@ -755,6 +769,10 @@
+@@ -763,6 +774,10 @@
  
      @Nullable
      private IBakedModel bakeModel(ModelBlock modelBlockIn, ModelRotation modelRotationIn, boolean uvLocked) {
@@ -109,23 +139,23 @@
          TextureAtlasSprite textureatlassprite = this.sprites.get(new ResourceLocation(modelBlockIn.resolveTextureName("particle")));
          SimpleBakedModel.Builder simplebakedmodel$builder = new SimpleBakedModel.Builder(modelBlockIn, modelBlockIn.createOverrides())
              .setTexture(textureatlassprite);
-@@ -766,13 +784,13 @@
-             for (EnumFacing enumfacing : blockpart.mapFaces.keySet()) {
-                 BlockPartFace blockpartface = blockpart.mapFaces.get(enumfacing);
-                 TextureAtlasSprite textureatlassprite1 = this.sprites.get(new ResourceLocation(modelBlockIn.resolveTextureName(blockpartface.texture)));
--                if (blockpartface.cullFace == null) {
-+                if (blockpartface.cullFace == null || !net.minecraftforge.common.model.TRSRTransformation.isInteger(modelRotationIn.getMatrix())) {
-                     simplebakedmodel$builder.addGeneralQuad(
-                         this.makeBakedQuad(blockpart, blockpartface, textureatlassprite1, enumfacing, modelRotationIn, uvLocked)
-                     );
-                 } else {
-                     simplebakedmodel$builder.addFaceQuad(
--                        modelRotationIn.rotateFace(blockpartface.cullFace),
-+                        modelRotationIn.rotate(blockpartface.cullFace),
-                         this.makeBakedQuad(blockpart, blockpartface, textureatlassprite1, enumfacing, modelRotationIn, uvLocked)
-                     );
-                 }
-@@ -790,20 +808,13 @@
+@@ -774,13 +789,13 @@
+                     BlockPartFace blockpartface = blockpart.mapFaces.get(enumfacing);
+                     TextureAtlasSprite textureatlassprite1 = this.sprites
+                         .get(new ResourceLocation(modelBlockIn.resolveTextureName(blockpartface.texture)));
+-                    if (blockpartface.cullFace == null) {
++                    if (blockpartface.cullFace == null || !net.minecraftforge.common.model.TRSRTransformation.isInteger(modelRotationIn.getMatrix())) {
+                         simplebakedmodel$builder.addGeneralQuad(
+                             this.makeBakedQuad(blockpart, blockpartface, textureatlassprite1, enumfacing, modelRotationIn, uvLocked)
+                         );
+                     } else {
+                         simplebakedmodel$builder.addFaceQuad(
+-                            modelRotationIn.rotateFace(blockpartface.cullFace),
++                            modelRotationIn.rotate(blockpartface.cullFace),
+                             this.makeBakedQuad(blockpart, blockpartface, textureatlassprite1, enumfacing, modelRotationIn, uvLocked)
+                         );
+                     }
+@@ -799,20 +814,13 @@
          ModelRotation transform,
          boolean uvLocked
      ) {
@@ -151,7 +181,7 @@
      private void loadModelsCheck() {
          this.loadModels();
  
-@@ -974,4 +985,19 @@
+@@ -983,4 +991,19 @@
          MODEL_GENERATED.name = "generation marker";
          MODEL_ENTITY.name = "block entity marker";
      }
@@ -160,11 +190,11 @@
 +        this.multipartVariantMap.put(definition, locations);
 +    }
 +
-+    private static Map<net.minecraftforge.registries.IRegistryDelegate<Item>, Set<String>> customVariantNames = Maps.newHashMap();
++    private static Map<net.minecraftforge.registries.IRegistryDelegate<Item>, Set<String>> customVariantNames = new java.util.concurrent.ConcurrentHashMap<>();
 +
 +    public static void registerItemVariants(Item item, ResourceLocation... names) {
 +        if (!customVariantNames.containsKey(item.delegate)) {
-+            customVariantNames.put(item.delegate, Sets.<String>newHashSet());
++            customVariantNames.put(item.delegate, java.util.concurrent.ConcurrentHashMap.newKeySet());
 +        }
 +        for(ResourceLocation name : names) {
 +            customVariantNames.get(item.delegate).add(name.toString());

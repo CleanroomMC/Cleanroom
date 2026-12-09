@@ -35,16 +35,20 @@ import javax.annotation.Nullable;
 
 /** Class structure only. Instance getters and setup are still ordinary virtual calls. */
 final class EventShape {
+
     static final int CANCELABLE = 1;
     static final int HAS_RESULT = 2;
+    static final int VIRTUAL_CANCELLATION = 16;
+
     private static final int SETUP = 4;
     private static final int GET_LIST = 8;
     private static final int LIST_METHODS = SETUP | GET_LIST;
-    static final int VIRTUAL_CANCELLATION = 16;
+
     private static final int PROPERTY_METHODS = CANCELABLE | HAS_RESULT | VIRTUAL_CANCELLATION;
 
-    // A bounded fast path for frequently constructed types. The ClassValue remains canonical,
-    // and a cache slot cannot keep a mod class or its loader alive.
+    // A bounded fast path for frequently constructed types
+    // The ClassValue remains canonical
+    // and a cache slot cannot keep a mod class or its loader alive
     private static final int CACHE_SIZE = 256;
     private static final AtomicReferenceArray<WeakReference<EventShape>> RECENT_SHAPES =
         new AtomicReferenceArray<>(CACHE_SIZE);
@@ -113,27 +117,29 @@ final class EventShape {
             problem = null;
             baseProperties = 0;
             baseList = new ListenerList();
+            baseList.describe(type);
             return;
         }
 
         handwrittenList = parent.handwrittenList || (methods & LIST_METHODS) != 0;
         handwrittenProperties = parent.handwrittenProperties | (methods & PROPERTY_METHODS);
-        baseProperties = (byte) (parent.baseProperties | (annotations & ~handwrittenProperties)
+        // Forge's transformer gave an annotated class without its own getter one returning true, which overrode any
+        // hand-written getter above it. Event's own getter returns true for these classes.
+        baseProperties = (byte) (parent.baseProperties | (annotations & ~methods)
             | (handwrittenProperties & VIRTUAL_CANCELLATION));
-        problem = structureProblem(type, parent, methods, annotations);
+        problem = structureProblem(type, parent, methods);
         // A hand-written super call uses the last ordinary class before the first complete pair.
-        baseList = handwrittenList || problem != null ? parent.baseList : new ListenerList(parent.baseList);
+        if (handwrittenList || problem != null) {
+            baseList = parent.baseList;
+        } else {
+            baseList = new ListenerList(parent.baseList);
+            baseList.describe(type);
+        }
     }
 
-    private static String structureProblem(Class<?> type, EventShape parent, int methods, int annotations) {
+    private static String structureProblem(Class<?> type, EventShape parent, int methods) {
         if (parent.problem != null) {
             return parent.problem;
-        }
-        int conflicts = annotations & parent.handwrittenProperties & ~methods;
-        if (conflicts != 0) {
-            String property = (conflicts & CANCELABLE) != 0 ? "isCancelable" : "hasResult";
-            return type.getName() + " needs an explicit " + property
-                + "() override because it inherits a hand-written implementation";
         }
         if ((parent.handwrittenList || (methods & LIST_METHODS) != 0) && (methods & LIST_METHODS) != LIST_METHODS) {
             return type.getName() + " must declare both setup() and getListenerList()"
@@ -158,10 +164,6 @@ final class EventShape {
         EventShape shape = SHAPES.get(type);
         RECENT_SHAPES.setRelease(index, shape.cacheEntry);
         return shape;
-    }
-
-    boolean isPotentiallyCancelable() {
-        return (baseProperties & (CANCELABLE | VIRTUAL_CANCELLATION)) != 0;
     }
 
     @Nullable
@@ -213,6 +215,7 @@ final class EventShape {
             if (selected == null) {
                 throw listFailure("getter returned null", null);
             }
+            selected.describe(type);
             return selected;
         } finally {
             resolving.remove(type);

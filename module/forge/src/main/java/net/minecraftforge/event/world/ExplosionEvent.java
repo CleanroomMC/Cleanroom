@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.world;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import java.util.List;
 
 import net.minecraftforge.common.MinecraftForge;
@@ -67,7 +68,7 @@ public class ExplosionEvent extends Event
      * This event is fired on the {@link MinecraftForge#EVENT_BUS}.<br>
      */
     @Cancelable
-    public static class Start extends ExplosionEvent
+    public static class Start extends ExplosionEvent implements Cancellable
     {
         public Start(World world, Explosion explosion)
         {

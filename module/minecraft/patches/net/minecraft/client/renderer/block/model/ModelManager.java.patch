@@ -1,14 +1,34 @@
 --- original/net/minecraft/client/renderer/block/model/ModelManager.java
 +++ modified/net/minecraft/client/renderer/block/model/ModelManager.java
-@@ -22,9 +22,10 @@
+@@ -22,13 +22,21 @@
  
      @Override
      public void onResourceManagerReload(IResourceManager resourceManager) {
 -        ModelBakery modelbakery = new ModelBakery(resourceManager, this.texMap, this.modelProvider);
++        try {
 +        net.minecraftforge.client.model.ModelLoader modelbakery = new net.minecraftforge.client.model.ModelLoader(resourceManager, this.texMap, this.modelProvider);
          this.modelRegistry = modelbakery.setupModelRegistry();
          this.defaultModel = this.modelRegistry.getObject(ModelBakery.MODEL_MISSING);
-+        net.minecraftforge.client.ForgeHooksClient.onModelBake(this, this.modelRegistry, modelbakery);
-         this.modelProvider.reloadModels();
+-        this.modelProvider.reloadModels();
++        com.cleanroommc.cleanroom.strata.client.AsyncModelLoad.onClient(() -> {
++            net.minecraftforge.client.ForgeHooksClient.onModelBake(this, this.modelRegistry, modelbakery);
++            this.modelProvider.reloadModels(modelbakery.getStateLocations().asMap());
++        });
++        } finally {
++            com.cleanroommc.cleanroom.strata.client.QuadPool.close();
++        }
+     }
+ 
+     public IBakedModel getModel(ModelResourceLocation modelLocation) {
++        com.cleanroommc.cleanroom.strata.client.AsyncModelLoad.read("getModel", modelLocation);
+         if (modelLocation == null) {
+             return this.defaultModel;
+         } else {
+@@ -38,6 +46,7 @@
+     }
+ 
+     public IBakedModel getMissingModel() {
++        com.cleanroommc.cleanroom.strata.client.AsyncModelLoad.read("getMissingModel", null);
+         return this.defaultModel;
      }
  

@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.io.Closeable;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -41,6 +43,7 @@ import com.google.common.io.Files;
  * @author McDowell
  *
  */
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.archive.Archives")
 public class ZipperUtil {
     public static void zip(File directory, File zipfile) throws IOException
     {

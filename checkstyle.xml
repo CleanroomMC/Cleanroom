@@ -181,10 +181,4 @@
     <!-- Suppress with // CHECKSTYLE:OFF ... // CHECKSTYLE:ON when a rule is genuinely wrong. -->
     <module name="SuppressionCommentFilter"/>
   </module>
-
-  <!-- Matches src/test, src/testFixtures, src/integrationTest and friends. -->
-  <module name="SuppressionSingleFilter">
-    <property name="id" value="AssertJOutsideTests"/>
-    <property name="files" value="[\\/]src[\\/][^\\/]*[Tt]est[^\\/]*[\\/]"/>
-  </module>
 </module>

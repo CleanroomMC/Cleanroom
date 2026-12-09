@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.entity.player;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import java.util.List;
 
 import net.minecraftforge.common.ForgeHooks;
@@ -35,7 +36,7 @@ import net.minecraftforge.event.entity.living.LivingDropsEvent;
  * world.
  */
 @Cancelable
-public class PlayerDropsEvent extends LivingDropsEvent
+public class PlayerDropsEvent extends LivingDropsEvent implements Cancellable
 {
     private final EntityPlayer entityPlayer;
 

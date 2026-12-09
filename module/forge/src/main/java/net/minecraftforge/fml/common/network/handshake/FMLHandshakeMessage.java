@@ -19,6 +19,7 @@
 
 package net.minecraftforge.fml.common.network.handshake;
 
+import com.cleanroommc.cleanroom.common.network.CleanroomHandshake;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 
@@ -124,13 +125,41 @@ public abstract class FMLHandshakeMessage {
             {
                 modTags.put(mod.getModId(), mod.getVersion());
             }
+            cleanroom = CleanroomHandshake.local(Map.of());
+        }
+        ModList(List<ModContainer> modList, CleanroomHandshake cleanroom)
+        {
+            this(modList);
+            this.cleanroom = cleanroom;
         }
         private Map<String,String> modTags = Maps.newHashMap();
+        CleanroomHandshake cleanroom = CleanroomHandshake.ABSENT;
 
         @Override
         public void toBytes(ByteBuf buffer)
         {
             super.toBytes(buffer);
+            writeModTags(buffer);
+            cleanroom.write(buffer);
+        }
+
+        int cleanroomBudget()
+        {
+            ByteBuf buffer = Unpooled.buffer();
+            try
+            {
+                writeModTags(buffer);
+                // The client's custom payload also carries Forge's discriminator byte.
+                return 32767 - 1 - buffer.readableBytes();
+            }
+            finally
+            {
+                buffer.release();
+            }
+        }
+
+        private void writeModTags(ByteBuf buffer)
+        {
             ByteBufUtils.writeVarInt(buffer, modTags.size(), 2);
             for (Map.Entry<String,String> modTag: modTags.entrySet())
             {
@@ -148,6 +177,7 @@ public abstract class FMLHandshakeMessage {
             {
                 modTags.put(ByteBufUtils.readUTF8String(buffer), ByteBufUtils.readUTF8String(buffer));
             }
+            cleanroom = CleanroomHandshake.read(buffer);
         }
 
         public String modListAsString()

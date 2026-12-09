@@ -1,0 +1,56 @@
+--- original/net/minecraft/network/EnumConnectionState.java
++++ modified/net/minecraft/network/EnumConnectionState.java
+@@ -26,13 +26,11 @@
+ import net.minecraft.network.play.client.CPacketHeldItemChange;
+ import net.minecraft.network.play.client.CPacketInput;
+ import net.minecraft.network.play.client.CPacketKeepAlive;
+-import net.minecraft.network.play.client.CPacketPlaceRecipe;
+ import net.minecraft.network.play.client.CPacketPlayer;
+ import net.minecraft.network.play.client.CPacketPlayerAbilities;
+ import net.minecraft.network.play.client.CPacketPlayerDigging;
+ import net.minecraft.network.play.client.CPacketPlayerTryUseItem;
+ import net.minecraft.network.play.client.CPacketPlayerTryUseItemOnBlock;
+-import net.minecraft.network.play.client.CPacketRecipeInfo;
+ import net.minecraft.network.play.client.CPacketResourcePackStatus;
+ import net.minecraft.network.play.client.CPacketSeenAdvancements;
+ import net.minecraft.network.play.client.CPacketSpectate;
+@@ -80,12 +78,10 @@
+ import net.minecraft.network.play.server.SPacketMultiBlockChange;
+ import net.minecraft.network.play.server.SPacketOpenWindow;
+ import net.minecraft.network.play.server.SPacketParticles;
+-import net.minecraft.network.play.server.SPacketPlaceGhostRecipe;
+ import net.minecraft.network.play.server.SPacketPlayerAbilities;
+ import net.minecraft.network.play.server.SPacketPlayerListHeaderFooter;
+ import net.minecraft.network.play.server.SPacketPlayerListItem;
+ import net.minecraft.network.play.server.SPacketPlayerPosLook;
+-import net.minecraft.network.play.server.SPacketRecipeBook;
+ import net.minecraft.network.play.server.SPacketRemoveEntityEffect;
+ import net.minecraft.network.play.server.SPacketResourcePackSend;
+ import net.minecraft.network.play.server.SPacketRespawn;
+@@ -175,13 +171,11 @@
+             this.registerPacket(EnumPacketDirection.CLIENTBOUND, SPacketEntity.S16PacketEntityLook.class);
+             this.registerPacket(EnumPacketDirection.CLIENTBOUND, SPacketMoveVehicle.class);
+             this.registerPacket(EnumPacketDirection.CLIENTBOUND, SPacketSignEditorOpen.class);
+-            this.registerPacket(EnumPacketDirection.CLIENTBOUND, SPacketPlaceGhostRecipe.class);
+             this.registerPacket(EnumPacketDirection.CLIENTBOUND, SPacketPlayerAbilities.class);
+             this.registerPacket(EnumPacketDirection.CLIENTBOUND, SPacketCombatEvent.class);
+             this.registerPacket(EnumPacketDirection.CLIENTBOUND, SPacketPlayerListItem.class);
+             this.registerPacket(EnumPacketDirection.CLIENTBOUND, SPacketPlayerPosLook.class);
+             this.registerPacket(EnumPacketDirection.CLIENTBOUND, SPacketUseBed.class);
+-            this.registerPacket(EnumPacketDirection.CLIENTBOUND, SPacketRecipeBook.class);
+             this.registerPacket(EnumPacketDirection.CLIENTBOUND, SPacketDestroyEntities.class);
+             this.registerPacket(EnumPacketDirection.CLIENTBOUND, SPacketRemoveEntityEffect.class);
+             this.registerPacket(EnumPacketDirection.CLIENTBOUND, SPacketResourcePackSend.class);
+@@ -230,12 +224,10 @@
+             this.registerPacket(EnumPacketDirection.SERVERBOUND, CPacketPlayer.Rotation.class);
+             this.registerPacket(EnumPacketDirection.SERVERBOUND, CPacketVehicleMove.class);
+             this.registerPacket(EnumPacketDirection.SERVERBOUND, CPacketSteerBoat.class);
+-            this.registerPacket(EnumPacketDirection.SERVERBOUND, CPacketPlaceRecipe.class);
+             this.registerPacket(EnumPacketDirection.SERVERBOUND, CPacketPlayerAbilities.class);
+             this.registerPacket(EnumPacketDirection.SERVERBOUND, CPacketPlayerDigging.class);
+             this.registerPacket(EnumPacketDirection.SERVERBOUND, CPacketEntityAction.class);
+             this.registerPacket(EnumPacketDirection.SERVERBOUND, CPacketInput.class);
+-            this.registerPacket(EnumPacketDirection.SERVERBOUND, CPacketRecipeInfo.class);
+             this.registerPacket(EnumPacketDirection.SERVERBOUND, CPacketResourcePackStatus.class);
+             this.registerPacket(EnumPacketDirection.SERVERBOUND, CPacketSeenAdvancements.class);
+             this.registerPacket(EnumPacketDirection.SERVERBOUND, CPacketHeldItemChange.class);

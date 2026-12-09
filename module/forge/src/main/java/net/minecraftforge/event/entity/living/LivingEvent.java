@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.entity.living;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
 import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraft.entity.EntityLivingBase;
@@ -64,7 +65,7 @@ public class LivingEvent extends EntityEvent
      * This event is fired on the {@link MinecraftForge#EVENT_BUS}.
      **/
     @Cancelable
-    public static class LivingUpdateEvent extends LivingEvent
+    public static class LivingUpdateEvent extends LivingEvent implements Cancellable
     {
         public LivingUpdateEvent(EntityLivingBase e){ super(e); }
     }

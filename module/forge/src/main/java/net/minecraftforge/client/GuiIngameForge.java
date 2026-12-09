@@ -19,6 +19,8 @@
 
 package net.minecraftforge.client;
 
+import com.cleanroommc.cleanroom.event.Events;
+
 import static net.minecraftforge.client.event.RenderGameOverlayEvent.ElementType.*;
 
 import java.awt.Color;
@@ -723,7 +725,7 @@ public class GuiIngameForge extends GuiIngame
         }
 
         RenderGameOverlayEvent.Text event = new RenderGameOverlayEvent.Text(eventParent, listL, listR);
-        if (!MinecraftForge.EVENT_BUS.post(event))
+        if (!Events.post(event))
         {
             int top = 2;
             for (String msg : listL)
@@ -829,7 +831,7 @@ public class GuiIngameForge extends GuiIngame
         mc.profiler.startSection("chat");
 
         RenderGameOverlayEvent.Chat event = new RenderGameOverlayEvent.Chat(eventParent, 0, height - 48);
-        if (MinecraftForge.EVENT_BUS.post(event)) return;
+        if (Events.post(event)) return;
 
         GlStateManager.pushMatrix();
         GlStateManager.translate((float) event.getPosX(), (float) event.getPosY(), 0.0F);
@@ -913,11 +915,11 @@ public class GuiIngameForge extends GuiIngame
     //Helper macros
     private boolean pre(ElementType type)
     {
-        return MinecraftForge.EVENT_BUS.post(new RenderGameOverlayEvent.Pre(eventParent, type));
+        return Events.post(new RenderGameOverlayEvent.Pre(eventParent, type));
     }
     private void post(ElementType type)
     {
-        MinecraftForge.EVENT_BUS.post(new RenderGameOverlayEvent.Post(eventParent, type));
+        Events.post(new RenderGameOverlayEvent.Post(eventParent, type));
     }
     private void bind(ResourceLocation res)
     {

@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.terraingen;
 
+import com.cleanroommc.cleanroom.event.Event.WithResult;
 import java.util.Random;
 
 import net.minecraft.world.World;
@@ -122,7 +123,7 @@ public class PopulateChunkEvent extends ChunkGeneratorEvent
      * This event is fired on the {@link MinecraftForge#EVENT_BUS}.<br>
      **/
     @HasResult
-    public static class Populate extends PopulateChunkEvent
+    public static class Populate extends PopulateChunkEvent implements WithResult
     {
         public EventType getType()
         {

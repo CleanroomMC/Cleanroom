@@ -1,6 +1,6 @@
 --- original/net/minecraft/entity/item/EntityBoat.java
 +++ modified/net/minecraft/entity/item/EntityBoat.java
-@@ -413,6 +413,11 @@
+@@ -418,6 +418,11 @@
                      for (int i2 = i1; i2 < j1; i2++) {
                          blockpos$pooledmutableblockpos.setPos(l1, k1, i2);
                          IBlockState iblockstate = this.world.getBlockState(blockpos$pooledmutableblockpos);
@@ -12,7 +12,7 @@
                          if (iblockstate.getMaterial() == Material.WATER) {
                              f = Math.max(f, BlockLiquid.getBlockLiquidHeight(iblockstate, this.world, blockpos$pooledmutableblockpos));
                          }
-@@ -467,7 +472,7 @@
+@@ -471,7 +476,7 @@
                                  IBlockState iblockstate = this.world.getBlockState(blockpos$pooledmutableblockpos);
                                  iblockstate.addCollisionBoxToList(this.world, blockpos$pooledmutableblockpos, axisalignedbb1, list, this, false);
                                  if (!list.isEmpty()) {
@@ -21,7 +21,7 @@
                                      k1++;
                                  }
  
-@@ -502,6 +507,14 @@
+@@ -506,6 +511,14 @@
                      for (int i2 = i1; i2 < j1; i2++) {
                          blockpos$pooledmutableblockpos.setPos(k1, l1, i2);
                          IBlockState iblockstate = this.world.getBlockState(blockpos$pooledmutableblockpos);
@@ -36,7 +36,7 @@
                          if (iblockstate.getMaterial() == Material.WATER) {
                              float f = BlockLiquid.getLiquidHeight(iblockstate, this.world, blockpos$pooledmutableblockpos);
                              this.waterLevel = Math.max(f, this.waterLevel);
-@@ -537,6 +550,17 @@
+@@ -541,6 +554,17 @@
                      for (int i2 = i1; i2 < j1; i2++) {
                          blockpos$pooledmutableblockpos.setPos(k1, l1, i2);
                          IBlockState iblockstate = this.world.getBlockState(blockpos$pooledmutableblockpos);
@@ -51,10 +51,10 @@
 +                            } else
 +                                continue;
 +                        }
-                         if (iblockstate.getMaterial() == Material.WATER
-                             && d0 < BlockLiquid.getLiquidHeight(iblockstate, this.world, blockpos$pooledmutableblockpos)) {
-                             if (iblockstate.getValue(BlockLiquid.LEVEL) != 0) {
-@@ -803,6 +827,21 @@
+                         if (iblockstate.getMaterial() == Material.WATER && d0 < (double)BlockLiquid.getLiquidHeight(iblockstate, this.world, blockpos$pooledmutableblockpos)) {
+                             if (((Integer)iblockstate.getValue(BlockLiquid.LEVEL)).intValue() != 0) {
+                                 EntityBoat.Status entityboat$status = EntityBoat.Status.UNDER_FLOWING_WATER;
+@@ -807,6 +831,21 @@
          this.forwardInputDown = p_184442_3_;
          this.backInputDown = p_184442_4_;
      }

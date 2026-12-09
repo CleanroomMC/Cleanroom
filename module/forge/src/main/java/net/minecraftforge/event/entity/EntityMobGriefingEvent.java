@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.entity;
 
+import com.cleanroommc.cleanroom.event.Event.WithResult;
 import net.minecraft.entity.Entity;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.eventhandler.Event.HasResult;
@@ -35,7 +36,7 @@ import net.minecraftforge.fml.common.eventhandler.Event.Result;
  * This event is fired on the {@link MinecraftForge#EVENT_BUS}.
  */
 @HasResult
-public class EntityMobGriefingEvent extends EntityEvent
+public class EntityMobGriefingEvent extends EntityEvent implements WithResult
 {
     public EntityMobGriefingEvent(Entity entity)
     {

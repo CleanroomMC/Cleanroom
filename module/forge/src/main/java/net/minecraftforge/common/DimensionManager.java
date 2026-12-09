@@ -19,6 +19,8 @@
 
 package net.minecraftforge.common;
 
+import com.cleanroommc.cleanroom.event.Events;
+
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -262,7 +264,7 @@ public class DimensionManager
 
         WorldServer world = (dim == 0 ? overworld : (WorldServer)(new WorldServerMulti(mcServer, savehandler, dim, overworld, mcServer.profiler).init()));
         world.addEventListener(new ServerWorldEventHandler(mcServer, world));
-        MinecraftForge.EVENT_BUS.post(new WorldEvent.Load(world));
+        Events.post(new WorldEvent.Load(world));
         if (!mcServer.isSinglePlayer())
         {
             world.getWorldInfo().setGameType(mcServer.getGameType());
@@ -400,7 +402,7 @@ public class DimensionManager
             }
             finally
             {
-                MinecraftForge.EVENT_BUS.post(new WorldEvent.Unload(w));
+                Events.post(new WorldEvent.Unload(w));
                 w.flush();
                 setWorld(id, null, w.getMinecraftServer());
             }

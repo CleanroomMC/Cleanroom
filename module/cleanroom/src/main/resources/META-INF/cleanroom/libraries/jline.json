@@ -1,0 +1,12 @@
+{
+  "maven": "org.jline:jline",
+  "name": "JLine",
+  "summary": "Console input for the dedicated server",
+  "license": "BSD-3-Clause",
+  "links": {
+    "homepage": "https://jline.org"
+  },
+  "requiredBy": [
+    "forge"
+  ]
+}

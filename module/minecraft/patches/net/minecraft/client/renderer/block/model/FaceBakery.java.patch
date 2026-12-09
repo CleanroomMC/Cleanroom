@@ -1,6 +1,6 @@
 --- original/net/minecraft/client/renderer/block/model/FaceBakery.java
 +++ modified/net/minecraft/client/renderer/block/model/FaceBakery.java
-@@ -53,20 +53,45 @@
+@@ -53,22 +53,57 @@
          boolean uvLocked,
          boolean shade
      ) {
@@ -49,8 +49,20 @@
 +        return new BakedQuad(aint, face.tintIndex, enumfacing, sprite, shade, net.minecraft.client.renderer.vertex.DefaultVertexFormats.ITEM);
      }
  
++    /**
++     * Copies a subclass into a plain quad. It sits here because mods that squash quads redirect the constructor in this
++     * class.
++     */
++    public static BakedQuad plainQuad(BakedQuad quad) {
++        return new BakedQuad(
++            quad.getVertexData(), quad.getTintIndex(), quad.getFace(), quad.getSprite(), quad.shouldApplyDiffuseLighting(), quad.getFormat()
++        );
++    }
++
      private BlockFaceUV applyUVLock(BlockFaceUV p_188010_1_, EnumFacing p_188010_2_, ModelRotation p_188010_3_) {
-@@ -82,6 +107,26 @@
+         return UV_ROTATIONS[getIndex(p_188010_3_, p_188010_2_)].rotateUV(p_188010_1_);
+     }
+@@ -82,6 +117,26 @@
          @Nullable BlockPartRotation partRotation,
          boolean shade
      ) {
@@ -77,7 +89,7 @@
          int[] aint = new int[28];
  
          for (int i = 0; i < 4; i++) {
-@@ -136,7 +181,31 @@
+@@ -136,7 +191,31 @@
          @Nullable BlockPartRotation p_188015_8_,
          boolean p_188015_9_
      ) {
@@ -110,7 +122,7 @@
          int i = p_188015_9_ ? this.getFaceShadeColor(enumfacing) : -1;
          EnumFaceDirection.VertexInformation enumfacedirection$vertexinformation = EnumFaceDirection.getFacing(p_188015_3_).getVertexInformation(p_188015_2_);
          Vector3f vector3f = new Vector3f(
-@@ -157,8 +226,8 @@
+@@ -157,8 +236,8 @@
          faceData[i + 1] = Float.floatToRawIntBits(position.y);
          faceData[i + 2] = Float.floatToRawIntBits(position.z);
          faceData[i + 3] = shadeColor;
@@ -121,7 +133,7 @@
      }
  
      private void rotatePart(Vector3f p_178407_1_, @Nullable BlockPartRotation partRotation) {
-@@ -196,12 +265,16 @@
+@@ -196,11 +275,15 @@
      }
  
      public int rotateVertex(Vector3f p_188011_1_, EnumFacing p_188011_2_, int p_188011_3_, ModelRotation p_188011_4_) {
@@ -131,12 +143,11 @@
 +    public int rotateVertex(Vector3f p_188011_1_, EnumFacing p_188011_2_, int p_188011_3_, net.minecraftforge.common.model.ITransformation p_188011_4_) {
          if (p_188011_4_ == ModelRotation.X0_Y0) {
              return p_188011_3_;
+         } else {
+-            this.rotateScale(p_188011_1_, new Vector3f(0.5F, 0.5F, 0.5F), p_188011_4_.matrix(), new Vector3f(1.0F, 1.0F, 1.0F));
+-            return p_188011_4_.rotateVertex(p_188011_2_, p_188011_3_);
++            net.minecraftforge.client.ForgeHooksClient.transform(p_188011_1_, p_188011_4_.getMatrix());
++            return p_188011_4_.rotate(p_188011_2_, p_188011_3_);
          }
- 
--        this.rotateScale(p_188011_1_, new Vector3f(0.5F, 0.5F, 0.5F), p_188011_4_.matrix(), new Vector3f(1.0F, 1.0F, 1.0F));
--        return p_188011_4_.rotateVertex(p_188011_2_, p_188011_3_);
-+        net.minecraftforge.client.ForgeHooksClient.transform(p_188011_1_, p_188011_4_.getMatrix());
-+        return p_188011_4_.rotate(p_188011_2_, p_188011_3_);
      }
  
-     private void rotateScale(Vector3f position, Vector3f rotationOrigin, Matrix4f rotationMatrix, Vector3f scale) {

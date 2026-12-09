@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.entity.player;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemBow;
 import net.minecraftforge.common.MinecraftForge;
@@ -45,7 +46,7 @@ import javax.annotation.Nonnull;
  * This event is fired on the {@link MinecraftForge#EVENT_BUS}.
  **/
 @Cancelable
-public class ArrowLooseEvent extends PlayerEvent
+public class ArrowLooseEvent extends PlayerEvent implements Cancellable
 {
     private final ItemStack bow;
     private final World world;

@@ -1,0 +1,351 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cleanroom mod.json",
+  "description": "A Cleanroom mod's descriptor, read from the root of its jar.",
+  "type": "object",
+  "required": [
+    "id",
+    "version"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "For editors. Cleanroom ignores it."
+    },
+    "schema": {
+      "$ref": "#/$defs/schema"
+    },
+    "id": {
+      "$ref": "#/$defs/id"
+    },
+    "version": {
+      "$ref": "#/$defs/version"
+    },
+    "name": {
+      "type": "string",
+      "description": "Shown in the mod list. Defaults to the id. The lang key mod.<id>.name wins over it."
+    },
+    "summary": {
+      "type": "string",
+      "description": "One line, shown when there is no description. The lang key mod.<id>.summary wins over it."
+    },
+    "description": {
+      "type": "string",
+      "description": "The lang key mod.<id>.description wins over it."
+    },
+    "license": {
+      "type": "string"
+    },
+    "authors": {
+      "$ref": "#/$defs/people"
+    },
+    "contributors": {
+      "$ref": "#/$defs/people"
+    },
+    "credits": {
+      "type": "string"
+    },
+    "links": {
+      "$ref": "#/$defs/links"
+    },
+    "art": {
+      "$ref": "#/$defs/art"
+    },
+    "requires": {
+      "$ref": "#/$defs/dependencies",
+      "description": "The launch fails when one is missing or outside its range."
+    },
+    "optional": {
+      "$ref": "#/$defs/dependencies",
+      "description": "The range is checked only when the mod is present."
+    },
+    "conflicts": {
+      "$ref": "#/$defs/dependencies",
+      "description": "The launch fails when one is present and inside its range."
+    },
+    "before": {
+      "$ref": "#/$defs/ids",
+      "description": "Mods this one loads before."
+    },
+    "after": {
+      "$ref": "#/$defs/ids",
+      "description": "Mods this one loads after."
+    },
+    "provides": {
+      "$ref": "#/$defs/ids",
+      "description": "Other ids this mod answers to. A Maven key such as group:name makes the mod a library too."
+    },
+    "compatibleSince": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "network": {
+          "type": "string",
+          "description": "The oldest version of this mod a peer may run. Strata sync checks its schema versions separately. A server always writes its latest schema version, so an older client must already read that version even if this setting allows its mod version. Strata schema upgrades let newer clients read older server data."
+        },
+        "saves": {
+          "type": "string",
+          "description": "The oldest version of this mod whose saves this version still reads."
+        }
+      }
+    },
+    "custom": {
+      "$ref": "#/$defs/custom"
+    },
+    "kind": {
+      "enum": [
+        "mod",
+        "library",
+        "api"
+      ],
+      "default": "mod"
+    },
+    "side": {
+      "$ref": "#/$defs/side",
+      "description": "The side the mod loads on."
+    },
+    "java": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 25,
+      "description": "Minimum Java feature version required by this mod. Defaults to 25."
+    },
+    "network": {
+      "description": "Whether each side needs the mod to connect. A string sets both sides.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/presence"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "client": {
+              "$ref": "#/$defs/presence"
+            },
+            "server": {
+              "$ref": "#/$defs/presence"
+            }
+          }
+        }
+      ]
+    },
+    "checkForTamper": {
+      "type": "boolean",
+      "default": false,
+      "description": "Compare the jar with the digest the build wrote to META-INF/cleanroom.digest. Skipped in a development run."
+    },
+    "updates": {
+      "type": "string",
+      "format": "uri",
+      "description": "Where the update checker reads the latest versions."
+    },
+    "mixins": {
+      "$ref": "#/$defs/strings",
+      "description": "Mixin config files."
+    },
+    "accessTransformers": {
+      "$ref": "#/$defs/strings",
+      "description": "Access transformer files."
+    },
+    "primer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stage": {
+          "enum": [
+            "early",
+            "late"
+          ],
+          "default": "early",
+          "description": "Not allowed beside 'coremods'."
+        },
+        "before": {
+          "$ref": "#/$defs/ids",
+          "description": "Primers this one runs before."
+        },
+        "after": {
+          "$ref": "#/$defs/ids",
+          "description": "Primers this one runs after."
+        },
+        "coremods": {
+          "type": "object",
+          "description": "Puts the primer in the legacy stage, next to the named coremods.",
+          "additionalProperties": false,
+          "properties": {
+            "before": {
+              "$ref": "#/$defs/ids"
+            },
+            "after": {
+              "$ref": "#/$defs/ids"
+            }
+          }
+        }
+      }
+    },
+    "instance": {
+      "type": "array",
+      "description": "Paths in the game directory the mod reads, which invalidate cached work when they change.",
+      "items": {
+        "type": "string",
+        "pattern": "^(?!/)(?!.*\\\\)(?!.*:)(?!(.*/)?\\.\\.(/|$)).+$"
+      }
+    }
+  },
+  "$defs": {
+    "schema": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{1,63}$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(?!.*\\$\\{).*\\S.*$",
+      "description": "Must not hold an unexpanded ${...} placeholder."
+    },
+    "strings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "not": {
+          "const": "*"
+        }
+      }
+    },
+    "side": {
+      "enum": [
+        "both",
+        "client",
+        "server"
+      ],
+      "default": "both"
+    },
+    "presence": {
+      "enum": [
+        "required",
+        "recommended",
+        "optional"
+      ]
+    },
+    "range": {
+      "type": "string",
+      "pattern": "^(\\*|[\\[(].*)$",
+      "description": "'*' or a Maven range such as '[1.2,)' or '[1.0,2.0)'."
+    },
+    "dependencies": {
+      "type": "object",
+      "description": "Mod ids mapped to a range, or to a rule.",
+      "propertyNames": {
+        "not": {
+          "const": "*"
+        }
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/range"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "version": {
+                "$ref": "#/$defs/range"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "link": {
+                "type": "string"
+              },
+              "side": {
+                "$ref": "#/$defs/side"
+              },
+              "order": {
+                "enum": [
+                  "after",
+                  "before",
+                  "none"
+                ],
+                "default": "after"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "people": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string"
+              },
+              "link": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "links": {
+      "type": "object",
+      "description": "The mod list shows 'homepage' and 'issues'.",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "art": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "icon": {
+          "type": "string",
+          "description": "Path inside the source. Leading slashes are ignored."
+        },
+        "item": {
+          "type": "string"
+        },
+        "banner": {
+          "type": "string"
+        },
+        "background": {
+          "type": "string"
+        },
+        "screenshots": {
+          "$ref": "#/$defs/strings"
+        }
+      }
+    },
+    "custom": {
+      "type": "object",
+      "description": "Other mods' data, under namespaced keys such as 'modid:key'.",
+      "propertyNames": {
+        "pattern": "^[^:]+:"
+      }
+    }
+  }
+}

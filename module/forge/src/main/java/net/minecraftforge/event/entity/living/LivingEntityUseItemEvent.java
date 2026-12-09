@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.entity.living;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
@@ -65,7 +66,7 @@ public class LivingEntityUseItemEvent extends LivingEvent
      *
      */
     @Cancelable
-    public static class Start extends LivingEntityUseItemEvent
+    public static class Start extends LivingEntityUseItemEvent implements Cancellable
     {
         public Start(EntityLivingBase entity, @Nonnull ItemStack item, int duration)
         {
@@ -80,7 +81,7 @@ public class LivingEntityUseItemEvent extends LivingEvent
      *
      */
     @Cancelable
-    public static class Tick extends LivingEntityUseItemEvent
+    public static class Tick extends LivingEntityUseItemEvent implements Cancellable
     {
         public Tick(EntityLivingBase entity, @Nonnull ItemStack item, int duration)
         {
@@ -101,7 +102,7 @@ public class LivingEntityUseItemEvent extends LivingEvent
      * The only vanilla item this would effect are bows, and it would cause them NOT to fire there arrow.
      */
     @Cancelable
-    public static class Stop extends LivingEntityUseItemEvent
+    public static class Stop extends LivingEntityUseItemEvent implements Cancellable
     {
         public Stop(EntityLivingBase entity, @Nonnull ItemStack item, int duration)
         {

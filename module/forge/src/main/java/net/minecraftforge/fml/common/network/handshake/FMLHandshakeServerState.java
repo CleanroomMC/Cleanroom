@@ -32,9 +32,9 @@ import net.minecraftforge.fml.common.FMLLog;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.fml.common.network.internal.FMLMessage;
-import net.minecraftforge.fml.common.network.internal.FMLNetworkHandler;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.registries.ForgeRegistry;
+import net.minecraftforge.registries.GameData;
 import net.minecraftforge.registries.RegistryManager;
 
 enum FMLHandshakeServerState implements IHandshakeState<FMLHandshakeServerState>
@@ -67,7 +67,7 @@ enum FMLHandshakeServerState implements IHandshakeState<FMLHandshakeServerState>
             NetworkDispatcher dispatcher = ctx.channel().attr(NetworkDispatcher.FML_DISPATCHER).get();
             dispatcher.setModList(client.modList());
             FMLLog.log.info("Client attempting to join with {} mods : {}", client.modListSize(), client.modListAsString());
-            String modRejections = FMLNetworkHandler.checkModList(client, Side.CLIENT);
+            String modRejections = client.cleanroom.accept(dispatcher.manager, client.modList());
             if (modRejections != null)
             {
                 cons.accept(ERROR);
@@ -86,7 +86,7 @@ enum FMLHandshakeServerState implements IHandshakeState<FMLHandshakeServerState>
             cons.accept(COMPLETE);
             if (!ctx.channel().attr(NetworkDispatcher.IS_LOCAL).get())
             {
-                Map<ResourceLocation, ForgeRegistry.Snapshot> snapshot = RegistryManager.ACTIVE.takeSnapshot(false);
+                Map<ResourceLocation, ForgeRegistry.Snapshot> snapshot = RegistryManager.ACTIVE.takeSnapshot(false, GameData.RECIPES);
                 Iterator<Map.Entry<ResourceLocation, ForgeRegistry.Snapshot>> itr = snapshot.entrySet().iterator();
                 while (itr.hasNext())
                 {

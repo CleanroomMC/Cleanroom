@@ -19,6 +19,7 @@
 
 package net.minecraftforge.client.event;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -90,7 +91,7 @@ public class GuiScreenEvent extends Event
          * {@code this.initGui();}<br/>
          */
         @Cancelable
-        public static class Pre extends InitGuiEvent
+        public static class Pre extends InitGuiEvent implements Cancellable
         {
             public Pre(GuiScreen gui, List<GuiButton> buttonList)
             {
@@ -154,7 +155,7 @@ public class GuiScreenEvent extends Event
          * Cancel this event to skip {@link GuiScreen#drawScreen(int, int, float)}.
          */
         @Cancelable
-        public static class Pre extends DrawScreenEvent
+        public static class Pre extends DrawScreenEvent implements Cancellable
         {
             public Pre(GuiScreen gui, int mouseX, int mouseY, float renderPartialTicks)
             {
@@ -216,7 +217,7 @@ public class GuiScreenEvent extends Event
      * Cancel this event to prevent the Gui from being moved.
      */
     @Cancelable
-    public static class PotionShiftEvent extends GuiScreenEvent
+    public static class PotionShiftEvent extends GuiScreenEvent implements Cancellable
     {
         public PotionShiftEvent(GuiScreen gui)
         {
@@ -268,7 +269,7 @@ public class GuiScreenEvent extends Event
          * Replace button with a different button from buttonList to have that button's action executed.
          */
         @Cancelable
-        public static class Pre extends ActionPerformedEvent
+        public static class Pre extends ActionPerformedEvent implements Cancellable
         {
             public Pre(GuiScreen gui, GuiButton button, List<GuiButton> buttonList)
             {
@@ -301,7 +302,7 @@ public class GuiScreenEvent extends Event
          * Cancel this event to bypass {@link GuiScreen#handleMouseInput()}.
          */
         @Cancelable
-        public static class Pre extends MouseInputEvent
+        public static class Pre extends MouseInputEvent implements Cancellable
         {
             public Pre(GuiScreen gui)
             {
@@ -316,7 +317,7 @@ public class GuiScreenEvent extends Event
          * Cancel this event when you successfully use the mouse input to prevent other handlers from using the same input.
          */
         @Cancelable
-        public static class Post extends MouseInputEvent
+        public static class Post extends MouseInputEvent implements Cancellable
         {
             public Post(GuiScreen gui)
             {
@@ -337,7 +338,7 @@ public class GuiScreenEvent extends Event
          * Cancel this event to bypass {@link GuiScreen#handleKeyboardInput()}.
          */
         @Cancelable
-        public static class Pre extends KeyboardInputEvent
+        public static class Pre extends KeyboardInputEvent implements Cancellable
         {
             public Pre(GuiScreen gui)
             {
@@ -352,7 +353,7 @@ public class GuiScreenEvent extends Event
          * Cancel this event when you successfully use the keyboard input to prevent other handlers from using the same input.
          */
         @Cancelable
-        public static class Post extends KeyboardInputEvent
+        public static class Post extends KeyboardInputEvent implements Cancellable
         {
             public Post(GuiScreen gui)
             {

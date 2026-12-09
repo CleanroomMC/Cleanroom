@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.entity;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.projectile.EntityArrow;
 import net.minecraft.entity.projectile.EntityFireball;
@@ -39,7 +40,7 @@ import net.minecraftforge.fml.common.eventhandler.Cancelable;
  * This event is fired on the {@link MinecraftForge#EVENT_BUS}.
  */
 @Cancelable
-public class ProjectileImpactEvent extends EntityEvent
+public class ProjectileImpactEvent extends EntityEvent implements Cancellable
 {
     private final RayTraceResult ray;
 
@@ -55,7 +56,7 @@ public class ProjectileImpactEvent extends EntityEvent
     }
 
     @Cancelable
-    public static class Arrow extends ProjectileImpactEvent
+    public static class Arrow extends ProjectileImpactEvent implements Cancellable
     {
         private final EntityArrow arrow;
 
@@ -72,7 +73,7 @@ public class ProjectileImpactEvent extends EntityEvent
     }
 
     @Cancelable
-    public static class Fireball extends ProjectileImpactEvent
+    public static class Fireball extends ProjectileImpactEvent implements Cancellable
     {
         private final EntityFireball fireball;
 
@@ -89,7 +90,7 @@ public class ProjectileImpactEvent extends EntityEvent
     }
 
     @Cancelable
-    public static class Throwable extends ProjectileImpactEvent
+    public static class Throwable extends ProjectileImpactEvent implements Cancellable
     {
         private final EntityThrowable throwable;
 

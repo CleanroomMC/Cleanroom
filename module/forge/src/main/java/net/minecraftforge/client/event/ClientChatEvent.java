@@ -19,6 +19,7 @@
 
 package net.minecraftforge.client.event;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import com.google.common.base.Strings;
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
 import net.minecraftforge.fml.common.eventhandler.Event;
@@ -42,7 +43,7 @@ import net.minecraft.client.gui.GuiScreen;
  * This event is fired on the {@link MinecraftForge#EVENT_BUS}.
  **/
 @Cancelable
-public class ClientChatEvent extends Event
+public class ClientChatEvent extends Event implements Cancellable
 {
     private String message;
     private final String originalMessage;

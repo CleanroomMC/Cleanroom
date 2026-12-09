@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common.launcher;
 
+import com.cleanroommc.cleanroom.util.ExposeToUserdev;
+
 import java.net.Proxy;
 import java.util.Map;
 
@@ -33,6 +35,7 @@ import com.mojang.authlib.yggdrasil.YggdrasilUserAuthentication;
  * Basic implementation of Mojang's 'Yggdrasil' login system, purely intended as a dev time bare bones login.
  * Login errors are not handled.
  */
+@ExposeToUserdev
 public class Yggdrasil
 {
     public static void login(Map<String, String> args)

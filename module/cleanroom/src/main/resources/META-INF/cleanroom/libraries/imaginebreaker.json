@@ -1,0 +1,14 @@
+{
+  "maven": "zone.rong:imaginebreaker",
+  "name": "ImagineBreaker",
+  "summary": "Unsafe, trusted lookups and module access",
+  "description": "Gives a public Unsafe instance and a trusted MethodHandles lookup, opens any module, and removes the reflection filters, so Cleanroom and mods reach JDK internals without command line flags.",
+  "license": "LGPL-2.1",
+  "authors": [
+    "Rongmario"
+  ],
+  "links": {
+    "homepage": "https://github.com/Rongmario/ImagineBreaker",
+    "issues": "https://github.com/Rongmario/ImagineBreaker/issues"
+  }
+}

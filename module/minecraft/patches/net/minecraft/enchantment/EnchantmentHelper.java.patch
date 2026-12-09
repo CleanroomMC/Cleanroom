@@ -28,7 +28,7 @@
      }
  
      public static int getMaxEnchantmentLevel(Enchantment p_185284_0_, EntityLivingBase p_185284_1_) {
-@@ -251,7 +258,8 @@
+@@ -251,23 +258,22 @@
      /** Returns the enchantability of itemstack, using a separate calculation for each enchantNum (0, 1 or 2), cutting to the max enchantability power of the table, which is locked to a max of 15. */
      public static int calcItemStackEnchantability(Random rand, int enchantNum, int power, ItemStack stack) {
          Item item = stack.getItem();
@@ -37,8 +37,34 @@
 +
          if (i <= 0) {
              return 0;
+-        } else {
+-            if (power > 15) {
+-                power = 15;
+-            }
++        }
+ 
+-            int j = rand.nextInt(8) + 1 + (power >> 1) + rand.nextInt(power + 1);
+-            if (enchantNum == 0) {
+-                return Math.max(j / 3, 1);
+-            } else if (enchantNum == 1) {
+-                return j * 2 / 3 + 1;
+-            } else {
+-                return Math.max(j, power * 2);
+-            }
++        if (power > 15) {
++            power = 15;
          }
-@@ -291,7 +299,8 @@
++
++        int j = rand.nextInt(8) + 1 + (power >> 1) + rand.nextInt(power + 1);
++        if (enchantNum == 0) {
++            return Math.max(j / 3, 1);
++        } else {
++            return enchantNum == 1 ? j * 2 / 3 + 1 : Math.max(j, power * 2);
++        }
+     }
+ 
+     /** Applys a random enchantment to the specified item. */
+@@ -293,7 +299,8 @@
      public static List<EnchantmentData> buildEnchantmentList(Random randomIn, ItemStack itemStackIn, int level, boolean allowTreasure) {
          List<EnchantmentData> list = Lists.newArrayList();
          Item item = itemStackIn.getItem();
@@ -47,8 +73,8 @@
 +
          if (i <= 0) {
              return list;
-         }
-@@ -328,13 +337,13 @@
+         } else {
+@@ -330,13 +337,13 @@
      }
  
      public static List<EnchantmentData> getEnchantmentDatas(int p_185291_0_, ItemStack p_185291_1_, boolean allowTreasure) {

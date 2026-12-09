@@ -30,6 +30,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
+import com.cleanroommc.cleanroom.mod.Zones;
 import com.google.common.base.Predicate;
 import net.minecraft.block.Block;
 import net.minecraft.command.EntitySelector;
@@ -88,6 +89,7 @@ public class GameRegistry
      */
     public static void registerWorldGenerator(IWorldGenerator generator, int modGenerationWeight)
     {
+        Zones.WORLD_GENERATION.write();
         worldGenerators.add(generator);
         worldGeneratorIndex.put(generator, modGenerationWeight);
         if (sortedGeneratorList != null)
@@ -213,22 +215,26 @@ public class GameRegistry
 
     public static void addSmelting(Block input, @Nonnull ItemStack output, float xp)
     {
+        Zones.SMELTING.write();
         FurnaceRecipes.instance().addSmeltingRecipeForBlock(input, output, xp);
     }
 
     public static void addSmelting(Item input, @Nonnull ItemStack output, float xp)
     {
+        Zones.SMELTING.write();
         FurnaceRecipes.instance().addSmelting(input, output, xp);
     }
 
     public static void addSmelting(@Nonnull ItemStack input, @Nonnull ItemStack output, float xp)
     {
+        Zones.SMELTING.write();
         FurnaceRecipes.instance().addSmeltingRecipe(input, output, xp);
     }
 
     @Deprecated //TODO: Remove in 1.13, Use ResourceLocation version.
     public static void registerTileEntity(Class<? extends TileEntity> tileEntityClass, String key)
     {
+        Zones.TILE_ENTITIES.write();
         // As return is ignored for compatibility, always check namespace
         GameData.checkPrefix(new ResourceLocation(key).toString(), true);
         TileEntity.register(key, tileEntityClass);

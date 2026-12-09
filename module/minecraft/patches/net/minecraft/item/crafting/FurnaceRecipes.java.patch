@@ -1,6 +1,18 @@
 --- original/net/minecraft/item/crafting/FurnaceRecipes.java
 +++ modified/net/minecraft/item/crafting/FurnaceRecipes.java
-@@ -119,6 +119,7 @@
+@@ -15,9 +15,9 @@
+ public class FurnaceRecipes {
+     private static final FurnaceRecipes SMELTING_BASE = new FurnaceRecipes();
+     /** The list of smelting results. */
+-    private final Map<ItemStack, ItemStack> smeltingList = Maps.newHashMap();
++    private final Map<ItemStack, ItemStack> smeltingList = new com.cleanroommc.cleanroom.common.crafting.FurnaceTable<>();
+     /** A list which contains how many experience points each recipe output will give. */
+-    private final Map<ItemStack, Float> experienceList = Maps.newHashMap();
++    private final Map<ItemStack, Float> experienceList = new com.cleanroommc.cleanroom.common.crafting.FurnaceTable<>();
+ 
+     /** Returns an instance of FurnaceRecipes. */
+     public static FurnaceRecipes instance() {
+@@ -119,19 +119,14 @@
  
      /** Adds a smelting recipe using an ItemStack as the input for the recipe. */
      public void addSmeltingRecipe(ItemStack input, ItemStack stack, float experience) {
@@ -8,13 +20,38 @@
          this.smeltingList.put(input, stack);
          this.experienceList.put(stack, experience);
      }
-@@ -145,6 +146,9 @@
+ 
+     /** Returns the smelting result of an item. */
+     public ItemStack getSmeltingResult(ItemStack stack) {
+-        for (Entry<ItemStack, ItemStack> entry : this.smeltingList.entrySet()) {
+-            if (this.compareItemStacks(stack, entry.getKey())) {
+-                return entry.getValue();
+-            }
+-        }
+-
+-        return ItemStack.EMPTY;
++        return com.cleanroommc.cleanroom.common.crafting.FurnaceLookup.result(this, stack);
      }
  
-     public float getSmeltingExperience(ItemStack stack) {
+     /** Compares two itemstacks to ensure that they are the same. This checks both the item and the metadata of the item. */
+@@ -144,13 +139,13 @@
+         return this.smeltingList;
+     }
+ 
+-    public float getSmeltingExperience(ItemStack stack) {
+-        for (Entry<ItemStack, Float> entry : this.experienceList.entrySet()) {
+-            if (this.compareItemStacks(stack, entry.getKey())) {
+-                return entry.getValue();
+-            }
+-        }
++    public Map<ItemStack, Float> getExperienceList() {
++        return this.experienceList;
++    }
+ 
+-        return 0.0F;
++    public float getSmeltingExperience(ItemStack stack) {
 +        float ret = stack.getItem().getSmeltingExperience(stack);
 +        if (ret != -1) return ret;
-+
-         for (Entry<ItemStack, Float> entry : this.experienceList.entrySet()) {
-             if (this.compareItemStacks(stack, entry.getKey())) {
-                 return entry.getValue();
++        return com.cleanroommc.cleanroom.common.crafting.FurnaceLookup.experience(this, stack);
+     }
+ }

@@ -1,0 +1,1478 @@
+bEnderAirBottle	botania:bottles/ender_air
+elvenPixieDust	botania:dusts/pixie
+eternalLifeEssence	botania:essences/eternal_life
+bFlask	botania:flasks
+elvenDragonstone	botania:gems/elven_dragonstone
+manaDiamond	botania:gems/mana_diamond
+gaiaIngot	botania:ingots/gaia
+ingotGaia	botania:ingots/gaia	alias
+manaPearl	botania:pearls/mana
+bPlaceholder	botania:placeholders
+livingRoot	botania:roots/living
+manaString	botania:strings/mana
+bRedString	botania:strings/red
+dreamwoodTwig	botania:twigs/dreamwood
+livingwoodTwig	botania:twigs/livingwood
+bVial	botania:vials
+acacia_logs	acacia_logs
+agiosite_brick_decorative	agiosite_brick_decoratives
+all_mushrooms	all_mushrooms
+ameruan_log	ameruan_logs
+Amethyst	amethysts	alias
+andesite_lanterns	andesite_lanterns
+antimatter	antimatters	alias
+antique_brick_all	antique_brick_alls
+antique_brick_black	antique_brick_blacks
+antique_brick_brown	antique_brick_browns
+antique_brick_green	antique_brick_greens
+antique_brick_white	antique_brick_whites
+antique_brick	antique_bricks
+any_black_wood	any_black_woods
+any_sfx	any_sfxes
+ANY_WOOL_BLOCK	any_wool_blocks
+ap_ple	ap_ples
+apple_log	apple_logs
+astral_dust	astral_dusts
+auto_pull_upgrade	auto_pull_upgrades
+B87A45	b87a45s
+back_case	back_cases
+banana_log	banana_logs
+battlemage_boots	battlemage_boots
+battlemage_boots_earth	battlemage_boots_earths
+battlemage_boots_fire	battlemage_boots_fires
+battlemage_boots_healing	battlemage_boots_healings
+battlemage_boots_ice	battlemage_boots_ices
+battlemage_boots_lightning	battlemage_boots_lightnings
+battlemage_boots_necromancy	battlemage_boots_necromancies
+battlemage_boots_sorcery	battlemage_boots_sorceries
+battlemage_chestplate_earth	battlemage_chestplate_earths
+battlemage_chestplate_fire	battlemage_chestplate_fires
+battlemage_chestplate_healing	battlemage_chestplate_healings
+battlemage_chestplate_ice	battlemage_chestplate_ices
+battlemage_chestplate_lightning	battlemage_chestplate_lightnings
+battlemage_chestplate_necromancy	battlemage_chestplate_necromancies
+battlemage_chestplate_sorcery	battlemage_chestplate_sorceries
+battlemage_chestplate	battlemage_chestplates
+battlemage_helmet_earth	battlemage_helmet_earths
+battlemage_helmet_fire	battlemage_helmet_fires
+battlemage_helmet_healing	battlemage_helmet_healings
+battlemage_helmet_ice	battlemage_helmet_ices
+battlemage_helmet_lightning	battlemage_helmet_lightnings
+battlemage_helmet_necromancy	battlemage_helmet_necromancies
+battlemage_helmet_sorcery	battlemage_helmet_sorceries
+battlemage_helmet	battlemage_helmets
+battlemage_leggings	battlemage_leggings
+battlemage_leggings_earth	battlemage_leggings_earths
+battlemage_leggings_fire	battlemage_leggings_fires
+battlemage_leggings_healing	battlemage_leggings_healings
+battlemage_leggings_ice	battlemage_leggings_ices
+battlemage_leggings_lightning	battlemage_leggings_lightnings
+battlemage_leggings_necromancy	battlemage_leggings_necromancies
+battlemage_leggings_sorcery	battlemage_leggings_sorceries
+Bauxite	bauxites	alias
+bdf_cobble_stone	bdf_cobble_stones
+bdf_dirt	bdf_dirts
+bdf_end_stone	bdf_end_stones
+bdf_grass_block	bdf_grass_blocks
+bdf_mossy_cobble_stone	bdf_mossy_cobble_stones
+bdf_netherrack	bdf_netherracks
+bdf_soul_sand	bdf_soul_sands
+bdf_stone	bdf_stones
+bdf_water_bucket	bdf_water_buckets
+bdf_water	bdf_waters
+beacon_base_blocks	beacon_base_blocks
+Bedrock	bedrocks	alias
+beecomb	bees/comb	alias
+better_mushroom_stew_craftsall_mushrooms	better_mushroom_stew_craftsall_mushrooms
+binnie_database	binnie_databases
+birch_logs	birch_logs
+BlackOpal	blacks/opal	alias
+blighted_bark	blighted_barks
+blockS	blocks
+blocks	blocks	alias
+blockaluminum	blocks/aluminum	alias
+blockAluminumBrass	blocks/aluminumbrass	alias
+blockAmberSlab	blocks/amber_slab
+blockAmberStairs	blocks/amber_stairs
+blockAmethystSlab	blocks/amethyst_slab
+blockAmethystStairs	blocks/amethyst_stairs
+blockBismuth_Bronze	blocks/bismuth_bronze
+blockBlackdiamond	blocks/black_diamond	alias
+blockBloodInfusedWood	blocks/blood_infused_wood
+breechBlock	blocks/breech
+blockBrickMud	blocks/brick_mud
+blockbronze	blocks/bronze	alias
+charredBlock	blocks/charred
+blockCoalSlab	blocks/coal_slab
+blockCoalStairs	blocks/coal_stairs
+blockColdIron	blocks/coldiron	alias
+blockColorfulQuartzPillar	blocks/colorful/quartz_pillar
+copper_block	blocks/copper	alias
+blockcopper	blocks/copper	alias
+blocks/copper	blocks/copper	alias
+storage_blocks/copper	blocks/copper	alias
+blockCopperChiseled	blocks/copper_chiseled
+blockCopperCut	blocks/copper_cut
+coralBlock	blocks/coral	alias
+crackledBlock	blocks/crackled
+blockCrystalQuartz	blocks/crystal_quartz
+blockDarkMatter	blocks/dark_matter
+blockDiamondSlab	blocks/diamond_slab
+blockDiamondStairs	blocks/diamond_stairs
+blockDragonsBloodResin	blocks/dragons/blood_resin
+blockEarthEssence	blocks/earth_essence
+blockEmeraldSlab	blocks/emerald_slab
+blockEmeraldStairs	blocks/emerald_stairs
+blockenderium	blocks/enderium	alias
+blockFireEssence	blocks/fire_essence
+frozenBlock	blocks/frozen
+blockGoldSlab	blocks/gold_slab
+blockGoldStairs	blocks/gold_stairs
+blockGold_Titanium	blocks/gold_titanium
+blockGravityCore	blocks/gravity_core
+blockGravityWall	blocks/gravity_wall
+blockHeavyGrudge	blocks/heavy_grudge
+blockHighlyRadioactiveEarth	blocks/highly/radioactive_earth
+blockHighlyRadioactiveSand	blocks/highly/radioactive_sand
+blockHull1_glass	blocks/hull1_glass
+blockHull1_plain	blocks/hull1_plain
+blockHull2_plain	blocks/hull2_plain
+blockHull3_plain	blocks/hull3_plain
+blockInferiumEssence	blocks/inferium_essence
+blockInfusedObsidian	blocks/infused_obsidian
+blockIntermediumEssence	blocks/intermedium_essence
+blockIronSlab	blocks/iron_slab
+blockIronStairs	blocks/iron_stairs
+blockLapisSlab	blocks/lapis_slab
+blockLapisStairs	blocks/lapis_stairs
+blockLavaInfusedObsidian	blocks/lava/infused_obsidian
+blockMagicSlab	blocks/magic_slab
+blockMagicStairs	blocks/magic_stairs
+blockMalachiteSlab	blocks/malachite_slab
+blockMalachiteStairs	blocks/malachite_stairs
+manureBlock	blocks/manure
+blockManure	blocks/manure	alias
+blockMenelausRareEarthMetal	blocks/menelaus/rare/earth_metal
+blockNethersteel	blocks/nether_steel	alias
+NetheriteBlock	blocks/netherite	alias
+blockObsidianInfusedBedrock	blocks/obsidian_infused_bedrock
+blockObsidianMetal	blocks/obsidian_metal
+blockObsidianSlab	blocks/obsidian_slab
+blockObsidianStairs	blocks/obsidian_stairs
+blockPeridotSlab	blocks/peridot_slab
+blockPeridotStairs	blocks/peridot_stairs
+blockPigIron	blocks/pigiron	alias
+blockPrismarineBrick	blocks/prismarine_brick
+blockPrismarineBrickSlab	blocks/prismarine_brick_slab
+blockPrismarineBrickStairs	blocks/prismarine_brick_stairs
+blockPrismarineDark	blocks/prismarine_dark
+blockPrismarineDarkSlab	blocks/prismarine_dark_slab
+blockPrismarineDarkStairs	blocks/prismarine_dark_stairs
+blockPrismarineElder	blocks/prismarine_elder
+blockPrismarineElderBrick	blocks/prismarine_elder_brick
+blockPrismarineElderDark	blocks/prismarine_elder_dark
+blockPrismarineSlab	blocks/prismarine_slab
+blockPrismarineStairs	blocks/prismarine_stairs
+blockPrudentiumEssence	blocks/prudentium_essence
+blockPsiDust	blocks/psi_dust
+blockPsiGem	blocks/psi_gem
+blockPsiMetal	blocks/psi_metal
+storage_blocks/purpurite	blocks/purpurite
+blockQuartzChiseled	blocks/quartz_chiseled
+blockQuartzDark	blocks/quartz_dark
+blockQuartzGlass	blocks/quartz_glass
+blockQuartzPillar	blocks/quartz_pillar
+blockRadioactiveEarth	blocks/radioactive_earth
+blockRadioactiveGrass	blocks/radioactive_grass
+blockRadioactiveSand	blocks/radioactive_sand
+blockRedDiamond	blocks/reddiamond	alias
+blockRedstoneSlab	blocks/redstone_slab
+blockRedstoneStairs	blocks/redstone_stairs
+blockResourcefulStoneToolMaterial	blocks/resourceful/stone_tool_material
+blockRubySlab	blocks/ruby_slab
+blockRubyStairs	blocks/ruby_stairs
+blockSGem	blocks/s_gem
+blockSaltBrick	blocks/salt_brick
+blockSaltCrystal	blocks/salt_crystal
+blockSaltSlab	blocks/salt_slab
+blockSaltStairs	blocks/salt_stairs
+blockSapphireSlab	blocks/sapphire_slab
+blockSapphireStairs	blocks/sapphire_stairs
+blockSoulGem	blocks/soul_gem
+blockSoulSand	blocks/soul_sand
+blockSoulSoil	blocks/soul_soil
+blockSoulUrn	blocks/soul_urn
+blockSpectriteBricks	blocks/spectrite_bricks
+blockStainlessSteel	blocks/stainlesssteel	alias
+blockStandFossil	blocks/stand_fossil
+blockStoneStairs	blocks/stone_stairs
+blockSuperiumEssence	blocks/superium_essence
+blockSupremiumEssence	blocks/supremium_essence
+blockTanzaniteSlab	blocks/tanzanite_slab
+blockTanzaniteStairs	blocks/tanzanite_stairs
+blockTIn	blocks/tin	alias
+blocktin	blocks/tin	alias
+blockTitaniumOre	blocks/titanium_ore
+blockTopazSlab	blocks/topaz_slab
+blockTopazStairs	blocks/topaz_stairs
+transdimBlock	blocks/transdim
+blockturquoise	blocks/turquoise	alias
+blockVoidGlass	blocks/void_glass
+blockVoidShell	blocks/void_shell
+blockVoidStone	blocks/void_stone	alias
+blockVoidstone	blocks/void_stone
+blockWarpCoreCore	blocks/warp/core_core
+blockWarpCoreRim	blocks/warp/core_rim
+blockWhiteOpal	blocks/white_opal	alias
+blockWhiteopal	blocks/white_opal
+blockWiserGem	blocks/wiser_gem
+woolBlock	blocks/wool	alias
+blood_leech_full	blood_leech_fulls
+blood_leech	blood_leeches
+blostonewood_log	blostonewood_logs
+blue_berry	blue_berries
+bog_gel	bog_gels
+bone_lanterns	bone_lanterns
+Bone	bones	alias
+bre_ad	bre_ads
+breeze_rod	breeze_rods
+alabasterBricks	bricks/alabaster	alias
+BloodstoneBrick	bricks/bloodstone
+crystallizedBrick	bricks/crystallized
+forceBrick	bricks/force
+itemBrick	bricks/item
+mossyBricks	bricks/mossy
+prismarineBrick	bricks/prismarine
+stoneBricks	bricks/stone	alias
+bricks_lanterns	bricks_lanterns
+CABBAGE	cabbages	alias
+cable_connectable	cable_connectables
+cable_connecty	cable_connecties
+cacao_butter	cacao_butters
+capucinossom_log	capucinossom_logs
+car_rot	car_rots
+Carbon	carbons	alias
+cc_meadow_logs	cc_meadow_logs
+CHARCOAL_FILTER	charcoal_filters
+chiseled_hero_stone	chiseled_hero_stones
+chocolate_bar	chocolate_bars
+chocolate_bottle	chocolate_bottles
+chocolate_milkshake	chocolate_milkshakes
+chocolate_sauce	chocolate_sauces
+chuckling_log	chuckling_logs
+chum_meat	chum_meats
+boneChunk	chunks/bone
+charcoalChunk	chunks/charcoal
+clayball	clays/ball	alias
+clumpBronzeAluminum	clumps/bronze_aluminum
+clumpBronzeBismuth	clumps/bronze_bismuth
+clumpBronzeLead	clumps/bronze_lead
+clumpBronzeManganese	clumps/bronze_manganese
+clumpSteelTool	clumps/steel_tool
+coal_bit	coal_bits
+coal_dust	coal_dusts
+Coal	coals	alias
+cobbled_deepslate	cobbled_deepslates
+cobblestone_lanterns	cobblestone_lanterns
+Cobblestones	cobblestones	alias
+cocoa_nibs	cocoa_nibs
+cocoa_powder	cocoa_powders
+ancientCoin	coins/ancient
+itemCoin	coins/item
+MouseCoin	coins/mouse
+cold_red_sandstone	cold_red_sandstones
+cold_sandstone	cold_sandstones
+compressed_lights	compressed_lights
+coo_ked_beef	coo_ked_beefs
+copper_ingot	copper_ingots
+core_void	core_voids
+cp_lib_embryo_material_aether	cp_lib_embryo_material_aethers
+cp_lib_embryo_material_biomass	cp_lib_embryo_material_biomasses
+cp_lib_embryo_material_end	cp_lib_embryo_material_ends
+cp_lib_embryo_material_marine	cp_lib_embryo_material_marines
+cp_lib_embryo_material_nether	cp_lib_embryo_material_nethers
+cp_lib_embryo_material_overworld	cp_lib_embryo_material_overworlds
+cp_lib_embryo_material_sweet	cp_lib_embryo_material_sweets
+cp_lib_embryo_material_tough	cp_lib_embryo_material_toughs
+cp_lib_embryo_materials	cp_lib_embryo_materials
+cp_lib_embryo_shards	cp_lib_embryo_shards
+cp_lib_farmland_tool_sand	cp_lib_farmland_tool_sands
+cp_lib_farmland_tool_stone	cp_lib_farmland_tool_stones
+cp_lib_farmland_tool_tough	cp_lib_farmland_tool_toughs
+cp_lib_farmland_tools	cp_lib_farmland_tools
+cp_lib_fermented_biomass_material	cp_lib_fermented_biomass_materials
+cp_lib_reactor_module	cp_lib_reactor_modules
+cp_libfermented_biomass_material	cp_libfermented_biomass_materials
+craftingtable	craftings/table	alias
+creeper_treats	creeper_treats
+creeping_log	creeping_logs
+CropBanana	crops/banana	alias
+cropBlackPepper	crops/blackpepper	alias
+cropChorusFruit	crops/chorusfruit
+cropChorusfruit	crops/chorusfruit	alias
+cropGreenpepper	crops/green/pepper	alias
+cropGreenOnion	crops/greenonion	alias
+cropSweetberry	crops/sweet/berry	alias
+cropWhitepepper	crops/white/pepper	alias
+cropWinterSquash	crops/wintersquash	alias
+hempseedsCrushed	crusheds/hempseeds
+crystal_pincer	crystal_pincers
+crystalDiamond	crystaldiamonds
+crystaldiamond	crystaldiamonds	alias
+crystal	crystals	alias
+alloyCrystal	crystals/alloy
+amuletCrystal	crystals/amulet
+axeCrystal	crystals/axe
+bitCrystal	crystals/bit
+bootsCrystal	crystals/boots
+cellCrystal	crystals/cell
+chestplateCrystal	crystals/chestplate
+circuitCrystal	crystals/circuit
+energyCrystal	crystals/energy
+helmetCrystal	crystals/helmet
+hoeCrystal	crystals/hoe
+lapotronCrystal	crystals/lapotron
+leggingsCrystal	crystals/leggings
+pickaxeCrystal	crystals/pickaxe
+shovelCrystal	crystals/shovel
+skillCrystal	crystals/skill
+swordCrystal	crystals/sword
+csam_adhesive	csam_adhesives
+csam_cold_water_source	csam_cold_water_sources
+csam_handle	csam_handles
+csam_heat_source	csam_heat_sources
+csam_water_source	csam_water_sources
+curse_scapegoat_potion	curse_scapegoat_potions
+cursed_log	cursed_logs
+cut_bone	cut_bones
+cyan_log	cyan_logs
+dark_log	dark_logs
+dark_oak_logs	dark_oak_logs
+dark_oak	dark_oaks
+dark_prismarine_lanterns	dark_prismarine_lanterns
+darkenedspruce_log	darkenedspruce_logs
+dbf_terracotta	dbf_terracottas
+dead_bush_may_place_on	dead_bush_may_place_ons
+deltatree_log	deltatree_logs
+diamond_lanterns	diamond_lanterns
+diorite_lanterns	diorite_lanterns
+direback_items_tag	direback_items_tags
+dirt_like	dirt_likes
+dirt_log	dirt_logs
+dirt_tag	dirt_tags
+door_plans_1	door_plans_1s
+door_plans_2	door_plans_2s
+door_plans_3	door_plans_3s
+door_plans_4	door_plans_4s
+door_plans_5	door_plans_5s
+door_plans_6	door_plans_6s
+double_compressed_lights	double_compressed_lights
+dragon_immune	dragon_immunes
+dragonroot_log	dragonroot_logs
+dried_pineapple	dried_pineapples
+drop_per	drop_pers
+dsr_knife	dsr_knifes
+dustAluminiumHydroxide	dusts/aluminium_hydroxide
+dustAluminiumOxide	dusts/aluminium_oxide
+dustAluminiumSulfate	dusts/aluminium_sulfate
+dustAluminumOxide	dusts/aluminum_oxide
+dustAluminumBrass	dusts/aluminumbrass	alias
+dustBariumNitrate	dusts/barium_nitrate
+dustBariumOxide	dusts/barium_oxide
+dustBariumSulfide	dusts/barium_sulfide
+dustBismuthBronze	dusts/bismuth_bronze
+dustBismuth_Bronze	dusts/bismuth_bronze	alias
+bitDust	dusts/bit
+dustBoronCarbide	dusts/boron_carbide
+dustCalciumCarbonate	dusts/calcium_carbonate
+dustCalciumSulfate	dusts/calcium_sulfate
+dustCarbonManganese	dusts/carbon_manganese
+dustClayBase	dusts/clay_base
+dustCrystalBinder	dusts/crystal_binder
+dustCuproNickel	dusts/cupronickel	alias
+dustDarkAsh	dusts/dark_ash
+dustEmeraldCrushed	dusts/emerald_crushed
+dustFairyDust	dusts/fairy_dust
+glassDust	dusts/glass	alias
+dustGoldOre	dusts/gold_ore
+dustGold_Titanium	dusts/gold_titanium
+dustGraphiteSub	dusts/graphite_sub
+dustHafniumOxide	dusts/hafnium_oxide
+dustInfusedTeslatite	dusts/infused_teslatite
+dustiron	dusts/iron	alias
+ironDust	dusts/iron	alias
+dustIronFluoride	dusts/iron_fluoride
+dustIronOre	dusts/iron_ore
+dustLapisCrushed	dusts/lapis_crushed
+dustLeadPlatinumMix	dusts/lead_platinum_mix
+LuminanceDust	dusts/luminance
+dustPotassiumFluoride	dusts/potassium_fluoride
+dustPotassiumHydroquinone	dusts/potassium_hydroquinone
+dustPotassiumHydroxide	dusts/potassium_hydroxide
+dustQuartzDirty	dusts/quartz_dirty
+dustQuartzSand	dusts/quartz_sand
+dustredstone	dusts/redstone	alias
+dustRedstoneGlowstoneMix	dusts/redstone_glowstone_mix
+dustRock_salt	dusts/rock_salt	alias
+dustRosegold	dusts/rose/gold	alias
+dustRoseQuartz	dusts/rose_quartz	alias
+dustRosequartz	dusts/rose_quartz
+dustSaltFire	dusts/salt_fire
+dustSaltNetjry	dusts/salt_netjry
+dustSaltRock	dusts/salt_rock
+dustSaltVoid	dusts/salt_void
+dustSilicaBlend	dusts/silica_blend
+dustSiliconDioxide	dusts/silicon_dioxide
+dustSmokyQuartz	dusts/smoky_quartz	alias
+dustSmokyquartz	dusts/smoky_quartz
+dustSodiumBicarbonate	dusts/sodium_bicarbonate
+dustSodiumCarbonate	dusts/sodium_carbonate
+dustSodiumChloride	dusts/sodium_chloride
+dustSodiumFluoride	dusts/sodium_fluoride
+dustSodiumHydroquinone	dusts/sodium_hydroquinone
+dustSodiumHydroxide	dusts/sodium_hydroxide
+dustSodiumNitrate	dusts/sodium_nitrate
+dustSodiumSulfide	dusts/sodium_sulfide
+dustTinSilverMix	dusts/tin_silver_mix
+dustTungstenOxide	dusts/tungsten_oxide
+dustUnstableSoot	dusts/unstable_soot
+dustVanadiumPentoxide	dusts/vanadium_pentoxide
+dustWoodAsh	dusts/wood_ash
+dustZincSulfide	dusts/zinc_sulfide
+dye_yellow	dye_yellows
+dyed_chiseled_daiphanium	dyed_chiseled_daiphaniums
+dyed_daiphanium_block	dyed_daiphanium_blocks
+dyed_daiphanium_boots	dyed_daiphanium_boots
+dyed_daiphanium_brick_slab	dyed_daiphanium_brick_slabs
+dyed_daiphanium_brick_stairs	dyed_daiphanium_brick_stairs
+dyed_daiphanium_brick_wall	dyed_daiphanium_brick_walls
+dyed_daiphanium_bricks	dyed_daiphanium_bricks
+dyed_daiphanium_chestplate	dyed_daiphanium_chestplates
+dyed_daiphanium_helmet	dyed_daiphanium_helmets
+dyed_daiphanium_lantern	dyed_daiphanium_lanterns
+dyed_daiphanium_leggings	dyed_daiphanium_leggings
+dyed_daiphanium_pillar	dyed_daiphanium_pillars
+dyed_daiphanium_tile_slab	dyed_daiphanium_tile_slabs
+dyed_daiphanium_tile_stairs	dyed_daiphanium_tile_stairs
+dyed_daiphanium_tiles	dyed_daiphanium_tiles
+dyeLightBLue	dyes/light_blue	alias
+eclipse_sigil	eclipse_sigils
+ember_core	ember_cores
+emerald_lanterns	emerald_lanterns
+emprie_log	emprie_logs
+empty_disc	empty_discs
+end_stone_lanterns	end_stone_lanterns
+endstone	end_stones
+end_stone	end_stones	alias
+enderpearl	ender_pearls
+enderPearl	ender_pearls	alias
+enderman_holdable	enderman_holdables
+endertree_log	endertree_logs
+ether_silk	ether_silks
+event_item	event_items
+evo_item_all	evo_item_alls
+experience_pump	experience_pumps
+explosive_cap	explosive_caps
+listAllExplosives	explosives
+explosive	explosives	alias
+exposed_	exposed_s
+ExtraUtilitiescobblestone_compressed7	extras/utilitiescobblestone_compressed7
+faded_holystone_brick_decorative	faded_holystone_brick_decoratives
+faded_holystone_brick	faded_holystone_bricks
+fairy_essence	fairy_essences
+BwoodFence	fences/bwood
+FloralFence	fences/floral
+fencegateWood	fences/gate/wood	alias
+GraywoodFence	fences/graywood
+ironFence	fences/iron	alias
+woodFence	fences/wood	alias
+fiery_log	fiery_logs
+fire_base_blocks	fire_base_blocks
+firestarter	fires/starter	alias
+firstsubtunnel_log	firstsubtunnel_logs
+fleshs_log	fleshs_logs
+Flour	flours	alias
+flourEqualsWheat	flours/equalswheat	alias
+listAllflower	flowers	alias
+foodBbqchickenpizza	foodbbqchickenpizzas	alias
+listAllFood	foods	alias
+foodBananaSplit	foods/bananasplit
+foodBananasplit	foods/bananasplit	alias
+listAllbean	foods/bean
+foodBlackPepper	foods/blackpepper	alias
+listAllBlazeFoods	foods/blaze
+foodBoiledlotusseed	foods/boiled/lotus/seed	alias
+listAllbread	foods/bread	alias
+listAllBucket	foods/bucket
+listAllbuffalocooked	foods/buffalocooked
+listAllbuffaloraw	foods/buffaloraw
+listAllCannedFood	foods/cannedfood
+listAllcaramelmilk	foods/caramelmilk
+listAllchocobocooked	foods/chocobocooked	alias
+listAllchocoboraw	foods/chocoboraw	alias
+listAllchocolatemilk	foods/chocolatemilk	alias
+foodCookedrice	foods/cooked/rice	alias
+listAllcookie	foods/cookie
+foodCookie	foods/cookie	alias
+foodCottonCandy	foods/cottoncandy
+foodCottoncandy	foods/cottoncandy	alias
+listAllDistilledWater	foods/distilledwater
+listAlldonkeycooked	foods/donkeycooked
+listAlldonkeyraw	foods/donkeyraw
+listAllegg	foods/egg
+listAllEgg	foods/egg	alias
+foodEgg	foods/egg	alias
+cooked_eggs	foods/egg/cooked
+listAllfiber	foods/fiber
+listAllfish	foods/fish
+foodFish	foods/fish	alias
+listAllfishcooked	foods/fish/cooked
+foodFishCooked	foods/fish/cooked	alias
+foodFishcooked	foods/fish/cooked	alias
+listAllfishfresh	foods/fish/fresh
+listAllfishraw	foods/fish/raw
+foodFishRaw	foods/fish/raw	alias
+foodFishraw	foods/fish/raw	alias
+listAllfruit	foods/fruit
+foodFruit	foods/fruit	alias
+listAllFruit	foods/fruit	alias
+listallFruit	foods/fruit	alias
+listAllberry	foods/fruit/berry
+listAllBerry	foods/fruit/berry	alias
+listAllcitrus	foods/fruit/citrus
+listAllghastcooked	foods/ghastcooked
+listAllghastraw	foods/ghastraw
+listAllgrain	foods/grain
+listAllwheat	foods/grain/wheat
+foodGreenpepper	foods/green/pepper	alias
+listAllGunpowder	foods/gunpowder
+listAllHarmfulFoods	foods/harmfulfoods
+listAllheavycream	foods/heavy_cream
+listAllherb	foods/herb
+listAllhorsecooked	foods/horsecooked
+listAllhorseraw	foods/horseraw
+listAllhumancooked	foods/humancooked
+listAllhumanraw	foods/humanraw
+listAllhydra	foods/hydra
+listAllicecream	foods/ice_cream
+foodIceCream	foods/icecream	alias
+listAllEntomo	foods/insect
+foodInsect	foods/insect	alias
+listAllEntomocooked	foods/insect/cooked
+listAllEntomoraw	foods/insect/raw
+listAllinsectraw	foods/insect/raw	alias
+listAllinsectTarget	foods/insecttarget
+listAlljuice	foods/juice
+listAlljuice 	foods/juice 
+listAllLava	foods/lava
+listAlllava	foods/lava	alias
+listAllleathercooked	foods/leathercooked
+listAllLiquidImpossibility	foods/liquidimpossibility
+listAllllamacooked	foods/llamacooked
+listAllllamaraw	foods/llamaraw
+listAlllspidereyecooked	foods/lspidereyecooked
+listAlllunchmeat	foods/lunchmeat
+listAllmeat	foods/meat	alias
+listAllMeat	foods/meat	alias
+listAllmeatcooked	foods/meat/cooked
+foodMeatCooked	foods/meat/cooked	alias
+listAllbeefcooked	foods/meat/cooked/beef
+listAllchickencooked	foods/meat/cooked/chicken
+listAllduckcooked	foods/meat/cooked/duck
+listAllmuttoncooked	foods/meat/cooked/mutton
+listAllnagacooked	foods/meat/cooked/naga
+listAllporkcooked	foods/meat/cooked/pork
+listAllrabbitcooked	foods/meat/cooked/rabbit
+listAllturkeycooked	foods/meat/cooked/turkey
+listAllvenisoncooked	foods/meat/cooked/venison
+listAllmeatraw	foods/meat/raw
+listAllMeatRaw	foods/meat/raw	alias
+raw_meat	foods/meat/raw	alias
+listAllbeefraw	foods/meat/raw/beef
+listAllBeefRaw	foods/meat/raw/beef	alias
+listAllchickenraw	foods/meat/raw/chicken
+listAllchikenraw	foods/meat/raw/chicken	alias
+listAllduckraw	foods/meat/raw/duck
+listAllmuttonraw	foods/meat/raw/mutton
+listAllMuttonRaw	foods/meat/raw/mutton	alias
+listAllporkraw	foods/meat/raw/pork
+listAllrabbitraw	foods/meat/raw/rabbit
+listAllturkeyraw	foods/meat/raw/turkey
+listAllvenisonraw	foods/meat/raw/venison
+listAllmeatfraw	foods/meatfraw
+foodMeatPie	foods/meatpie
+foodMeatpie	foods/meatpie	alias
+listAllmeatrotten	foods/meatrotten
+listAllmeetraw	foods/meetraw
+listAllmelon	foods/melon	alias
+listAllmelons	foods/melons
+listAllmetalblocks	foods/metalblocks
+listAllmilk	foods/milk
+listAllMilk	foods/milk	alias
+listAllGoatMilk	foods/milk/goat
+foodMochiCake	foods/mochicake
+foodMochicake	foods/mochicake	alias
+listAllmulecooked	foods/mulecooked
+listAllmuleraw	foods/muleraw
+listAllmushroom	foods/mushroom
+foodMushroom	foods/mushroom	alias
+listAllFungi	foods/mushroom	alias
+listAllMushroom	foods/mushroom	alias
+listAllnut	foods/nut
+foodNut	foods/nut	alias
+listAllnutbutter	foods/nut_butter
+listAllostrichcooked	foods/ostrichcooked	alias
+listAllostrichraw	foods/ostrichraw	alias
+listAllpetal	foods/petal
+listAllPlant	foods/plant
+listAllplant	foods/plant	alias
+listAllPlate	foods/plate
+listAllRawMeats	foods/rawmeats
+listAllRice	foods/rice	alias
+foodRiceCake	foods/ricecake	alias
+listAllRotten	foods/rotten
+foodRotten	foods/rotten	alias
+listAllsalt	foods/salt	alias
+listAllSeedCactusBlack	foods/seedcactusblack
+listAllseedCactusBlack	foods/seedcactusblack	alias
+listAllSeedCactusBlue	foods/seedcactusblue
+listAllseedCactusBlue	foods/seedcactusblue	alias
+listAllSeedCactusBrown	foods/seedcactusbrown
+listAllseedCactusBrown	foods/seedcactusbrown	alias
+listAllSeedCactusCyan	foods/seedcactuscyan
+listAllseedCactusCyan	foods/seedcactuscyan	alias
+listAllSeedCactusGray	foods/seedcactusgray
+listAllseedCactusGray	foods/seedcactusgray	alias
+listAllSeedCactusGreen	foods/seedcactusgreen
+listAllseedCactusGreen	foods/seedcactusgreen	alias
+listAllSeedCactusLightBlue	foods/seedcactuslightblue
+listAllseedCactusLightBlue	foods/seedcactuslightblue	alias
+listAllSeedCactusLightGray	foods/seedcactuslightgray
+listAllseedCactusLightGray	foods/seedcactuslightgray	alias
+listAllSeedCactusLime	foods/seedcactuslime
+listAllseedCactusLime	foods/seedcactuslime	alias
+listAllSeedCactusMagenta	foods/seedcactusmagenta
+listAllseedCactusMagenta	foods/seedcactusmagenta	alias
+listAllSeedCactusOrange	foods/seedcactusorange
+listAllseedCactusOrange	foods/seedcactusorange	alias
+listAllSeedCactusPink	foods/seedcactuspink
+listAllseedCactusPink	foods/seedcactuspink	alias
+listAllSeedCactusPurple	foods/seedcactuspurple
+listAllseedCactusPurple	foods/seedcactuspurple	alias
+listAllSeedCactusRed	foods/seedcactusred
+listAllseedCactusRed	foods/seedcactusred	alias
+listAllSeedCactusWhite	foods/seedcactuswhite
+listAllseedCactusWhite	foods/seedcactuswhite	alias
+listAllSeedCactusYellow	foods/seedcactusyellow
+listAllseedCactusYellow	foods/seedcactusyellow	alias
+listAllSeedFlowerBlack	foods/seedflowerblack
+listAllseedFlowerBlack	foods/seedflowerblack	alias
+listAllSeedFlowerBlue	foods/seedflowerblue
+listAllseedFlowerBlue	foods/seedflowerblue	alias
+listAllSeedFlowerBrown	foods/seedflowerbrown
+listAllseedFlowerBrown	foods/seedflowerbrown	alias
+listAllSeedFlowerCyan	foods/seedflowercyan
+listAllseedFlowerCyan	foods/seedflowercyan	alias
+listAllSeedFlowerGray	foods/seedflowergray
+listAllseedFlowerGray	foods/seedflowergray	alias
+listAllSeedFlowerGreen	foods/seedflowergreen
+listAllseedFlowerGreen	foods/seedflowergreen	alias
+listAllSeedFlowerLightBlue	foods/seedflowerlightblue
+listAllseedFlowerLightBlue	foods/seedflowerlightblue	alias
+listAllSeedFlowerLightGray	foods/seedflowerlightgray
+listAllseedFlowerLightGray	foods/seedflowerlightgray	alias
+listAllSeedFlowerLime	foods/seedflowerlime
+listAllseedFlowerLime	foods/seedflowerlime	alias
+listAllSeedFlowerMagenta	foods/seedflowermagenta
+listAllseedFlowerMagenta	foods/seedflowermagenta	alias
+listAllSeedFlowerOrange	foods/seedflowerorange
+listAllseedFlowerOrange	foods/seedflowerorange	alias
+listAllSeedFlowerPink	foods/seedflowerpink
+listAllseedFlowerPink	foods/seedflowerpink	alias
+listAllSeedFlowerPurple	foods/seedflowerpurple
+listAllseedFlowerPurple	foods/seedflowerpurple	alias
+listAllSeedFlowerRed	foods/seedflowerred
+listAllseedFlowerRed	foods/seedflowerred	alias
+listAllSeedFlowerWhite	foods/seedflowerwhite
+listAllseedFlowerWhite	foods/seedflowerwhite	alias
+listAllSeedFlowerYellow	foods/seedfloweryellow
+listAllseedFlowerYellow	foods/seedfloweryellow	alias
+listAllseedfoods	foods/seedfoods
+listAllSheet	foods/sheet
+listAllsimdrop	foods/simdrop
+listAllsmoothie	foods/smoothie
+listAllsoda	foods/soda
+listAllsoup	foods/soup
+foodSoup	foods/soup	alias
+listAllspice	foods/spice
+listallspice	foods/spice	alias
+listAllpepper	foods/spice/pepper
+listAllStick	foods/stick
+listAllstrawberrymilk	foods/strawberrymilk
+listAllsugar	foods/sugar
+listAllSugar	foods/sugar	alias
+listAllSweet	foods/sweet
+listAlltofu	foods/tofu
+foodTofu	foods/tofu	alias
+listAlltofuFried	foods/tofu/fried
+listAlltofuBlock	foods/tofublock
+listAllveggie	foods/veggie
+listAllVegetables	foods/veggie	alias
+listAllVeggie	foods/veggie	alias
+listAllgreenveggie	foods/veggie/green
+listallgreenveggie	foods/veggie/green	alias
+listAllrootveggie	foods/veggie/root
+listAllVeggies	foods/veggies
+listAllveggies	foods/veggies	alias
+listAllvensioncooked	foods/vensioncooked
+listAllvensionraw	foods/vensionraw
+listAllwater	foods/water
+listAllWater	foods/water	alias
+listallwater	foods/water	alias
+foodWhitePepper	foods/whitepepper	alias
+listAllWire	foods/wire
+listAllyogurt	foods/yogurt
+foodYogurt	foods/yogurt	alias
+forest_planks	forest_planks
+forest_stone_tag	forest_stone_tags
+forge_hammer	forge_hammers
+forgeany_apple	forgeany_apples
+forgeapple_log	forgeapple_logs
+forgebanana_log	forgebanana_logs
+forgeblack_log	forgeblack_logs
+forgeblood_log	forgeblood_logs
+forgeblostonewood_log	forgeblostonewood_logs
+forgeblueoak_log	forgeblueoak_logs
+forgechuckling_log	forgechuckling_logs
+forgecorrupted_log	forgecorrupted_logs
+forgecreeping_log	forgecreeping_logs
+forgecyan_log	forgecyan_logs
+forgecylo_log	forgecylo_logs
+forgedark_log	forgedark_logs
+forgedarkenedspruce_log	forgedarkenedspruce_logs
+forgedeltatree_log	forgedeltatree_logs
+forgedirt_log	forgedirt_logs
+forgedragonroot_log	forgedragonroot_logs
+forgeeasywood_log	forgeeasywood_logs
+forgeemprie_log	forgeemprie_logs
+forgeenchanted_log	forgeenchanted_logs
+forgeendertree_log	forgeendertree_logs
+forgefiery_log	forgefiery_logs
+forgefire_log	forgefire_logs
+forgefirstsubtunnel_log	forgefirstsubtunnel_logs
+forgefleshs_log	forgefleshs_logs
+forgefourthsubtunnel_log	forgefourthsubtunnel_logs
+forgegildon_log	forgegildon_logs
+forgeginkgo_log	forgeginkgo_logs
+forgegirnica_log	forgegirnica_logs
+forgeglow_log	forgeglow_logs
+forgehell_log	forgehell_logs
+forgehellwood_log	forgehellwood_logs
+forgeicy_log	forgeicy_logs
+forgelyans_log	forgelyans_logs
+forgemagic_log	forgemagic_logs
+forgemos_log	forgemos_logs
+forgenoob_log	forgenoob_logs
+forgeolivetreewood_log	forgeolivetreewood_logs
+forgepaleoak_log	forgepaleoak_logs
+forgepalmtree_log	forgepalmtree_logs
+forgepine_log	forgepine_logs
+forgepinky_log	forgepinky_logs
+forgesakura_log	forgesakura_logs
+forgesecondsubtunnel_log	forgesecondsubtunnel_logs
+forgeshadow_log	forgeshadow_logs
+forgethirdsubtunnel_log	forgethirdsubtunnel_logs
+forgethunderedwood_log	forgethunderedwood_logs
+forgetrillion_log	forgetrillion_logs
+forgeunowk_log	forgeunowk_logs
+forgevulcanostonewood_log	forgevulcanostonewood_logs
+forgewaidia_log	forgewaidia_logs
+forgewarped_log	forgewarped_logs
+forgeyoue_log	forgeyoue_logs
+fourthsubtunnel_log	fourthsubtunnel_logs
+front_case	front_cases
+frost_shard	frost_shards
+Fruit	fruits	alias
+fruits_tgfm1	fruits_tgfm1s
+fuel_coke	fuel_cokes
+galoopia_log	galoopia_logs
+gearBismuth_Bronze	gears/bismuth_bronze
+gearCobaltBrass	gears/cobalt_brass
+gearGold_Titanium	gears/gold_titanium
+gearIronInfinity	gears/iron_infinity
+GearRedstone	gears/redstone	alias
+gemS	gems
+gems	gems	alias
+gemAgateSuper	gems/agate_super
+gemAlexandriteSuper	gems/alexandrite_super
+gemAmberSuper	gems/amber_super
+gemAmethystSuper	gems/amethyst_super
+gemAmetrineSuper	gems/ametrine_super
+gemAmmoliteSuper	gems/ammolite_super
+gemApatiteSuper	gems/apatite_super
+gemAquamarineAwakened	gems/aquamarine_awakened
+gemAquamarineSuper	gems/aquamarine_super
+gemBerylSuper	gems/beryl_super
+gemBlackDiamondSuper	gems/black/diamond_super
+gemBlackdiamond	gems/black_diamond	alias
+gemBloodStone	gems/blood_stone
+gemBlueTopazSuper	gems/blue/topaz_super
+gemBoronArsenide	gems/boron_arsenide
+gemCarnelianSuper	gems/carnelian_super
+gemChrysopraseSuper	gems/chrysoprase_super
+gemCitrineSuper	gems/citrine_super
+gemCoralSuper	gems/coral_super
+gemCrystalFlux	gems/crystal_flux
+gemCrystalQuartz	gems/crystal_quartz
+gemDarkGem	gems/dark_gem
+gemdiamond	gems/diamond	alias
+gemDiamondLuna	gems/diamond_luna
+gemDiamondSol	gems/diamond_sol
+gemEnderCrystal	gems/ender_crystal
+gemFluoriteSuper	gems/fluorite_super
+gemForceGem	gems/force_gem
+gemGalliumArsenide	gems/gallium_arsenide
+gemGarnetSuper	gems/garnet_super
+gemGoldenBerylSuper	gems/golden/beryl_super
+gemHeliodorSuper	gems/heliodor_super
+gemIndicoliteSuper	gems/indicolite_super
+gemInfinityCatalyst	gems/infinity_catalyst
+gemIoliteSuper	gems/iolite_super
+gemJadeSuper	gems/jade_super
+gemJasperSuper	gems/jasper_super
+gemKunziteSuper	gems/kunzite_super
+gemKyaniteSuper	gems/kyanite_super
+gemLepidoliteSuper	gems/lepidolite_super
+gemMalachiteSuper	gems/malachite_super
+gemManaDiamond	gems/mana_diamond
+gemManaPearl	gems/mana_pearl
+gemMoldaviteSuper	gems/moldavite_super
+gemMoonstoneSuper	gems/moonstone_super
+gemMorganiteSuper	gems/morganite_super
+gemOnyxSuper	gems/onyx_super
+gemOpalSuper	gems/opal_super
+gemPearlSuper	gems/pearl_super
+gemPeridotSuper	gems/peridot_super
+gemPyropeSuper	gems/pyrope_super
+gemQuartzCertusCharged	gems/quartz_certus_charged
+gemReddiamond	gems/red_diamond	alias
+gemRoseQuartzSuper	gems/rose/quartz_super
+gemRosequartz	gems/rose_quartz	alias
+gemRubySuper	gems/ruby_super
+gemSapphireSuper	gems/sapphire_super
+gemScarabBlue	gems/scarab_blue
+gemShadowCrystal	gems/shadow_crystal
+gemShadowDP	gems/shadow_dp
+gemSmokyQuartz	gems/smoky_quartz	alias
+gemSmokyquartz	gems/smoky_quartz
+gemSodaliteSuper	gems/sodalite_super
+gemSpinelSuper	gems/spinel_super
+gemSunstoneSuper	gems/sunstone_super
+gemTanzaniteSuper	gems/tanzanite_super
+gemTektiteSuper	gems/tektite_super
+gemTitaniteTwinkling	gems/titanite_twinkling
+gemTopazSuper	gems/topaz_super
+gemTurquoiseSuper	gems/turquoise_super
+gemVioletSapphireSuper	gems/violet_sapphire_super
+gemWhiteOpal	gems/white_opal	alias
+gemWhiteopal	gems/white_opal
+gemZirconSuper	gems/zircon_super
+glitch_tag	glitch_tags
+glow_gland	glow_glands
+glowstone_bit	glowstone_bits
+gold_lanterns	gold_lanterns
+golden_oranges	golden_oranges
+golem_bone	golem_bones
+granite_lanterns	granite_lanterns
+greatroot_decorative	greatroot_decoratives
+green_berry	green_berries
+griffin_feather	griffin_feathers
+ground_cacao_nibs	ground_cacao_nibs
+gyromitraesculenta_log	gyromitraesculenta_logs
+hag_eye	hag_eyes
+harpy_feather	harpy_feathers
+hbr_xp_book	hbr_xp_books
+head_plaquette	head_plaquettes
+hellfirestone_brick_decorative	hellfirestone_brick_decoratives
+hellwood_log	hellwood_logs
+hero_stone	hero_stones
+holystone_brick_decorative	holystone_brick_decoratives
+iceossom_log	iceossom_logs
+icestone_bricks_decorative	icestone_bricks_decoratives
+icy_log	icy_logs
+imp_horn	imp_horns
+ingot_Magmite	ingot_magmites
+ingot_steel	ingot_steels
+ingot_tin	ingot_tins
+ingot_uranium	ingot_uraniums
+listAllIngot	ingots	alias
+listAllIngots	ingots	alias
+listAllmetalingots	ingots	alias
+ingotAluminumEnhanced	ingots/aluminum_enhanced
+ingotAluminumBrass	ingots/aluminumbrass	alias
+ingotAmericium241Base	ingots/americium241_base
+ingotAmericium242Base	ingots/americium242_base
+ingotAmericium243Base	ingots/americium243_base
+ingotBerkelium247Base	ingots/berkelium247_base
+ingotBerkelium248Base	ingots/berkelium248_base
+ingotBismuth_Bronze	ingots/bismuth_bronze
+ingotBlackiron	ingots/black/iron	alias
+ingotBlackironEnhanced	ingots/blackiron_enhanced
+ingotBoronEnhanced	ingots/boron_enhanced
+ingotBoronsteelEnhanced	ingots/boronsteel_enhanced
+ingotBrickClay	ingots/brick_clay
+ingotBrickSeared	ingots/brick_seared
+ingotBrickSpectrite	ingots/brick_spectrite
+ingotBrickStone	ingots/brick_stone
+bronzeIngot	ingots/bronze	alias
+ingotBronzeEnhanced	ingots/bronze_enhanced
+ingotCalifornium249Base	ingots/californium249_base
+ingotCalifornium250Base	ingots/californium250_base
+ingotCalifornium251Base	ingots/californium251_base
+ingotCalifornium252Base	ingots/californium252_base
+IngotCobalt	ingots/cobalt	alias
+ingotColdIron	ingots/cold_iron	alias
+ingotColdiron	ingots/cold_iron
+CopperIngot	ingots/copper	alias
+copperIngot	ingots/copper	alias
+ingots/copper	ingots/copper	alias
+ingotCopperEnhanced	ingots/copper_enhanced
+ingotCopperTinUranium	ingots/copper_tin_uranium
+ingotCoraliumBrick	ingots/coralium_brick
+ingotCurium243Base	ingots/curium243_base
+ingotCurium245Base	ingots/curium245_base
+ingotCurium246Base	ingots/curium246_base
+ingotCurium247Base	ingots/curium247_base
+ingotDarkChocolate	ingots/dark_chocolate
+ingotDemonicMetal	ingots/demonic_metal
+ingotditanium	ingots/ditanium	alias
+ingotDoubleBerylliumCopper	ingots/double/beryllium_copper
+ingotDoubleBismuthBronze	ingots/double/bismuth_bronze
+ingotDoubleNickelSilver	ingots/double/nickel_silver
+ingotDoubleTitaniumGold	ingots/double/titanium_gold
+ingotEbonyPsi	ingots/ebony_psi
+ingotEnderSteel	ingots/ender_steel
+ingotEnderiumAlloy	ingots/enderium_alloy
+ingotEthaxiumBrick	ingots/ethaxium_brick
+ingotFluixSteel	ingots/fluix_steel
+ingotGoldMagical	ingots/gold_magical
+ingotGoldPlatedIron	ingots/gold_plated_iron
+ingotGold_Titanium	ingots/gold_titanium
+ingotHellfireGold	ingots/hellfire_gold
+ingotIchoriumUniversal	ingots/ichorium_universal
+ingotInfusedEntro	ingots/infused_entro
+iron_ingot	ingots/iron	alias
+ingotIronCast	ingots/iron_cast
+ingotIronEnhanced	ingots/iron_enhanced
+ingotLeadEnhanced	ingots/lead_enhanced
+ingotLeadPlatinum	ingots/lead_platinum
+ingotLithium6Deuteride	ingots/lithium6_deuteride
+ingotLithiumManganeseDioxide	ingots/lithium_manganese_dioxide
+LuminanceIngot	ingots/luminance
+ingotMagnesiumDiboride	ingots/magnesium_diboride
+ingotmimosium	ingots/mimosium	alias
+MythrilIngot	ingots/mythril	alias
+ingotNaquadahEnriched	ingots/naquadah_enriched
+ingotNeptunium236Base	ingots/neptunium236_base
+ingotNeptunium237Base	ingots/neptunium237_base
+NetheriteIngot	ingots/netherite	alias
+ingotNickelEnhanced	ingots/nickel_enhanced
+ingotNickelSilver	ingots/nickel_silver	alias
+ingotNickelsilver	ingots/nickel_silver
+ingotNiobiumTin	ingots/niobium_tin
+ingotNiobiumTitanium	ingots/niobium_titanium
+ingotOsmiumEnhanced	ingots/osmium_enhanced
+ingotPigIron	ingots/pigiron	alias
+ingotPlutonium238Base	ingots/plutonium238_base
+ingotPlutonium239Base	ingots/plutonium239_base
+ingotPlutonium241Base	ingots/plutonium241_base
+ingotPlutonium242Base	ingots/plutonium242_base
+ingotQuartzEnrichedIron	ingots/quartz_enriched_iron
+ingotRadiumEnhanced	ingots/radium_enhanced
+ingotRareEarthMetal	ingots/rare/earth_metal
+ingotScaleDP	ingots/scale_dp
+ingotShadowPhotonium	ingots/shadow_photonium
+ingotSiCSiCCMC	ingots/si/c_si_ccmc
+ingotSiliconCarbide	ingots/silicon_carbide
+ingotSilverEnhanced	ingots/silver_enhanced
+ingotSkyBronze	ingots/sky_bronze
+ingotSkySteel	ingots/sky_steel
+ingotStainlesssteel	ingots/stainless_steel	alias
+ingotStarSteel	ingots/starsteel	alias
+IngotSteel	ingots/steel	alias
+ingotSteelAlloy	ingots/steel_alloy
+ingotSteelEnhanced	ingots/steel_enhanced
+ingotSteelMystical	ingots/steel_mystical
+ingotSteelObsidian	ingots/steel_obsidian
+ingotThorium230Base	ingots/thorium230_base
+ingotThorium232Base	ingots/thorium232_base
+ingotThundersteelAwakened	ingots/thundersteel_awakened
+tinIngot	ingots/tin	alias
+ingotTinAlloy	ingots/tin_alloy
+ingotTinEnhanced	ingots/tin_enhanced
+ingotTinSilver	ingots/tin_silver
+ingotTitaniumEnhanced	ingots/titanium_enhanced
+ingotToughEnhanced	ingots/tough_enhanced
+tungstenIngot	ingots/tungsten	alias
+ingotTungstenCarbide	ingots/tungsten_carbide
+ingotTungstencarbide	ingots/tungsten_carbide	alias
+ingotTungstenCarbite	ingots/tungsten_carbite
+ingotTungstenSteel	ingots/tungstensteel	alias
+ingotTwilightIron	ingots/twilight_iron
+ingotUnstableVeilAlloy	ingots/unstable_veil_alloy
+ingotUranium233Base	ingots/uranium233_base
+ingotUranium235Base	ingots/uranium235_base
+ingotUranium238Base	ingots/uranium238_base
+ingotUraniumEnhanced	ingots/uranium_enhanced
+ingotUraniumEnriched	ingots/uranium_enriched
+ingotValkyrieMetal	ingots/valkyrie_metal
+ingotVoidSteel	ingots/void_steel
+ingotWitherFuel	ingots/wither_fuel
+ingotWitherShard	ingots/wither_shard
+ingotZirconiumMolybdenum	ingots/zirconium_molybdenum
+inkwood_log	inkwood_logs
+internal_axe	internal_axes
+iron_lanterns	iron_lanterns
+is_metal	is_metals
+item_reforger_gem_remnant	item_reforger_gem_remnants
+item_reforger_gem_tier1	item_reforger_gem_tier1s
+item_reforger_gem_tier2	item_reforger_gem_tier2s
+item_reforger_gem	item_reforger_gems
+itemCutter_lvl1	items/cutter_lvl1
+itemCutter_lvl2	items/cutter_lvl2
+itemCutter_lvl3	items/cutter_lvl3
+itemHammer_lvl0	items/hammer_lvl0
+itemHammer_lvl1	items/hammer_lvl1
+itemHammer_lvl2	items/hammer_lvl2
+itemHammer_lvl3	items/hammer_lvl3
+itemHammer_lvl4	items/hammer_lvl4
+itemHammer_lvl5	items/hammer_lvl5
+ItemPlastic	items/plastic	alias
+j_radish	j_radishes
+jungle_logs	jungle_logs
+lapis_wheat_crops	lapis_wheat_crops
+lava_gel	lava_gels
+leather_strip	leather_strips
+lithium	lithiums	alias
+log	logs	alias
+LogWood	logs/wood	alias
+lootable_axe	lootable_axes
+lootable_sword	lootable_swords
+lootable_weapon	lootable_weapons
+lovossom_log	lovossom_logs
+lumberGreen_apple	lumbers/green_apple
+lumberRed_apple	lumbers/red_apple
+lumpsalt	lumps/salt	alias
+luxossom_log	luxossom_logs
+lyans_log	lyans_logs
+magic_snow_globe	magic_snow_globes
+magicians_grobe	magicians_grobes
+materialBeesWax	materials/beeswax	alias
+materialPressedWax	materials/pressedwax
+materialPressedwax	materials/pressedwax	alias
+medicine_all	medicine_alls
+mineble/axe	mineables/axe
+mortar_and_pestle	mortar_and_pestles
+mos_log	mos_logs
+mossy_cobblestone_lanterns	mossy_cobblestone_lanterns
+mossy_cobblestone	mossy_cobblestones
+mummy_wrap	mummy_wraps
+mushroombrown	mushrooms/brown	alias
+nether_star	nether_stars
+netherstar	nethers/star	alias
+no_effect_upgrade	no_effect_upgrades
+nocubessrpsurvivalmeat_for_buglins	nocubessrpsurvivalmeat_for_buglins
+noob_log	noob_logs
+normal_lanterns	normal_lanterns
+normal_nether_bricks_lanterns	normal_nether_bricks_lanterns
+normal_sandstone_lanterns	normal_sandstone_lanterns
+nuggetAluminumBrass	nuggets/aluminumbrass	alias
+nuggetBismuth_Bronze	nuggets/bismuth_bronze
+NuggetCoal	nuggets/coal	alias
+nuggetColdIron	nuggets/coldiron	alias
+nuggetCrystalFlux	nuggets/crystal_flux
+CrystalizedNugget	nuggets/crystalized
+NuggetDiamond	nuggets/diamond	alias
+NuggetEmerald	nuggets/emerald	alias
+nuggetGold_Titanium	nuggets/gold_titanium
+nuggetLapisLazuli	nuggets/lapis_lazuli
+nuggetPigIron	nuggets/pigiron	alias
+NuggetQuartz	nuggets/quartz	alias
+nuggetStainlessSteel	nuggets/stainlesssteel	alias
+oak_logs	oak_logs
+obsidian_lanterns	obsidian_lanterns
+Obsidian	obsidians	alias
+olivetreewood_log	olivetreewood_logs
+orange_planks	orange_planks
+orange_planks_w	orange_planks_ws
+ore_uranium	ore_uraniums
+amethystOre	ores/amethyst	alias
+oreBauxiteCrushed	ores/bauxite_crushed
+oreBlackiron	ores/black/iron	alias
+oreBlackdiamond	ores/black_diamond	alias
+oreBlazePowder	ores/blaze_powder
+oreCoalDepressed	ores/coal_depressed
+oreCoalHardened	ores/coal_hardened
+oreCoalNether	ores/coal_nether
+OreCobalt	ores/cobalt	alias
+oreCobaltCrushed	ores/cobalt_crushed
+copperOre	ores/copper	alias
+oreCopperCrushed	ores/copper_crushed
+oreCopperHardened	ores/copper_hardened
+oreCoraliumStone	ores/coralium_stone
+oreCrystalAir	ores/crystal_air
+oreCrystalEarth	ores/crystal_earth
+oreCrystalEntropy	ores/crystal_entropy
+oreCrystalFire	ores/crystal_fire
+oreCrystalOrder	ores/crystal_order
+oreCrystalPrimal	ores/crystal_primal
+oreCrystalTaint	ores/crystal_taint
+oreCrystalWater	ores/crystal_water
+oreDiamondHard	ores/diamond_hard
+oredictionary	ores/dictionary	alias
+oreDraconiumEnd	ores/draconium_end
+ores/emerald	ores/emerald	alias
+fauthrenOre	ores/fauthren
+oreFossilPoo	ores/fossil_poo
+oreGobberEnd	ores/gobber_end
+oreGobberNether	ores/gobber_nether
+oreGoldCrushed	ores/gold_crushed
+oreGoldHard	ores/gold_hard
+oreGoldHardened	ores/gold_hardened
+oreGoldNether	ores/gold_nether
+oreGoldPotato	ores/gold_potato
+oreIndiumCrushed	ores/indium_crushed
+oreIndiumTinOxide	ores/indium_tin_oxide
+oreIronCrushed	ores/iron_crushed
+oreIronHard	ores/iron_hard
+oreIronHardened	ores/iron_hardened
+jadeOre	ores/jade	alias
+oreLeadHardened	ores/lead_hardened
+oreLithiumCrushed	ores/lithium_crushed
+LuminanceOre	ores/luminance
+mythiumOre	ores/mythium
+MythrilOre	ores/mythril	alias
+OreNetherDiamond	ores/nether/diamond	alias
+oreNetherDiamondOre	ores/nether/diamond_ore
+OreNetherEmerald	ores/nether/emerald	alias
+OreNetherGold	ores/nether/gold	alias
+oreNetherGoldOre	ores/nether/gold_ore
+OreNetherIron	ores/nether/iron	alias
+oreNickelCrushed	ores/nickel_crushed
+orequartz	ores/quartz	alias
+oreQuartzOverworld	ores/quartz_overworld
+oreRedstoneHardened	ores/redstone_hardened
+oreReeCrushed	ores/ree_crushed
+oreRosequartz	ores/rose_quartz	alias
+SilverOre	ores/silver	alias
+oreSilverCrushed	ores/silver_crushed
+oreSmokyQuartz	ores/smokyquartz	alias
+SteelOre	ores/steel	alias
+oreTantalumCrushed	ores/tantalum_crushed
+tinOre	ores/tin	alias
+oreTinCrushed	ores/tin_crushed
+oreTinHardened	ores/tin_hardened
+oreTitaniumCrushed	ores/titanium_crushed
+oreTitaniumIron	ores/titanium_iron
+oreWhiteOpal	ores/white_opal	alias
+oreWhiteopal	ores/white_opal
+oreWolframCrushed	ores/wolfram_crushed
+oreXP	ores/xp	alias
+oreZincCrushed	ores/zinc_crushed
+oreZirconCrushed	ores/zircon_crushed
+oxidized_	oxidized_s
+pale_oak	pale_oaks
+paleoak_log	paleoak_logs
+palmtree_log	palmtree_logs
+movedPane	panes/moved
+papastrom_log	papastrom_logs
+particle_customizer	particle_customizers
+photoniy_ingot	photoniy_ingots
+pink_berry	pink_berries
+pinky_log	pinky_logs
+plankwood	planks/wood	alias
+plankWoodDarkOak	planks/wood/darkoak	alias
+plateAlloyAdvanced	plates/alloy_advanced
+plateAlloyCarbon	plates/alloy_carbon
+plateAlloyIridium	plates/alloy_iridium
+plateBronzeDense	plates/bronze_dense
+plateCarbonTG	plates/carbon_tg
+plateCelestialGolem	plates/celestial_golem
+plateCopperDense	plates/copper_dense
+plateIridiumAlloy	plates/iridium_alloy
+plateLeadDense	plates/lead_dense
+plateNickelAlumiumBronze	plates/nickel_alumium_bronze
+plateSilverDense	plates/silver_dense
+plateTinDense	plates/tin_dense
+plateTItanium	plates/titanium	alias
+plateTungstensteel	plates/tungsten_steel	alias
+pokeball_all	pokeball_alls
+pokemob_evo	pokemob_evos
+pokemob_held	pokemob_helds
+primitive_scarecrows	primitive_scarecrows
+prismarine_lanterns	prismarine_lanterns
+processor_stone	processor_stones
+processor_wood	processor_woods
+processorStone_stone	processors/stone_stone
+processorStone_wood	processors/stone_wood
+processorWood_stone	processors/wood_stone
+processorWood_wood	processors/wood_wood
+pmd	ps/md	alias
+purple_berry	purple_berries
+purpur_block	purpur_blocks
+purpur_lanterns	purpur_lanterns
+quartz_lanterns	quartz_lanterns
+rail_road	rail_roads
+rainbossom_log	rainbossom_logs
+raw_iron	raw_irons
+raw_strider	raw_striders
+reality_crops	reality_crops
+red_berry	red_berries
+red_nether_bricks_lanterns	red_nether_bricks_lanterns
+red_sandstone_lanterns	red_sandstone_lanterns
+rildes_log	rildes_logs
+Advanced2rod	rods/advanced2	alias
+Advanced3rod	rods/advanced3	alias
+rodBismuth_Bronze	rods/bismuth_bronze
+rodBlazeUnfired	rods/blaze_unfired
+blueprintRod	rods/blueprint
+goldRod	rods/gold	alias
+rodGold_Titanium	rods/gold_titanium
+obsidianRod	rods/obsidian	alias
+thaumiumRod	rods/thaumium
+Ruby	rubies	alias
+ruby_tag	ruby_tags
+sakura_log	sakura_logs
+Salt	salts	alias
+secondsubtunnel_log	secondsubtunnel_logs
+listAllseed	seeds
+seed	seeds	alias
+seeds	seeds	alias
+listAllseeds	seeds	alias
+listAllSeeds	seeds	alias
+listAllSeed	seeds	alias
+seeds_tgfm1	seeds_tgfm1s
+sentrystone_brick_decorative	sentrystone_brick_decoratives
+shadow_eye	shadow_eyes
+shadow_log	shadow_logs
+diamondShard	shards/diamond	alias
+enderShard	shards/ender	alias
+soulShard	shards/soul
+copperSheet	sheets/copper	alias
+leatherSheet	sheets/leather
+sheetPlasticTG	sheets/plastic_tg
+shulkerBox	shulkerboxes
+shulkerbox	shulkerboxes	alias
+silver	silvers	alias
+skyroot_decorative	skyroot_decoratives
+slabBasaltic_glass	slabs/basaltic_glass
+slabBasaltic_glassBrick	slabs/basaltic_glass/brick
+slabBasaltic_glassSmooth	slabs/basaltic_glass/smooth
+slabBasaltic_glassSmoothBrick	slabs/basaltic_glass/smooth/brick
+dirtSlab	slabs/dirt
+endstoneSlab	slabs/endstone
+gravelSlab	slabs/gravel
+slabNetherbrick	slabs/nether/brick	alias
+netherrackSlab	slabs/netherrack
+obsidianSlab	slabs/obsidian
+slabRock_saltBrick	slabs/rock_salt/brick
+slabRock_saltSmooth	slabs/rock_salt/smooth
+slabRock_saltSmoothBrick	slabs/rock_salt/smooth/brick
+sandSlab	slabs/sand
+stoneSlab	slabs/stone	alias
+slabStonebrick	slabs/stone/brick	alias
+slimeball	slime_balls
+slimeBall	slime_balls	alias
+slime_ball	slime_balls	alias
+slime_items	slime_items
+small_rock	small_rocks
+smooth_stone_lanterns	smooth_stone_lanterns
+soul_lantern	soul_lanterns
+soulSand	soulsands	alias
+speed_upgrade	speed_upgrades
+spirit_antler	spirit_antlers
+spore_sac	spore_sacs
+spruce_logs	spruce_logs
+AlumStairs	stairs/alum
+BwoodStairs	stairs/bwood
+CopperStairs	stairs/copper	alias
+dirtStairs	stairs/dirt
+endstoneStairs	stairs/endstone
+FloralStairs	stairs/floral
+gravelStairs	stairs/gravel
+LeadStairs	stairs/lead	alias
+netherrackStairs	stairs/netherrack
+NickleStairs	stairs/nickle
+obsidianStairs	stairs/obsidian
+sandStairs	stairs/sand
+SilverStairs	stairs/silver	alias
+SteelStairs	stairs/steel	alias
+stoneStairs	stairs/stone	alias
+TinStairs	stairs/tin
+TitaniumStairs	stairs/titanium	alias
+stat_item_all	stat_item_alls
+steel_ingot	steel_ingots
+stem_compressor	stem_compressors
+stem_energy_circuit	stem_energy_circuits
+stem_exciter	stem_exciters
+stem_former	stem_formers
+stem_inf_device	stem_inf_devices
+stem_ingot_blusteel	stem_ingot_blusteels
+stem_internal_tank	stem_internal_tanks
+stem_large_mem_bank	stem_large_mem_banks
+stem_machine_block	stem_machine_blocks
+stem_machine_processor	stem_machine_processors
+stem_mem_bank	stem_mem_banks
+stem_mem_chip	stem_mem_chips
+stem_mem_reader	stem_mem_readers
+stem_mem_writer	stem_mem_writers
+stem_scan_device	stem_scan_devices
+Advanced2stick	sticks/advanced2	alias
+stickElementalAir	sticks/elemental_air
+stickElementalDarkness	sticks/elemental_darkness
+stickElementalDimension	sticks/elemental_dimension
+stickElementalEarth	sticks/elemental_earth
+stickElementalFire	sticks/elemental_fire
+stickElementalLight	sticks/elemental_light
+stickElementalNature	sticks/elemental_nature
+stickElementalWater	sticks/elemental_water
+stickIronMagnetic	sticks/iron_magnetic
+itemStick	sticks/item
+itemstick	sticks/item	alias
+stickNeodymiumMagnetic	sticks/neodymium_magnetic
+stickSteelMagnetic	sticks/steel_magnetic
+woodStick	sticks/wood	alias
+stickwood	sticks/wood	alias
+stone_bricks_lanterns	stone_bricks_lanterns
+stone_lanterns	stone_lanterns
+stoneBrick	stonebricks	alias
+listAllStone	stones	alias
+stoneBasaltic_glass	stones/basaltic_glass
+stoneBasaltic_glassBrick	stones/basaltic_glass/brick
+stoneBasaltic_glassSmooth	stones/basaltic_glass/smooth
+stoneBasaltic_glassSmoothBrick	stones/basaltic_glass/smooth/brick
+stoneRock_saltBrick	stones/rock_salt/brick
+stoneRock_saltSmooth	stones/rock_salt/smooth
+stoneRock_saltSmoothBrick	stones/rock_salt/smooth/brick
+storageNetworkCableColored_covered	storages/network/cable/colored_covered
+storageNetworkCableColored_dense	storages/network/cable/colored_dense
+storageNetworkCableColored_normal	storages/network/cable/colored_normal
+storageNetworkCableColored_smart	storages/network/cable/colored_smart
+storageNetworkCable_covered	storages/network/cable_covered
+storageNetworkCable_dense	storages/network/cable_dense
+storageNetworkCable_normal	storages/network/cable_normal
+storageNetworkCable_smart	storages/network/cable_smart
+String	strings	alias
+sugarcane	sugar_canes
+superblockWool_x4	superblocks/wool_x4
+tag_firearms	tag_firearms
+tag_firearms_handmade	tag_firearms_handmades
+tag_revolvers	tag_revolvers
+tag_shotguns	tag_shotguns
+tagingot_copper	tagingot_coppers
+tainted_soulsand_block	tainted_soulsand_blocks
+therastone_brick_decorative	therastone_brick_decoratives
+therawood_decorative	therawood_decoratives
+thirdsubtunnel_log	thirdsubtunnel_logs
+thunderedwood_log	thunderedwood_logs
+ti_	ti_s
+tms_all	tms_alls
+toolLighterclay	tools/lighter/clay	alias
+toolLighterdiamond	tools/lighter/diamond	alias
+toolLighteremerald	tools/lighter/emerald	alias
+toolLighterflint	tools/lighter/flint	alias
+toolLightergold	tools/lighter/gold	alias
+toolLighterinfinite	tools/lighter/infinite	alias
+toolLighterobsidian	tools/lighter/obsidian	alias
+toolLighterstar	tools/lighter/star	alias
+toolLighterunfiredclay	tools/lighter/unfired/clay	alias
+toolLighterwooden	tools/lighter/wooden	alias
+toolShearsclay	tools/shears/clay	alias
+toolShearsdiamond	tools/shears/diamond	alias
+toolShearsemerald	tools/shears/emerald	alias
+toolShearsflint	tools/shears/flint	alias
+toolShearsgold	tools/shears/gold	alias
+toolShearsinfinite	tools/shears/infinite	alias
+toolShearsobsidian	tools/shears/obsidian	alias
+toolShearsstar	tools/shears/star	alias
+toolShearsunfiredclay	tools/shears/unfired/clay	alias
+toolShearswooden	tools/shears/wooden	alias
+trainsimspoter_weihnachten	trainsimspoter_weihnachtens
+acaciaTrapdoor	trapdoors/acacia
+birchTrapdoor	trapdoors/birch
+crimsonTrapdoor	trapdoors/crimson
+jungleTrapdoor	trapdoors/jungle
+oakTrapdoor	trapdoors/oak
+spruceTrapdoor	trapdoors/spruce
+warpedTrapdoor	trapdoors/warped
+trapDoorWood	trapdoors/wood	alias
+leaves	trees/leaves	alias
+treesapling	trees/sapling	alias
+sapling	trees/sapling	alias
+truffulawood_tools_tag	truffulawood_tools_tags
+tvc_weapon	tvc_weapons
+unowk_log	unowk_logs
+UUMatter	us/u/matter
+valid_spawn	valid_spawns
+void_lens	void_lens
+vulcanostonewood_log	vulcanostonewood_logs
+waidia_log	waidia_logs
+AlumWall	walls/alum
+CopperWall	walls/copper
+LeadWall	walls/lead
+NickleWall	walls/nickle
+SiliconeWall	walls/silicone
+SilverWall	walls/silver
+SteelWall	walls/steel
+TinWall	walls/tin
+TitaniumWall	walls/titanium
+warlock_boots	warlock_boots
+warlock_boots_earth	warlock_boots_earths
+warlock_boots_fire	warlock_boots_fires
+warlock_boots_healing	warlock_boots_healings
+warlock_boots_ice	warlock_boots_ices
+warlock_boots_lightning	warlock_boots_lightnings
+warlock_boots_necromancy	warlock_boots_necromancies
+warlock_boots_sorcery	warlock_boots_sorceries
+warlock_hood_earth	warlock_hood_earths
+warlock_hood_fire	warlock_hood_fires
+warlock_hood_healing	warlock_hood_healings
+warlock_hood_ice	warlock_hood_ices
+warlock_hood_lightning	warlock_hood_lightnings
+warlock_hood_necromancy	warlock_hood_necromancies
+warlock_hood_sorcery	warlock_hood_sorceries
+warlock_hood	warlock_hoods
+warlock_leggings	warlock_leggings
+warlock_leggings_earth	warlock_leggings_earths
+warlock_leggings_fire	warlock_leggings_fires
+warlock_leggings_healing	warlock_leggings_healings
+warlock_leggings_ice	warlock_leggings_ices
+warlock_leggings_lightning	warlock_leggings_lightnings
+warlock_leggings_necromancy	warlock_leggings_necromancies
+warlock_leggings_sorcery	warlock_leggings_sorceries
+warlock_robe_earth	warlock_robe_earths
+warlock_robe_fire	warlock_robe_fires
+warlock_robe_healing	warlock_robe_healings
+warlock_robe_ice	warlock_robe_ices
+warlock_robe_lightning	warlock_robe_lightnings
+warlock_robe_necromancy	warlock_robe_necromancies
+warlock_robe_sorcery	warlock_robe_sorceries
+warlock_robe	warlock_robes
+weapon_legendary	weapon_legendaries
+weathered_	weathered_s
+wireCopperTG	wires/copper_tg
+wireGoldTG	wires/gold_tg
+wireGoldTungsten	wires/gold_tungsten
+wireLogicRedstoneFreestanding	wires/logic/redstone_freestanding
+wireLogicRedstoneGrounded	wires/logic/redstone_grounded
+wisproot_decorative	wisproot_decoratives
+wither_immune	wither_immunes
+wolves_fence_tag	wolves_fence_tags
+wolves_log	wolves_logs
+wood_blocks	wood_blocks
+wood_tools_tag	wood_tools_tags
+wool_slab	wool_slabs
+wool_stairs	wool_stairs
+WIPMatter	ws/ip/matter
+yellow_berry	yellow_berries
+youe_log	youe_logs

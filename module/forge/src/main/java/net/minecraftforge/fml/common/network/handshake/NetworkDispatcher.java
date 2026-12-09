@@ -19,6 +19,10 @@
 
 package net.minecraftforge.fml.common.network.handshake;
 
+import com.cleanroommc.cleanroom.event.Events;
+import com.cleanroommc.cleanroom.strata.sync.StrataSync;
+import com.cleanroommc.cleanroom.strata.sync.SyncMessage;
+import com.cleanroommc.cleanroom.common.network.CleanroomHandshake;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelOutboundHandler;
@@ -54,7 +58,6 @@ import net.minecraft.server.management.PlayerList;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraftforge.common.DimensionManager;
-import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.FMLLog;
 import net.minecraftforge.fml.common.network.FMLNetworkEvent;
@@ -242,7 +245,7 @@ public class NetworkDispatcher extends SimpleChannelInboundHandler<Packet<?>> im
         this.connectionType = type;
         FMLLog.log.info("[{}] Client side {} connection established", Thread.currentThread().getName(), this.connectionType.name().toLowerCase(Locale.ENGLISH));
         this.state = ConnectionState.CONNECTED;
-        MinecraftForge.EVENT_BUS.post(new FMLNetworkEvent.ClientConnectedToServerEvent(manager, this.connectionType.name()));
+        Events.post(new FMLNetworkEvent.ClientConnectedToServerEvent(manager, this.connectionType.name()));
     }
 
     private synchronized void completeServerSideConnection(ConnectionType type)
@@ -282,6 +285,8 @@ public class NetworkDispatcher extends SimpleChannelInboundHandler<Packet<?>> im
         if (state == ConnectionState.AWAITING_HANDSHAKE && msg instanceof SPacketJoinGame)
         {
             handshakeChannel.pipeline().fireUserEventTriggered(msg);
+            // A server without FML is refused, so the join must not reach the client
+            return !manager.isChannelOpen();
         }
         else
         {
@@ -377,6 +382,19 @@ public class NetworkDispatcher extends SimpleChannelInboundHandler<Packet<?>> im
         }
         else if (NetworkRegistry.INSTANCE.hasChannel(channelName, Side.CLIENT))
         {
+            if (StrataSync.CHANNEL.equals(channelName))
+            {
+                try
+                {
+                    SyncMessage.checkClientFrame(manager, msg.getBufferData().readableBytes());
+                }
+                catch (IOException e)
+                {
+                    msg.getBufferData().release();
+                    kickWithMessage(e.getMessage());
+                    return true;
+                }
+            }
             FMLProxyPacket proxy = new FMLProxyPacket(msg);
             proxy.setDispatcher(this);
             context.fireChannelRead(proxy);
@@ -447,6 +465,13 @@ public class NetworkDispatcher extends SimpleChannelInboundHandler<Packet<?>> im
         }
         else if (NetworkRegistry.INSTANCE.hasChannel(channelName, Side.SERVER))
         {
+            if (StrataSync.CHANNEL.equals(channelName) &&
+                (state != ConnectionState.CONNECTED || player.connection != serverHandler || !CleanroomHandshake.negotiated(manager)))
+            {
+                msg.getBufferData().release();
+                kickWithMessage("The client sent a Strata request before completing the Cleanroom handshake");
+                return true;
+            }
             FMLProxyPacket proxy = new FMLProxyPacket(msg);
             proxy.setDispatcher(this);
             context.fireChannelRead(proxy);
@@ -484,11 +509,11 @@ public class NetworkDispatcher extends SimpleChannelInboundHandler<Packet<?>> im
     {
         if (side == Side.CLIENT)
         {
-            MinecraftForge.EVENT_BUS.post(new FMLNetworkEvent.ClientDisconnectionFromServerEvent(manager));
+            Events.post(new FMLNetworkEvent.ClientDisconnectionFromServerEvent(manager));
         }
         else
         {
-            MinecraftForge.EVENT_BUS.post(new FMLNetworkEvent.ServerDisconnectionFromClientEvent(manager));
+            Events.post(new FMLNetworkEvent.ServerDisconnectionFromClientEvent(manager));
         }
         cleanAttributes(ctx);
         ctx.disconnect(promise);
@@ -499,11 +524,11 @@ public class NetworkDispatcher extends SimpleChannelInboundHandler<Packet<?>> im
     {
         if (side == Side.CLIENT)
         {
-            MinecraftForge.EVENT_BUS.post(new FMLNetworkEvent.ClientDisconnectionFromServerEvent(manager));
+            Events.post(new FMLNetworkEvent.ClientDisconnectionFromServerEvent(manager));
         }
         else
         {
-            MinecraftForge.EVENT_BUS.post(new FMLNetworkEvent.ServerDisconnectionFromClientEvent(manager));
+            Events.post(new FMLNetworkEvent.ServerDisconnectionFromClientEvent(manager));
         }
         cleanAttributes(ctx);
         ctx.close(promise);
@@ -577,13 +602,6 @@ public class NetworkDispatcher extends SimpleChannelInboundHandler<Packet<?>> im
         state = ConnectionState.HANDSHAKECOMPLETE;
     }
 
-    public void abortClientHandshake(String type)
-    {
-        FMLLog.log.info("Aborting client handshake \"{}\"", type);
-        //FMLCommonHandler.instance().waitForPlayClient();
-        completeClientSideConnection(ConnectionType.valueOf(type));
-    }
-
     @Override
     public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) throws Exception
     {
@@ -642,6 +660,10 @@ public class NetworkDispatcher extends SimpleChannelInboundHandler<Packet<?>> im
             if (length <= 0 || length >= FMLProxyPacket.MAX_LENGTH)
             {
                 throw new IOException("The received FML MultiPart packet outside of valid length bounds, Max: " + FMLProxyPacket.MAX_LENGTH + ", Received: " + length);
+            }
+            if (StrataSync.CHANNEL.equals(channel))
+            {
+                SyncMessage.checkClientFrame(manager, length);
             }
             data = new byte[length];
             data_buf = new PacketBuffer(Unpooled.wrappedBuffer(data));

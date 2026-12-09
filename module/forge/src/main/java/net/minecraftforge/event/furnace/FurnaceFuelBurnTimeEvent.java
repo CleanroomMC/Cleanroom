@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.furnace;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import javax.annotation.Nonnull;
 
 import net.minecraft.item.Item;
@@ -42,7 +43,7 @@ import net.minecraftforge.fml.common.eventhandler.Event;
  * This event is fired on the {@link MinecraftForge#EVENT_BUS}.
  **/
 @Cancelable
-public class FurnaceFuelBurnTimeEvent extends Event
+public class FurnaceFuelBurnTimeEvent extends Event implements Cancellable
 {
     @Nonnull
     private final ItemStack itemStack;

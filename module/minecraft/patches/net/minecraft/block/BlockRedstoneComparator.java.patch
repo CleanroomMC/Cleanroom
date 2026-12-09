@@ -1,6 +1,6 @@
 --- original/net/minecraft/block/BlockRedstoneComparator.java
 +++ modified/net/minecraft/block/BlockRedstoneComparator.java
-@@ -341,7 +341,21 @@
+@@ -339,7 +339,21 @@
              .withProperty(POWERED, false)
              .withProperty(MODE, BlockRedstoneComparator.Mode.COMPARE);
      }

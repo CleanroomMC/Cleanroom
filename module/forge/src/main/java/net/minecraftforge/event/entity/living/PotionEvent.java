@@ -19,6 +19,8 @@
 
 package net.minecraftforge.event.entity.living;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
+import com.cleanroommc.cleanroom.event.Event.WithResult;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
@@ -55,7 +57,7 @@ public class PotionEvent extends LivingEvent
      * This Event does not have a result.
      */
     @Cancelable
-    public static class PotionRemoveEvent extends PotionEvent
+    public static class PotionRemoveEvent extends PotionEvent implements Cancellable
     {
         private final Potion potion;
         
@@ -99,7 +101,7 @@ public class PotionEvent extends LivingEvent
      * DEFAULT will run vanilla logic to determine if this potion isApplicable.
      */
     @HasResult
-    public static class PotionApplicableEvent extends PotionEvent
+    public static class PotionApplicableEvent extends PotionEvent implements WithResult
     {
         public PotionApplicableEvent(EntityLivingBase living, PotionEffect effect)
         {

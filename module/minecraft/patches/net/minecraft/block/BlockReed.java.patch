@@ -37,8 +37,8 @@
 +
          if (block == this) {
              return true;
-         }
-@@ -157,6 +164,15 @@
+         } else if (block != Blocks.GRASS && block != Blocks.DIRT && block != Blocks.SAND) {
+@@ -155,6 +162,15 @@
      }
  
      @Override

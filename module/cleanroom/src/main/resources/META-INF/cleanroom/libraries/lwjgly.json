@@ -1,0 +1,13 @@
+{
+  "maven": "com.cleanroommc:lwjgly",
+  "name": "LWJGLY",
+  "summary": "LWJGL 2's API on an LWJGL 3 runtime",
+  "description": "Keeps mods written against LWJGL 2 working while the game runs on LWJGL 3.",
+  "authors": [
+    "CleanroomMC"
+  ],
+  "links": {
+    "homepage": "https://github.com/CleanroomMC/LWJGLY",
+    "issues": "https://github.com/CleanroomMC/LWJGLY/issues"
+  }
+}

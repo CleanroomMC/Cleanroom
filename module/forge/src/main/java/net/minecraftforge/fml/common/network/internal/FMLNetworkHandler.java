@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common.network.internal;
 
+import com.cleanroommc.cleanroom.common.network.CleanroomHandshake;
+import com.cleanroommc.cleanroom.event.Events;
 import io.netty.channel.ChannelPipeline;
 import io.netty.channel.embedded.EmbeddedChannel;
 
@@ -99,7 +101,7 @@ public class FMLNetworkHandler
                 entityPlayerMP.openContainer = remoteGuiContainer;
                 entityPlayerMP.openContainer.windowId = windowId;
                 entityPlayerMP.openContainer.addListener(entityPlayerMP);
-                net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.entity.player.PlayerContainerEvent.Open(entityPlayer, entityPlayer.openContainer));
+                Events.post(new net.minecraftforge.event.entity.player.PlayerContainerEvent.Open(entityPlayer, entityPlayer.openContainer));
             }
         }
         else if (entityPlayer instanceof FakePlayer)
@@ -211,6 +213,7 @@ public class FMLNetworkHandler
     {
         JsonObject fmlData = new JsonObject();
         fmlData.addProperty("type", "FML");
+        fmlData.addProperty(CleanroomHandshake.STATUS_PROTOCOL, CleanroomHandshake.PROTOCOL_VERSION);
         JsonArray modList = new JsonArray();
         for (ModContainer mc : Loader.instance().getActiveModList())
         {

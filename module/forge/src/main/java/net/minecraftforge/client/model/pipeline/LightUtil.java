@@ -19,6 +19,8 @@
 
 package net.minecraftforge.client.model.pipeline;
 
+import com.cleanroommc.cleanroom.strata.client.VertexUnpacker;
+
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -103,13 +105,15 @@ public class LightUtil
         int countFrom = formatFrom.getElementCount();
         int countTo = formatTo.getElementCount();
         int[] eMap = mapFormats(formatFrom, formatTo);
+        int[] vertexData = quad.getVertexData();
+        VertexUnpacker unpacker = formatTo.getUnpacker();
         for(int v = 0; v < 4; v++)
         {
             for(int e = 0; e < countFrom; e++)
             {
                 if(eMap[e] != countTo)
                 {
-                    unpack(quad.getVertexData(), data, formatTo, v, eMap[e]);
+                    unpacker.unpack(vertexData, data, v, eMap[e]);
                     consumer.put(e, data);
                 }
                 else

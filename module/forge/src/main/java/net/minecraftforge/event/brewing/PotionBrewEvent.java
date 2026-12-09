@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.brewing;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntityBrewingStand;
 import net.minecraft.util.NonNullList;
@@ -77,7 +78,7 @@ public class PotionBrewEvent extends Event
      * If this event is canceled, and items have been modified, PotionBrewEvent.Post will automatically be fired.
      **/
     @Cancelable
-    public static class Pre extends PotionBrewEvent
+    public static class Pre extends PotionBrewEvent implements Cancellable
     {
         public Pre(NonNullList<ItemStack> stacks)
         {

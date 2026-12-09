@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.entity;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraft.entity.projectile.EntityThrowable;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
@@ -34,7 +35,7 @@ import net.minecraftforge.fml.common.eventhandler.Cancelable;
  */
 @Deprecated // TODO: remove (1.13)
 @Cancelable
-public class ThrowableImpactEvent extends EntityEvent
+public class ThrowableImpactEvent extends EntityEvent implements Cancellable
 {
     private final EntityThrowable throwable;
     private final RayTraceResult ray;

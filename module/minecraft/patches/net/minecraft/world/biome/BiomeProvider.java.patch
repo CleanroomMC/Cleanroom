@@ -25,7 +25,7 @@
 +    public GenLayer[] getModdedBiomeGenerators(WorldType worldType, long seed, GenLayer[] original)
 +    {
 +        net.minecraftforge.event.terraingen.WorldTypeEvent.InitBiomeGens event = new net.minecraftforge.event.terraingen.WorldTypeEvent.InitBiomeGens(worldType, seed, original);
-+        net.minecraftforge.common.MinecraftForge.TERRAIN_GEN_BUS.post(event);
++        com.cleanroommc.cleanroom.event.Events.post(event);
 +        return event.getNewBiomeGens();
 +    }
  

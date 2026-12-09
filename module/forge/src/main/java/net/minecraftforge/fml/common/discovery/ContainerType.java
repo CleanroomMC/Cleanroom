@@ -19,10 +19,13 @@
 
 package net.minecraftforge.fml.common.discovery;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.util.List;
 
 import net.minecraftforge.fml.common.ModContainer;
 
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.boot.bedrock.SourceIndex")
 public enum ContainerType
 {
     JAR(JarDiscoverer.class),

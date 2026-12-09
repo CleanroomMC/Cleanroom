@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common.discovery;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.io.File;
 import java.io.FileFilter;
 import java.io.FileInputStream;
@@ -40,6 +42,7 @@ import com.google.common.collect.Lists;
 
 import javax.annotation.Nullable;
 
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.boot.bedrock.SourceIndex")
 public class DirectoryDiscoverer implements ITypeDiscoverer
 {
     private static class ClassFilter implements FileFilter

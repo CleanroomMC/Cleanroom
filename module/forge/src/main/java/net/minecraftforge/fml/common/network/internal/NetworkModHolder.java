@@ -22,6 +22,8 @@ package net.minecraftforge.fml.common.network.internal;
 import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiFunction;
 
 import net.minecraftforge.fml.common.FMLLog;
 import net.minecraftforge.fml.common.ModContainer;
@@ -171,7 +173,7 @@ public class NetworkModHolder
             return String.format("Invoking method %s", checkHandler.getName());
         }
     }
-    private static int assignedIds = 1;
+    private static final AtomicInteger assignedIds = new AtomicInteger(1);
 
     private int localId;
     private int networkId;
@@ -183,13 +185,10 @@ public class NetworkModHolder
 
     private NetworkChecker checker;
 
-    private boolean acceptsVanillaClient;
-    private boolean acceptsVanillaServer;
-
     public NetworkModHolder(ModContainer container)
     {
         this.container = container;
-        this.localId = assignedIds++;
+        this.localId = assignedIds.getAndIncrement();
         this.networkId = this.localId;
     }
     public NetworkModHolder(ModContainer container, NetworkChecker checker)
@@ -197,6 +196,27 @@ public class NetworkModHolder
         this(container);
         this.checker = Preconditions.checkNotNull(checker);
         FMLLog.log.debug("The mod {} is using a custom checker {}", container.getModId(), checker.getClass().getName());
+    }
+    /**
+     * @param compatibility gets the peer's mods and side, and returns null to accept it or the reason it doesn't
+     */
+    public NetworkModHolder(ModContainer container, BiFunction<Map<String,String>, Side, String> compatibility)
+    {
+        this(container);
+        this.checker = new NetworkChecker() {
+            @Override
+            public boolean check(Map<String,String> remoteVersions, Side side)
+            {
+                return compatibility.apply(remoteVersions, side) == null;
+            }
+
+            @Nullable
+            @Override
+            public String checkCompatible(Map<String,String> remoteVersions, Side side)
+            {
+                return compatibility.apply(remoteVersions, side);
+            }
+        };
     }
     public NetworkModHolder(ModContainer container, Class<?> modClass, @Nullable String acceptableVersionRange, ASMDataTable table)
     {
@@ -328,12 +348,9 @@ public class NetworkModHolder
         this.networkId = value;
     }
 
-    public void testVanillaAcceptance() {
-        acceptsVanillaClient = check(ImmutableMap.of(), Side.CLIENT);
-        acceptsVanillaServer = check(ImmutableMap.of(), Side.SERVER);
-    }
-    public boolean acceptsVanilla(Side from) {
-        return from == Side.CLIENT ? acceptsVanillaClient : acceptsVanillaServer;
-    }
+    /**
+     * Mods that register a holder of their own call it. Vanilla can't join, so there is nothing to test.
+     */
+    public void testVanillaAcceptance() { }
 
 }

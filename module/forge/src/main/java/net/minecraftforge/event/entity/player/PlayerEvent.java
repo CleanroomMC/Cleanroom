@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.entity.player;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import java.io.File;
 
 import net.minecraftforge.common.MinecraftForge;
@@ -106,7 +107,7 @@ public class PlayerEvent extends LivingEvent
      * This event is fired on the {@link MinecraftForge#EVENT_BUS}.
      **/
     @Cancelable
-    public static class BreakSpeed extends PlayerEvent
+    public static class BreakSpeed extends PlayerEvent implements Cancellable
     {
         private final IBlockState state;
         private final float originalSpeed;

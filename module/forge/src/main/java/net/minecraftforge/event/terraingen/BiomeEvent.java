@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.terraingen;
 
+import com.cleanroommc.cleanroom.event.Event.WithResult;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
 import net.minecraftforge.fml.common.eventhandler.Event;
@@ -132,7 +133,7 @@ public class BiomeEvent extends Event
      * You can cancel the event to override default values
      */
     @HasResult
-    public static class GetVillageBlockID extends BiomeEvent
+    public static class GetVillageBlockID extends BiomeEvent implements WithResult
     {
         private final IBlockState original;
         private IBlockState replacement;

@@ -19,6 +19,8 @@
 
 package net.minecraftforge.event.entity.living;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
+import com.cleanroommc.cleanroom.event.Event.WithResult;
 import javax.annotation.Nullable;
 import net.minecraft.tileentity.MobSpawnerBaseLogic;
 import net.minecraft.util.math.BlockPos;
@@ -71,7 +73,7 @@ public class LivingSpawnEvent extends LivingEvent
      *
      */
     @HasResult
-    public static class CheckSpawn extends LivingSpawnEvent
+    public static class CheckSpawn extends LivingSpawnEvent implements WithResult
     {
         private final boolean isSpawner; // TODO: remove in 1.13
         @Nullable
@@ -150,7 +152,7 @@ public class LivingSpawnEvent extends LivingEvent
      * This event is fired on the {@link MinecraftForge#EVENT_BUS}.
      **/
     @Cancelable
-    public static class SpecialSpawn extends LivingSpawnEvent
+    public static class SpecialSpawn extends LivingSpawnEvent implements Cancellable
     {
         @Nullable
         private final MobSpawnerBaseLogic spawner;
@@ -196,7 +198,7 @@ public class LivingSpawnEvent extends LivingEvent
      *
      */
     @HasResult
-    public static class AllowDespawn extends LivingSpawnEvent
+    public static class AllowDespawn extends LivingSpawnEvent implements WithResult
     {
         public AllowDespawn(EntityLiving entity)
         {

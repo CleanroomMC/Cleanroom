@@ -32,7 +32,7 @@
 -        }
 -
 -        return "";
-+        return com.cleanroommc.client.sdl.SDL.clipboard().text();
++        return com.cleanroommc.cleanroom.client.sdl.SDL.clipboard().text();
      }
  
      /** Stores the given string in the system clipboard */
@@ -43,7 +43,7 @@
 -                Toolkit.getDefaultToolkit().getSystemClipboard().setContents(stringselection, null);
 -            } catch (Exception exception) {
 -            }
-+            com.cleanroommc.client.sdl.SDL.clipboard().text(copyText);
++            com.cleanroommc.cleanroom.client.sdl.SDL.clipboard().text(copyText);
          }
      }
  
@@ -79,7 +79,7 @@
              GlStateManager.disableRescaleNormal();
              RenderHelper.disableStandardItemLighting();
              GlStateManager.disableLighting();
-@@ -339,9 +332,12 @@
+@@ -338,9 +331,12 @@
      }
  
      public void sendChatMessage(String msg, boolean addToChat) {
@@ -92,63 +92,63 @@
  
          this.mc.player.sendChatMessage(msg);
      }
-@@ -352,9 +348,15 @@
+@@ -351,9 +347,15 @@
              for (int i = 0; i < this.buttonList.size(); i++) {
                  GuiButton guibutton = this.buttonList.get(i);
                  if (guibutton.mousePressed(this.mc, mouseX, mouseY)) {
 +                    net.minecraftforge.client.event.GuiScreenEvent.ActionPerformedEvent.Pre event = new net.minecraftforge.client.event.GuiScreenEvent.ActionPerformedEvent.Pre(this, guibutton, this.buttonList);
-+                    if (net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event))
++                    if (com.cleanroommc.cleanroom.event.Events.post(event))
 +                        break;
 +                    guibutton = event.getButton();
                      this.selectedButton = guibutton;
                      guibutton.playPressSound(this.mc.getSoundHandler());
                      this.actionPerformed(guibutton);
 +                    if (this.equals(this.mc.currentScreen))
-+                        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.GuiScreenEvent.ActionPerformedEvent.Post(this, event.getButton(), this.buttonList));
++                        com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.client.event.GuiScreenEvent.ActionPerformedEvent.Post(this, event.getButton(), this.buttonList));
                  }
              }
          }
-@@ -383,8 +385,11 @@
+@@ -382,8 +384,11 @@
          this.fontRenderer = mc.fontRenderer;
          this.width = width;
          this.height = height;
-+        if (!net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.GuiScreenEvent.InitGuiEvent.Pre(this, this.buttonList))) {
++        if (!com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.client.event.GuiScreenEvent.InitGuiEvent.Pre(this, this.buttonList))) {
          this.buttonList.clear();
          this.initGui();
 +        }
-+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.GuiScreenEvent.InitGuiEvent.Post(this, this.buttonList));
++        com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.client.event.GuiScreenEvent.InitGuiEvent.Post(this, this.buttonList));
      }
  
      /** Set the gui to the specified width and height */
-@@ -401,13 +406,19 @@
+@@ -400,13 +405,19 @@
      public void handleInput() throws IOException {
          if (Mouse.isCreated()) {
              while (Mouse.next()) {
 +                this.mouseHandled = false;
-+                if (net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.GuiScreenEvent.MouseInputEvent.Pre(this))) continue;
++                if (com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.client.event.GuiScreenEvent.MouseInputEvent.Pre(this))) continue;
                  this.handleMouseInput();
-+                if (this.equals(this.mc.currentScreen) && !this.mouseHandled) net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.GuiScreenEvent.MouseInputEvent.Post(this));
++                if (this.equals(this.mc.currentScreen) && !this.mouseHandled) com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.client.event.GuiScreenEvent.MouseInputEvent.Post(this));
              }
          }
  
          if (Keyboard.isCreated()) {
              while (Keyboard.next()) {
 +                this.keyHandled = false;
-+                if (net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.GuiScreenEvent.KeyboardInputEvent.Pre(this))) continue;
++                if (com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.client.event.GuiScreenEvent.KeyboardInputEvent.Pre(this))) continue;
                  this.handleKeyboardInput();
-+                if (this.equals(this.mc.currentScreen) && !this.keyHandled) net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.GuiScreenEvent.KeyboardInputEvent.Post(this));
++                if (this.equals(this.mc.currentScreen) && !this.keyHandled) com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.client.event.GuiScreenEvent.KeyboardInputEvent.Post(this));
              }
          }
      }
-@@ -465,6 +476,7 @@
+@@ -464,6 +475,7 @@
       */
      public void drawDefaultBackground() {
          this.drawWorldBackground(0);
-+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.GuiScreenEvent.BackgroundDrawnEvent(this));
++        com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.client.event.GuiScreenEvent.BackgroundDrawnEvent(this));
      }
  
      /**
-@@ -532,14 +544,7 @@
+@@ -531,14 +543,7 @@
      }
  
      private void openWebLink(URI url) {
@@ -160,7 +160,7 @@
 -            Throwable throwable = throwable1.getCause();
 -            LOGGER.error("Couldn't open link: {}", throwable == null ? "<UNKNOWN>" : throwable.getMessage());
 -        }
-+        com.cleanroommc.client.sdl.SDL.desktop().open(url);
++        com.cleanroommc.cleanroom.client.sdl.SDL.desktop().open(url);
      }
  
      /** Returns true if either windows ctrl key is down or if either mac meta key is down */

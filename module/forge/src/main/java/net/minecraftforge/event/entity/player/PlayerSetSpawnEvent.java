@@ -19,12 +19,13 @@
 
 package net.minecraftforge.event.entity.player;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.math.BlockPos;
 
 @Cancelable
-public class PlayerSetSpawnEvent extends PlayerEvent
+public class PlayerSetSpawnEvent extends PlayerEvent implements Cancellable
 {
     private final boolean forced;
     private final BlockPos newSpawn;

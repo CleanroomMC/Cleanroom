@@ -9,7 +9,7 @@
 +                        && entityplayermp.world == this.world
 +                        && !entityplayermp.isPlayerSleeping()) {
 +                    net.minecraftforge.event.entity.living.EnderTeleportEvent event = new net.minecraftforge.event.entity.living.EnderTeleportEvent(entityplayermp, this.posX, this.posY, this.posZ, 5.0F);
-+                    if (!net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event))
++                    if (!com.cleanroommc.cleanroom.event.Events.post(event))
 +                    { // Don't indent to lower patch size
                      if (this.rand.nextFloat() < 0.05F && this.world.getGameRules().getBoolean("doMobSpawning")) {
                          EntityEndermite entityendermite = new EntityEndermite(this.world);

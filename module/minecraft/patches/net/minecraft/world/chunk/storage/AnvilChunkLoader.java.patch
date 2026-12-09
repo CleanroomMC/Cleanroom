@@ -13,7 +13,7 @@
      @Nullable
      @Override
      public Chunk loadChunk(World worldIn, int x, int z) throws IOException {
-+        Object[] data = this.loadChunk__Async(worldIn, x, z);
++        Object[] data = com.cleanroommc.cleanroom.common.world.ChunkStorageHooks.loadOrBackUp(this.chunkSaveLocation, x, z, () -> this.loadChunk__Async(worldIn, x, z));
 +
 +        if (data != null) {
 +            Chunk chunk = (Chunk) data[0];
@@ -42,7 +42,7 @@
      }
  
      @Override
-@@ -78,34 +97,59 @@
+@@ -78,6 +97,12 @@
      /** Wraps readChunkFromNBT. Checks the coordinates and several NBT tags. */
      @Nullable
      protected Chunk checkedReadChunkFromNBT(World worldIn, int x, int z, NBTTagCompound compound) {
@@ -55,50 +55,11 @@
          if (!compound.hasKey("Level", 10)) {
              LOGGER.error("Chunk file at {},{} is missing level data, skipping", x, z);
              return null;
--        }
-+        } else {
-+            NBTTagCompound nbttagcompound = compound.getCompoundTag("Level");
- 
--        NBTTagCompound nbttagcompound = compound.getCompoundTag("Level");
--        if (!nbttagcompound.hasKey("Sections", 9)) {
--            LOGGER.error("Chunk file at {},{} is missing block data, skipping", x, z);
--            return null;
--        }
-+            if (!nbttagcompound.hasKey("Sections", 9)) {
-+                LOGGER.error("Chunk file at {},{} is missing block data, skipping", x, z);
-+                return null;
-+            } else {
-+                Chunk chunk = this.readChunkFromNBT(worldIn, nbttagcompound);
- 
--        Chunk chunk = this.readChunkFromNBT(worldIn, nbttagcompound);
--        if (!chunk.isAtLocation(x, z)) {
--            LOGGER.error(
--                "Chunk file at {},{} is in the wrong location; relocating. (Expected {}, {}, got {}, {})",
--                x,
--                z,
--                x,
--                z,
--                chunk.x,
--                chunk.z
--            );
--            nbttagcompound.setInteger("xPos", x);
--            nbttagcompound.setInteger("zPos", z);
--            chunk = this.readChunkFromNBT(worldIn, nbttagcompound);
--        }
-+                if (!chunk.isAtLocation(x, z)) {
-+                    LOGGER.error(
-+                        "Chunk file at {},{} is in the wrong location; relocating. (Expected {}, {}, got {}, {})",
-+                        x,
-+                        z,
-+                        x,
-+                        z,
-+                        chunk.x,
-+                        chunk.z
-+                    );
-+                    nbttagcompound.setInteger("xPos", x);
-+                    nbttagcompound.setInteger("zPos", z);
- 
--        return chunk;
+@@ -100,10 +125,27 @@
+                     );
+                     nbttagcompound.setInteger("xPos", x);
+                     nbttagcompound.setInteger("zPos", z);
++
 +                    // Have to move tile entities since we don't load them at this stage
 +                    NBTTagList _tileEntities = nbttagcompound.getTagList("TileEntities", 10);
 +
@@ -110,32 +71,70 @@
 +                        }
 +                    }
 +
-+                    chunk = this.readChunkFromNBT(worldIn, nbttagcompound);
-+                }
-+
+                     chunk = this.readChunkFromNBT(worldIn, nbttagcompound);
+                 }
+ 
+-                return chunk;
 +                Object[] data = new Object[2];
 +                data[0] = chunk;
 +                data[1] = compound;
 +                // event is fired in ChunkIOProvider.callStage2 since it must be fired after TE's load.
-+                // MinecraftForge.EVENT_BUS.post(new ChunkDataEvent.Load(chunk, par4NBTTagCompound));
++                // com.cleanroommc.cleanroom.event.Events.post(new ChunkDataEvent.Load(chunk, par4NBTTagCompound));
 +                return data;
-+            }
-+        }
+             }
+         }
      }
- 
-     @Override
-@@ -117,7 +161,10 @@
+@@ -117,17 +159,20 @@
              NBTTagCompound nbttagcompound1 = new NBTTagCompound();
              nbttagcompound.setTag("Level", nbttagcompound1);
              nbttagcompound.setInteger("DataVersion", 1343);
 +            net.minecraftforge.fml.common.FMLCommonHandler.instance().getDataFixer().writeVersionData(nbttagcompound);
              this.writeChunkToNBT(chunkIn, worldIn, nbttagcompound1);
 +            net.minecraftforge.common.ForgeChunkManager.storeChunkNBT(chunkIn, nbttagcompound1);
-+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.world.ChunkDataEvent.Save(chunkIn, nbttagcompound));
++            com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.world.ChunkDataEvent.Save(chunkIn, nbttagcompound));
++            com.cleanroommc.cleanroom.common.world.ChunkStorageHooks.trimChunk(nbttagcompound, this.chunkSaveLocation);
              this.addChunkToPending(chunkIn.getPos(), nbttagcompound);
          } catch (Exception exception) {
              LOGGER.error("Failed to save chunk", exception);
-@@ -275,10 +322,16 @@
++            com.cleanroommc.cleanroom.common.world.ChunkStorageHooks.reject();
+         }
+     }
+ 
+     protected void addChunkToPending(ChunkPos pos, NBTTagCompound compound) {
+-        if (!this.chunksBeingSaved.contains(pos)) {
+-            this.chunksToSave.put(pos, compound);
+-        }
++        this.chunksToSave.put(pos, compound);
+ 
+         ThreadedFileIOBase.getThreadedIOInstance().queueIO(this);
+     }
+@@ -138,7 +183,7 @@
+      * @return true if there are more IO actions to perform afterwards, or false if there are none (and this instance of IThreadedFileIO should be removed from the queued list)
+      */
+     @Override
+-    public boolean writeNextIO() {
++    public synchronized boolean writeNextIO() {
+         if (this.chunksToSave.isEmpty()) {
+             if (this.flushing) {
+                 LOGGER.info("ThreadedAnvilChunkStorage ({}): All chunks are saved", this.chunkSaveLocation.getName());
+@@ -151,12 +196,15 @@
+             boolean lvt_3_1_;
+             try {
+                 this.chunksBeingSaved.add(chunkpos);
+-                NBTTagCompound nbttagcompound = this.chunksToSave.remove(chunkpos);
++                NBTTagCompound nbttagcompound = this.chunksToSave.get(chunkpos);
+                 if (nbttagcompound != null) {
+                     try {
+                         this.writeChunkData(chunkpos, nbttagcompound);
+                     } catch (Exception exception) {
+                         LOGGER.error("Failed to save chunk", exception);
++                    } finally {
++                        // CLEANROOM: loads find the chunk here until it is written, and a newer save stays queued
++                        this.chunksToSave.remove(chunkpos, nbttagcompound);
+                     }
+                 }
+ 
+@@ -278,10 +326,16 @@
          for (int i = 0; i < chunkIn.getEntityLists().length; i++) {
              for (Entity entity : chunkIn.getEntityLists()[i]) {
                  NBTTagCompound nbttagcompound2 = new NBTTagCompound();
@@ -152,7 +151,7 @@
              }
          }
  
-@@ -286,8 +339,13 @@
+@@ -289,8 +343,13 @@
          NBTTagList nbttaglist2 = new NBTTagList();
  
          for (TileEntity tileentity : chunkIn.getTileEntityMap().values()) {
@@ -166,7 +165,7 @@
          }
  
          compound.setTag("TileEntities", nbttaglist2);
-@@ -310,6 +368,14 @@
+@@ -313,6 +372,14 @@
  
              compound.setTag("TileTicks", nbttaglist3);
          }
@@ -181,7 +180,7 @@
      }
  
      /** Reads the data stored in the passed NBTTagCompound and creates a Chunk with that data in the passed World. Returns the created Chunk. */
-@@ -348,6 +414,15 @@
+@@ -351,6 +418,15 @@
              chunk.setBiomeArray(compound.getByteArray("Biomes"));
          }
  
@@ -197,7 +196,7 @@
          NBTTagList nbttaglist1 = compound.getTagList("Entities", 10);
  
          for (int j1 = 0; j1 < nbttaglist1.tagCount(); j1++) {
-@@ -386,8 +461,6 @@
+@@ -389,8 +465,6 @@
                  );
              }
          }
@@ -206,9 +205,9 @@
      }
  
      @Nullable
-@@ -481,4 +554,8 @@
- 
-         return entity;
+@@ -482,4 +556,8 @@
+             return entity;
+         }
      }
 +
 +    public int getPendingSaveCount() {

@@ -1,0 +1,11 @@
+--- original/net/minecraft/nbt/NBTTagByteArray.java
++++ modified/net/minecraft/nbt/NBTTagByteArray.java
+@@ -43,7 +43,7 @@
+     void read(DataInput input, int depth, NBTSizeTracker sizeTracker) throws IOException {
+         sizeTracker.read(192L);
+         int i = input.readInt();
+-        sizeTracker.read(8 * i);
++        sizeTracker.read(8L * i);
+         this.data = new byte[i];
+         input.readFully(this.data);
+     }

@@ -12,21 +12,21 @@
                                  flag = false;
                              }
                          } else {
-@@ -149,7 +150,7 @@
-                         if (position.getY() >= position.getY() + i - 1
-                             || blockhugemushroom$enumtype != BlockHugeMushroom.EnumType.ALL_INSIDE) {
-                             BlockPos blockpos = new BlockPos(l1, l2, i2);
--                            if (!worldIn.getBlockState(blockpos).isFullBlock()) {
-+                            IBlockState state = worldIn.getBlockState(blockpos); if (state.getBlock().canBeReplacedByLeaves(state, worldIn, blockpos)) {
-                                 this.setBlockAndNotifyAdequately(
-                                     worldIn, blockpos, block.getDefaultState().withProperty(BlockHugeMushroom.VARIANT, blockhugemushroom$enumtype)
-                                 );
+@@ -147,7 +148,7 @@
+                                 if (position.getY() >= position.getY() + i - 1
+                                     || blockhugemushroom$enumtype != BlockHugeMushroom.EnumType.ALL_INSIDE) {
+                                     BlockPos blockpos = new BlockPos(l1, l2, i2);
+-                                    if (!worldIn.getBlockState(blockpos).isFullBlock()) {
++                                    IBlockState state = worldIn.getBlockState(blockpos); if (state.getBlock().canBeReplacedByLeaves(state, worldIn, blockpos)) {
+                                         this.setBlockAndNotifyAdequately(
+                                             worldIn,
+                                             blockpos,
 @@ -161,7 +162,7 @@
  
-             for (int i3 = 0; i3 < i; i3++) {
-                 IBlockState iblockstate = worldIn.getBlockState(position.up(i3));
--                if (!iblockstate.isFullBlock()) {
-+                if (iblockstate.getBlock().canBeReplacedByLeaves(iblockstate, worldIn, position.up(i3))) {
-                     this.setBlockAndNotifyAdequately(
-                         worldIn,
-                         position.up(i3),
+                     for (int i3 = 0; i3 < i; i3++) {
+                         IBlockState iblockstate = worldIn.getBlockState(position.up(i3));
+-                        if (!iblockstate.isFullBlock()) {
++                        if (iblockstate.getBlock().canBeReplacedByLeaves(iblockstate, worldIn, position.up(i3))) {
+                             this.setBlockAndNotifyAdequately(
+                                 worldIn,
+                                 position.up(i3),

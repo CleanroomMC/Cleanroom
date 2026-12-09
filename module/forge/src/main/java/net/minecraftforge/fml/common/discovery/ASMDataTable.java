@@ -27,6 +27,8 @@ import java.util.Set;
 
 import javax.annotation.Nullable;
 
+import com.cleanroommc.cleanroom.discovery.IndexedValues;
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSetMultimap;
@@ -35,6 +37,7 @@ import com.google.common.collect.SetMultimap;
 
 import net.minecraftforge.fml.common.ModContainer;
 
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.boot.bedrock.SourceIndex")
 public class ASMDataTable
 {
     public final static class ASMData implements Cloneable
@@ -56,7 +59,7 @@ public class ASMDataTable
 
         public ModCandidate getCandidate()
         {
-            return candidate;
+            return annotationInfo instanceof IndexedValues indexed ? indexed.source().candidate() : candidate;
         }
 
         public String getAnnotationName()
@@ -79,7 +82,7 @@ public class ASMDataTable
 
         public Map<String, Object> getAnnotationInfo()
         {
-            return annotationInfo;
+            return annotationInfo instanceof IndexedValues indexed && !indexed.present() ? null : annotationInfo;
         }
 
         public ASMData copy(Map<String,Object> newAnnotationInfo)
@@ -87,7 +90,7 @@ public class ASMDataTable
             try
             {
                 ASMData clone = (ASMData) this.clone();
-                clone.annotationInfo = newAnnotationInfo;
+                clone.annotationInfo = annotationInfo instanceof IndexedValues indexed ? indexed.with(newAnnotationInfo) : newAnnotationInfo;
                 return clone;
             }
             catch (CloneNotSupportedException e)

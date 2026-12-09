@@ -19,6 +19,9 @@
 
 package net.minecraftforge.fml.common.network;
 
+import com.cleanroommc.cleanroom.strata.sync.StrataSync;
+import com.cleanroommc.cleanroom.strata.sync.SyncMessage;
+
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.ChannelHandler.Sharable;
@@ -76,9 +79,17 @@ public abstract class FMLIndexedMessageToMessageCodec<A> extends MessageToMessag
             throw new RuntimeException("Undefined discriminator for message type " + clazz.getName() + " in channel " + channel);
         }
         byte discriminator = types.getByte(clazz);
-        PacketBuffer buffer = new PacketBuffer(Unpooled.buffer());
-        buffer.writeByte(discriminator);
-        encodeInto(ctx, msg, buffer);
+        PacketBuffer buffer;
+        if (StrataSync.CHANNEL.equals(channel) && msg instanceof SyncMessage sync)
+        {
+            buffer = sync.payload(discriminator);
+        }
+        else
+        {
+            buffer = new PacketBuffer(Unpooled.buffer());
+            buffer.writeByte(discriminator);
+            encodeInto(ctx, msg, buffer);
+        }
         FMLProxyPacket proxy = new FMLProxyPacket(buffer, channel);
         WeakReference<FMLProxyPacket> ref = ctx.channel().attr(INBOUNDPACKETTRACKER).get().get();
         FMLProxyPacket old = ref == null ? null : ref.get();

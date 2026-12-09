@@ -14,20 +14,17 @@
      private int careerId;
      /** This is the EntityVillager's career level value */
      private int careerLevel;
-@@ -465,7 +460,11 @@
-             return true;
-         }
- 
--        if (!this.holdingSpawnEggOfClass(itemstack, (Class<? extends Entity>)this.getClass()) && this.isEntityAlive() && !this.isTrading() && !this.isChild()) {
-+        if (!this.holdingSpawnEggOfClass(itemstack, (Class<? extends Entity>)this.getClass())
-+            && this.isEntityAlive()
-+            && !this.isTrading()
+@@ -466,7 +461,8 @@
+         } else if (!this.holdingSpawnEggOfClass(itemstack, (Class<? extends Entity>)this.getClass())
+             && this.isEntityAlive()
+             && !this.isTrading()
+-            && !this.isChild()) {
 +            && !this.isChild()
 +            && !player.isSneaking()) {
              if (this.buyingList == null) {
                  this.populateBuyingList();
              }
-@@ -528,6 +527,7 @@
+@@ -529,6 +525,7 @@
      public void writeEntityToNBT(NBTTagCompound compound) {
          super.writeEntityToNBT(compound);
          compound.setInteger("Profession", this.getProfession());
@@ -35,7 +32,7 @@
          compound.setInteger("Riches", this.wealth);
          compound.setInteger("Career", this.careerId);
          compound.setInteger("CareerLevel", this.careerLevel);
-@@ -553,6 +553,13 @@
+@@ -554,6 +551,13 @@
      public void readEntityFromNBT(NBTTagCompound compound) {
          super.readEntityFromNBT(compound);
          this.setProfession(compound.getInteger("Profession"));
@@ -49,7 +46,7 @@
          this.wealth = compound.getInteger("Riches");
          this.careerId = compound.getInteger("Career");
          this.careerLevel = compound.getInteger("CareerLevel");
-@@ -603,13 +610,38 @@
+@@ -604,13 +608,38 @@
      }
  
      public void setProfession(int professionId) {
@@ -90,7 +87,7 @@
      public boolean isMating() {
          return this.isMating;
      }
-@@ -638,7 +670,8 @@
+@@ -639,7 +668,8 @@
                      i = -3;
                  }
  
@@ -100,7 +97,7 @@
                  if (this.isEntityAlive()) {
                      this.world.setEntityState(this, (byte)13);
                  }
-@@ -653,7 +686,7 @@
+@@ -654,7 +684,7 @@
              Entity entity = cause.getTrueSource();
              if (entity != null) {
                  if (entity instanceof EntityPlayer) {
@@ -109,7 +106,7 @@
                  } else if (entity instanceof IMob) {
                      this.village.endMatingSeason();
                  }
-@@ -727,7 +760,7 @@
+@@ -728,7 +758,7 @@
              this.needsInitilization = true;
              this.isWillingToMate = true;
              if (this.buyingPlayer != null) {
@@ -118,11 +115,12 @@
              } else {
                  this.lastBuyingPlayer = null;
              }
-@@ -766,15 +799,14 @@
+@@ -767,15 +797,15 @@
              this.populateBuyingList();
          }
  
 -        return this.buyingList;
++        com.cleanroommc.cleanroom.unify.VillagerUnification.offers(this.world, this.buyingList);
 +        return net.minecraftforge.event.ForgeEventFactory.listTradeOffers(this, player, buyingList);
      }
  
@@ -136,7 +134,7 @@
              this.careerLevel = 1;
          }
  
-@@ -784,14 +816,11 @@
+@@ -785,14 +815,11 @@
  
          int i = this.careerId - 1;
          int j = this.careerLevel - 1;
@@ -155,34 +153,34 @@
              }
          }
      }
-@@ -881,18 +910,15 @@
-                 s1 = "nitwit";
-         }
+@@ -881,18 +908,15 @@
+                     s1 = "nitwit";
+             }
  
--        if (s1 != null) {
--            ITextComponent itextcomponent = new TextComponentTranslation("entity.Villager." + s1);
--            itextcomponent.getStyle().setHoverEvent(this.getHoverEvent());
--            itextcomponent.getStyle().setInsertion(this.getCachedUniqueIdString());
--            if (team != null) {
--                itextcomponent.getStyle().setColor(team.getColor());
--            }
+-            if (s1 != null) {
+-                ITextComponent itextcomponent = new TextComponentTranslation("entity.Villager." + s1);
+-                itextcomponent.getStyle().setHoverEvent(this.getHoverEvent());
+-                itextcomponent.getStyle().setInsertion(this.getCachedUniqueIdString());
+-                if (team != null) {
+-                    itextcomponent.getStyle().setColor(team.getColor());
+-                }
 -
--            return itextcomponent;
--        } else {
--            return super.getDisplayName();
-+        s1 = this.getProfessionForge().getCareer(this.careerId - 1).getName();
-+        ITextComponent itextcomponent = new TextComponentTranslation("entity.Villager." + s1);
-+        itextcomponent.getStyle().setHoverEvent(this.getHoverEvent());
-+        itextcomponent.getStyle().setInsertion(this.getCachedUniqueIdString());
-+        if (team != null) {
-+            itextcomponent.getStyle().setColor(team.getColor());
-         }
+-                return itextcomponent;
+-            } else {
+-                return super.getDisplayName();
++            s1 = this.getProfessionForge().getCareer(this.careerId - 1).getName();
++            ITextComponent itextcomponent = new TextComponentTranslation("entity.Villager." + s1);
++            itextcomponent.getStyle().setHoverEvent(this.getHoverEvent());
++            itextcomponent.getStyle().setInsertion(this.getCachedUniqueIdString());
++            if (team != null) {
++                itextcomponent.getStyle().setColor(team.getColor());
+             }
 +
-+        return itextcomponent;
++            return itextcomponent;
+         }
      }
  
-     @Override
-@@ -953,7 +979,7 @@
+@@ -954,7 +978,7 @@
      public IEntityLivingData finalizeMobSpawn(DifficultyInstance p_190672_1_, @Nullable IEntityLivingData p_190672_2_, boolean p_190672_3_) {
          p_190672_2_ = super.onInitialSpawn(p_190672_1_, p_190672_2_);
          if (p_190672_3_) {
@@ -191,7 +189,7 @@
          }
  
          this.setAdditionalAItasks();
-@@ -1034,7 +1060,12 @@
+@@ -1035,7 +1059,12 @@
  
      public boolean wantsMoreFood() {
          boolean flag = this.getProfession() == 0;
@@ -205,7 +203,7 @@
      }
  
      /** Returns true if villager has enough items in inventory */
-@@ -1192,6 +1223,10 @@
+@@ -1193,6 +1222,10 @@
          }
      }
  
@@ -216,7 +214,7 @@
      public static class ListItemForEmeralds implements EntityVillager.ITradeList {
          /** The item that is being bought for emeralds */
          public ItemStack itemToBuy;
-@@ -1202,6 +1237,9 @@
+@@ -1203,6 +1236,9 @@
              this.itemToBuy = new ItemStack(par1Item);
              this.priceInfo = priceInfo;
          }

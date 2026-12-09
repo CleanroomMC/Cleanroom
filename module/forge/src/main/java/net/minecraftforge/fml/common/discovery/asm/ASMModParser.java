@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common.discovery.asm;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.LinkedList;
@@ -37,6 +39,7 @@ import com.google.common.base.Strings;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.boot.bedrock.SourceIndex")
 public class ASMModParser
 {
     private Type asmType;

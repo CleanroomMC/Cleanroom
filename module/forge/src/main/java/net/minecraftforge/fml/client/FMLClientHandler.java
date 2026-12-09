@@ -35,11 +35,14 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 
-import com.cleanroommc.cleanroom.splash.pre.PreSplashScreenContainer;
-import com.cleanroommc.client.modlist.ModListConfig;
-import com.cleanroommc.client.modlist.screen.ModListScreen;
-import com.cleanroommc.common.PatchModPresentChecker;
-import com.cleanroommc.discovery.CleanroomModDiscoverer;
+import com.cleanroommc.cleanroom.boot.splash.Splash;
+import com.cleanroommc.cleanroom.event.Events;
+import com.cleanroommc.cleanroom.mod.CleanroomModContainer;
+import com.cleanroommc.cleanroom.mod.ClientEntry;
+import com.cleanroommc.cleanroom.client.strata.StrataScreen;
+import com.cleanroommc.cleanroom.client.sdl.SplashContext;
+import com.cleanroommc.cleanroom.common.network.CleanroomHandshake;
+import com.cleanroommc.cleanroom.util.Blackboard;
 import com.cleanroommc.kirino.KirinoClientCore;
 import com.cleanroommc.kirino.utils.MinecraftResourceUtils;
 import net.minecraft.client.Minecraft;
@@ -65,10 +68,8 @@ import net.minecraft.client.resources.LegacyV2Adapter;
 import net.minecraft.client.resources.SimpleReloadableResourceManager;
 import net.minecraft.client.resources.data.MetadataSerializer;
 import net.minecraft.client.resources.data.PackMetadataSection;
-import net.minecraft.client.util.RecipeBookClient;
 import net.minecraft.crash.CrashReport;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.launchwrapper.Launch;
 import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.INetHandler;
@@ -151,7 +152,6 @@ import com.google.gson.JsonObject;
 
 import javax.annotation.Nullable;
 
-
 /**
  * Handles primary communication from hooked code into the system
  *
@@ -173,6 +173,7 @@ import javax.annotation.Nullable;
  */
 public class FMLClientHandler implements IFMLSidedHandler
 {
+    private static final Blackboard.Key<Map<String, Map<String, String>>> MOD_LIST = Blackboard.legacy("modList", Map.class);
     /**
      * The singleton
      */
@@ -219,23 +220,9 @@ public class FMLClientHandler implements IFMLSidedHandler
      */
     public void beginMinecraftLoading(Minecraft minecraft, List<IResourcePack> resourcePackList, IReloadableResourceManager resourceManager, MetadataSerializer metaSerializer)
     {
-        PreSplashScreenContainer.finish();
-
         detectOptifine();
-        SplashProgress.start();
+        SplashContext.start();
         client = minecraft;
-
-        if (PatchModPresentChecker.isNotPresent() && CleanroomModDiscoverer.instance().hasForgeMods())
-        {
-            String warning = PatchModPresentChecker.getWarningMessage();
-            String prompt = "Press any key to continue, ESC to exit.";
-
-            if (!SplashProgress.confirm(warning, prompt))
-            {
-                SplashProgress.finish();
-                System.exit(0);
-            }
-        }
 
         this.resourcePackList = resourcePackList;
         this.metaSerializer = metaSerializer;
@@ -290,13 +277,7 @@ public class FMLClientHandler implements IFMLSidedHandler
             }
         }
 
-        @SuppressWarnings("unchecked")
-        Map<String,Map<String,String>> sharedModList = (Map<String, Map<String, String>>) Launch.blackboard.get("modList");
-        if (sharedModList == null)
-        {
-            sharedModList = Maps.newHashMap();
-            Launch.blackboard.put("modList", sharedModList);
-        }
+        var sharedModList = MOD_LIST.getOrCreate(Maps::newHashMap);
         for (ModContainer mc : Loader.instance().getActiveModList())
         {
             Map<String,String> sharedModDescriptor = mc.getSharedModDescriptor();
@@ -333,7 +314,7 @@ public class FMLClientHandler implements IFMLSidedHandler
     @Override
     public void haltGame(String message, Throwable t)
     {
-        SplashProgress.finish();
+        // the splash stays up, so it can show the crash
         client.displayCrashReport(new CrashReport(message, t));
         Throwables.throwIfUnchecked(t);
         throw new RuntimeException(t);
@@ -353,7 +334,7 @@ public class FMLClientHandler implements IFMLSidedHandler
     {
         if (hasError())
         {
-            SplashProgress.finish();
+            SplashContext.finish();
             return;
         }
         try
@@ -389,6 +370,12 @@ public class FMLClientHandler implements IFMLSidedHandler
         guiFactories = HashBiMap.create();
         for (ModContainer mc : Loader.instance().getActiveModList())
         {
+            IModGuiFactory provided = ClientEntry.guiFactory(mc);
+            if (provided != null)
+            {
+                guiFactories.put(mc, provided);
+                continue;
+            }
             String className = mc.getGuiClassName();
             if (Strings.isNullOrEmpty(className))
             {
@@ -414,15 +401,14 @@ public class FMLClientHandler implements IFMLSidedHandler
         client.gameSettings.loadOptions(); //Reload options to load any mod added keybindings.
         if (!hasError())
             Loader.instance().loadingComplete();
-        SplashProgress.finish();
+        SplashContext.finish();
 
         KirinoClientCore.postInit();
     }
 
     public void extendModList()
     {
-        @SuppressWarnings("unchecked")
-        Map<String,Map<String,String>> modList = (Map<String, Map<String, String>>) Launch.blackboard.get("modList");
+        var modList = MOD_LIST.get();
         if (modList != null)
         {
             for (Entry<String, Map<String, String>> modEntry : modList.entrySet())
@@ -666,7 +652,6 @@ public class FMLClientHandler implements IFMLSidedHandler
         return client.currentScreen != null && client.currentScreen.getClass().equals(gui);
     }
 
-
     @Override
     public void addModAsResource(ModContainer container)
     {
@@ -679,7 +664,8 @@ public class FMLClientHandler implements IFMLSidedHandler
 
                 PackMetadataSection meta = pack.getPackMetadata(this.metaSerializer, "pack");
 
-                if (meta != null && meta.getPackFormat() == 2)
+                // a Cleanroom mod without pack.mcmeta gets FML's dummy format 2 one, but follows Strata's lowercase lang names
+                if (meta != null && meta.getPackFormat() == 2 && !(container instanceof CleanroomModContainer))
                 {
                     pack =  new LegacyV2Adapter(pack);
                 }
@@ -785,14 +771,13 @@ public class FMLClientHandler implements IFMLSidedHandler
 
     public void showInGameModOptions(GuiIngameMenu guiIngameMenu)
     {
-        showGuiScreen(ModListConfig.enable ? new ModListScreen(guiIngameMenu) : new GuiModList(guiIngameMenu));
+        showGuiScreen(new StrataScreen(guiIngameMenu, StrataScreen.Tab.MODS));
     }
 
     public IModGuiFactory getGuiFactoryFor(ModContainer selectedMod)
     {
         return guiFactories.get(selectedMod);
     }
-
 
     public void setupServerList()
     {
@@ -824,8 +809,13 @@ public class FMLClientHandler implements IFMLSidedHandler
             }
 
             Map<String,String> modListMap = modListBldr.build();
-            String modRejections = FMLNetworkHandler.checkModList(modListMap, Side.SERVER);
-            serverDataTag.put(data, new ExtendedServerListData(type, modRejections == null, modListMap, !moddedClientAllowed));
+            int protocol = jsonData.has(CleanroomHandshake.STATUS_PROTOCOL) ? jsonData.get(CleanroomHandshake.STATUS_PROTOCOL).getAsInt() : 0;
+            if (protocol != 0)
+            {
+                type = "CLEANROOM";
+            }
+            boolean compatible = protocol == CleanroomHandshake.PROTOCOL_VERSION && FMLNetworkHandler.checkModList(modListMap, Side.SERVER) == null;
+            serverDataTag.put(data, new ExtendedServerListData(type, compatible, modListMap, !moddedClientAllowed));
         }
         else
         {
@@ -852,30 +842,20 @@ public class FMLClientHandler implements IFMLSidedHandler
         if (serverDataTag.containsKey(serverEntry))
         {
             ExtendedServerListData extendedData = serverDataTag.get(serverEntry);
-            if ("FML".equals(extendedData.type) && extendedData.isCompatible)
-            {
-                idx = 0;
-                tooltip = String.format("Compatible FML modded server\n%d mods present", extendedData.modData.size());
-            }
-            else if ("FML".equals(extendedData.type) && !extendedData.isCompatible)
+            if (!"CLEANROOM".equals(extendedData.type))
             {
                 idx = 16;
-                tooltip = String.format("Incompatible FML modded server\n%d mods present", extendedData.modData.size());
+                tooltip = "Incompatible server\nCleanroom only joins Cleanroom servers";
             }
-            else if ("BUKKIT".equals(extendedData.type))
+            else if (extendedData.isCompatible)
             {
-                idx = 32;
-                tooltip = String.format("Bukkit modded server");
-            }
-            else if ("VANILLA".equals(extendedData.type))
-            {
-                idx = 48;
-                tooltip = String.format("Vanilla server");
+                idx = 0;
+                tooltip = String.format("Compatible Cleanroom server\n%d mods present", extendedData.modData.size());
             }
             else
             {
-                idx = 64;
-                tooltip = String.format("Unknown server data");
+                idx = 16;
+                tooltip = String.format("Incompatible Cleanroom server\n%d mods present", extendedData.modData.size());
             }
             blocked = extendedData.isBlocked;
         }
@@ -1075,12 +1055,10 @@ public class FMLClientHandler implements IFMLSidedHandler
     public void processWindowMessages()
     {
         // workaround for windows and macOS requiring messages being processed on the main thread
-        if (LWJGLUtil.getPlatform() == LWJGLUtil.PLATFORM_LINUX) return;
-        // If we can't grab the mutex, the update call is blocked, probably in native code, just skip it and carry on
-        // We'll get another go next time
-        if (!SplashProgress.mutex.tryAcquire()) return;
+        // Cleanroom's splash draws in the game's window, so it needs pumping on every platform
+        if ((LWJGLUtil.getPlatform() == LWJGLUtil.PLATFORM_LINUX && !Splash.showing()) || !Minecraft.getMinecraft().isCallingFromMinecraftThread()) return;
         Display.processMessages();
-        SplashProgress.mutex.release();
+        SplashContext.hideIfClosed();
     }
     // From FontRenderer.renderCharAtPos
     private static final String ALLOWED_CHARS = "\u00c0\u00c1\u00c2\u00c8\u00ca\u00cb\u00cd\u00d3\u00d4\u00d5\u00da\u00df\u00e3\u00f5\u011f\u0130\u0131\u0152\u0153\u015e\u015f\u0174\u0175\u017e\u0207\u0000\u0000\u0000\u0000\u0000\u0000\u0000 !\"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\u0000\u00c7\u00fc\u00e9\u00e2\u00e4\u00e0\u00e5\u00e7\u00ea\u00eb\u00e8\u00ef\u00ee\u00ec\u00c4\u00c5\u00c9\u00e6\u00c6\u00f4\u00f6\u00f2\u00fb\u00f9\u00ff\u00d6\u00dc\u00f8\u00a3\u00d8\u00d7\u0192\u00e1\u00ed\u00f3\u00fa\u00f1\u00d1\u00aa\u00ba\u00bf\u00ae\u00ac\u00bd\u00bc\u00a1\u00ab\u00bb\u2591\u2592\u2593\u2502\u2524\u2561\u2562\u2556\u2555\u2563\u2551\u2557\u255d\u255c\u255b\u2510\u2514\u2534\u252c\u251c\u2500\u253c\u255e\u255f\u255a\u2554\u2569\u2566\u2560\u2550\u256c\u2567\u2568\u2564\u2565\u2559\u2558\u2552\u2553\u256b\u256a\u2518\u250c\u2588\u2584\u258c\u2590\u2580\u03b1\u03b2\u0393\u03c0\u03a3\u03c3\u03bc\u03c4\u03a6\u0398\u03a9\u03b4\u221e\u2205\u2208\u2229\u2261\u00b1\u2265\u2264\u2320\u2321\u00f7\u2248\u00b0\u2219\u00b7\u221a\u207f\u00b2\u25a0\u0000";
@@ -1102,7 +1080,7 @@ public class FMLClientHandler implements IFMLSidedHandler
     @Override
     public void fireSidedRegistryEvents()
     {
-        MinecraftForge.EVENT_BUS.post(new ModelRegistryEvent());
+        Events.post(new ModelRegistryEvent());
     }
 
     @Override
@@ -1114,13 +1092,12 @@ public class FMLClientHandler implements IFMLSidedHandler
     @Override
     public boolean isDisplayVSyncForced()
     {
-        return SplashProgress.isDisplayVSyncForced;
+        return false;
     }
 
     @Override
     public void resetClientRecipeBook()
     {
-        RecipeBookClient.rebuildTable();
     }
 
     @Override
@@ -1168,8 +1145,14 @@ public class FMLClientHandler implements IFMLSidedHandler
     public void refreshResources(Predicate<IResourceType> resourcePredicate)
     {
         SelectiveReloadStateHandler.INSTANCE.beginReload(resourcePredicate);
-        this.client.refreshResources();
-        SelectiveReloadStateHandler.INSTANCE.endReload();
+        try
+        {
+            this.client.refreshResources();
+        }
+        finally
+        {
+            SelectiveReloadStateHandler.INSTANCE.endReload();
+        }
     }
 
     public ListenableFuture<Object> scheduleResourcesRefresh(IResourceType... inclusion)

@@ -1,6 +1,6 @@
 --- original/net/minecraft/world/gen/MapGenCaves.java
 +++ modified/net/minecraft/world/gen/MapGenCaves.java
-@@ -173,8 +173,7 @@
+@@ -172,8 +172,7 @@
                          for (int k1 = i3; !flag3 && k1 < i1; k1++) {
                              for (int l1 = l + 1; !flag3 && l1 >= l2 - 1; l1--) {
                                  if (l1 >= 0 && l1 < 256) {
@@ -10,7 +10,7 @@
                                          flag3 = true;
                                      }
  
-@@ -201,32 +200,13 @@
+@@ -200,32 +199,13 @@
                                          if (d9 > -0.7 && d10 * d10 + d9 * d9 + d8 * d8 < 1.0) {
                                              IBlockState iblockstate1 = p_180702_5_.getBlockState(j3, j2, i2);
                                              IBlockState iblockstate2 = MoreObjects.firstNonNull(p_180702_5_.getBlockState(j3, j2 + 1, i2), BLK_AIR);
@@ -45,7 +45,7 @@
                                          }
                                      }
                                  }
-@@ -299,4 +279,57 @@
+@@ -296,4 +276,57 @@
              }
          }
      }

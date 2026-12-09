@@ -19,12 +19,13 @@
 
 package net.minecraftforge.common.chunkio;
 
+import com.cleanroommc.cleanroom.event.Events;
+
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.storage.AnvilChunkLoader;
 import net.minecraft.world.gen.ChunkProviderServer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.ChunkPos;
-import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.world.ChunkDataEvent;
 
 import java.io.IOException;
@@ -38,8 +39,12 @@ class ChunkIOProvider implements Runnable
 
     private Chunk chunk;
     private NBTTagCompound nbt;
+    private Throwable failure;
+
     private final ConcurrentLinkedQueue<Runnable> callbacks = new ConcurrentLinkedQueue<Runnable>();
-    private boolean ran = false;
+
+    // written last, so a thread that sees it also sees the chunk, its NBT and the failure
+    private volatile boolean ran = false;
 
     ChunkIOProvider(QueuedChunk chunk, AnvilChunkLoader loader, ChunkProviderServer provider)
     {
@@ -67,7 +72,8 @@ class ChunkIOProvider implements Runnable
                 Object[] data = null;
                 try
                 {
-                    data = this.loader.loadChunk__Async(chunkInfo.world, chunkInfo.x, chunkInfo.z);
+                    data = com.cleanroommc.cleanroom.common.world.ChunkStorageHooks.loadOrBackUp(this.loader.chunkSaveLocation, chunkInfo.x, chunkInfo.z,
+                            () -> this.loader.loadChunk__Async(chunkInfo.world, chunkInfo.x, chunkInfo.z));
                 }
                 catch (IOException e)
                 {
@@ -79,6 +85,11 @@ class ChunkIOProvider implements Runnable
                     this.nbt   = (NBTTagCompound)data[1];
                     this.chunk = (Chunk)data[0];
                 }
+            }
+            catch (Throwable t)
+            {
+                this.failure = t;
+                throw t;
             }
             finally 
             {
@@ -100,7 +111,7 @@ class ChunkIOProvider implements Runnable
         // Load Entities
         this.loader.loadEntities(this.chunkInfo.world, this.nbt.getCompoundTag("Level"), this.chunk);
 
-        MinecraftForge.EVENT_BUS.post(new ChunkDataEvent.Load(this.chunk, this.nbt)); // Don't call ChunkDataEvent.Load async
+        Events.post(new ChunkDataEvent.Load(this.chunk, this.nbt)); // Don't call ChunkDataEvent.Load async
 
         this.chunk.setLastSaveTime(provider.world.getTotalWorldTime());
         this.provider.chunkGenerator.recreateStructures(this.chunk, this.chunkInfo.x, this.chunkInfo.z);
@@ -117,6 +128,11 @@ class ChunkIOProvider implements Runnable
         return this.chunk;
     }
 
+    public Throwable getFailure()
+    {
+        return this.failure;
+    }
+
     public boolean runFinished()
     {
         return this.ran;
@@ -129,12 +145,11 @@ class ChunkIOProvider implements Runnable
 
     public void runCallbacks()
     {
-        for (Runnable r : this.callbacks)
+        Runnable r;
+        while ((r = this.callbacks.poll()) != null)
         {
             r.run();
         }
-
-        this.callbacks.clear();
     }
 
     public QueuedChunk getChunkInfo() 

@@ -21,15 +21,15 @@ package net.minecraftforge.fml.common.asm;
 
 import java.io.File;
 import java.io.InputStream;
-import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
+import java.net.URISyntaxException;
 import java.security.CodeSource;
 import java.security.cert.Certificate;
 import java.util.Map;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
-import com.cleanroommc.util.patch.ClassPatchManager;
+import com.cleanroommc.cleanroom.boot.bedrock.SourceFiles;
+import com.cleanroommc.cleanroom.util.ExposeToUserdev;
 import net.minecraftforge.fml.common.FMLLog;
 import org.apache.commons.io.IOUtils;
 
@@ -43,6 +43,7 @@ import net.minecraftforge.fml.relauncher.Side;
 
 import com.google.common.io.ByteStreams;
 
+@ExposeToUserdev
 public class FMLSanityChecker implements IFMLCallHook
 {
     private static final String FMLFINGERPRINT =   "51:0A:FB:4C:AF:A4:A0:F2:F5:CF:C5:0E:B4:CC:3C:30:24:4A:E3:8E".toLowerCase().replace(":", "");
@@ -58,7 +59,7 @@ public class FMLSanityChecker implements IFMLCallHook
         CodeSource codeSource = getClass().getProtectionDomain().getCodeSource();
         boolean goodFML = false;
         boolean fmlIsJar = false;
-        if (codeSource.getLocation().getProtocol().equals("jar"))
+        if (isJar(codeSource))
         {
             fmlIsJar = true;
             Certificate[] certificates = codeSource.getCertificates();
@@ -103,15 +104,11 @@ public class FMLSanityChecker implements IFMLCallHook
             goodMC = true;
         }
         JarFile mcJarFile = null;
-        if (fmlIsJar && !goodMC && codeSource.getLocation().getProtocol().equals("jar"))
+        if (fmlIsJar && !goodMC && isJar(codeSource))
         {
             try
             {
-                String mcPath = codeSource.getLocation().getPath().substring(5);
-                mcPath = mcPath.substring(0, mcPath.lastIndexOf('!'));
-                mcPath = mcPath.replace("+", "%2B");
-                mcPath = URLDecoder.decode(mcPath, StandardCharsets.UTF_8);
-                mcJarFile = new JarFile(mcPath,true);
+                mcJarFile = new JarFile(new File(SourceFiles.file(codeSource.getLocation())), true);
                 mcJarFile.getManifest();
                 JarEntry cbrEntry = mcJarFile.getJarEntry("net/minecraft/client/ClientBrandRetriever.class");
                 InputStream mcJarFileInputStream = mcJarFile.getInputStream(cbrEntry);
@@ -177,6 +174,11 @@ public class FMLSanityChecker implements IFMLCallHook
         return null;
     }
 
+    private static boolean isJar(CodeSource codeSource) throws URISyntaxException
+    {
+        return new File(SourceFiles.file(codeSource.getLocation())).isFile();
+    }
+
     @Override
     public void injectData(Map<String, Object> data)
     {
@@ -184,7 +186,6 @@ public class FMLSanityChecker implements IFMLCallHook
         cl = (LaunchClassLoader) data.get("classLoader");
         File mcDir = (File)data.get("mcLocation");
         fmlLocation = (File)data.get("coremodLocation");
-        ClassPatchManager.INSTANCE.setup();
         FMLDeobfuscatingRemapper.INSTANCE.setup(mcDir, cl, (String) data.get("deobfuscationFileName"), liveEnv);
 
     }

@@ -1,6 +1,6 @@
 --- original/net/minecraft/util/text/translation/LanguageMap.java
 +++ modified/net/minecraft/util/text/translation/LanguageMap.java
-@@ -25,23 +25,44 @@
+@@ -25,23 +25,63 @@
      private long lastUpdateTimeInMilliseconds;
  
      public LanguageMap() {
@@ -14,7 +14,26 @@
 +    }
  
 +    public static void inject(InputStream inputstream) {
-+        inject(instance, inputstream);
++        Map<String, String> map = parseLangFile(inputstream);
++        synchronized (instance) {
++            com.cleanroommc.cleanroom.common.text.LanguageHooks.inject(instance.languageList, map);
++            instance.lastUpdateTimeInMilliseconds = System.currentTimeMillis();
++        }
++    }
++
++    public static void injectFile(InputStream inputstream) {
++        Map<String, String> map = parseLangFile(inputstream);
++        synchronized (instance) {
++            com.cleanroommc.cleanroom.common.text.LanguageHooks.injectFile(instance.languageList, map);
++            instance.lastUpdateTimeInMilliseconds = System.currentTimeMillis();
++        }
++    }
++
++    public static void apply(Map<String, String> translations) {
++        synchronized (instance) {
++            com.cleanroommc.cleanroom.common.text.LanguageHooks.apply(instance.languageList, translations);
++            instance.lastUpdateTimeInMilliseconds = System.currentTimeMillis();
++        }
 +    }
 +
 +    private static void inject(LanguageMap inst, InputStream inputstream) {
@@ -49,3 +68,21 @@
      }
  
      /** Return the StringTranslate singleton instance */
+@@ -50,11 +90,12 @@
+     }
+ 
+     /** Replaces all the current instance's translations with the ones that are passed in. */
+-    @SideOnly(Side.CLIENT)
+-    public static synchronized void replaceWith(Map<String, String> p_135063_0_) {
+-        instance.languageList.clear();
+-        instance.languageList.putAll(p_135063_0_);
+-        instance.lastUpdateTimeInMilliseconds = System.currentTimeMillis();
++    public static void replaceWith(Map<String, String> p_135063_0_) {
++        // Cleanroom: lock the instance, as translateKey does, and keep what mods injected below the new translations
++        synchronized (instance) {
++            com.cleanroommc.cleanroom.common.text.LanguageHooks.replace(instance.languageList, p_135063_0_);
++            instance.lastUpdateTimeInMilliseconds = System.currentTimeMillis();
++        }
+     }
+ 
+     /** Translate a key to current language. */

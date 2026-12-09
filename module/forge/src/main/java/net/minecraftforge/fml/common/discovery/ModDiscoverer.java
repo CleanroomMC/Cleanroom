@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common.discovery;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -35,6 +37,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Lists;
 import net.minecraftforge.fml.relauncher.FMLCorePlugin;
 
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.boot.bedrock.SourceIndex")
 public class ModDiscoverer
 {
     private final List<ModCandidate> candidates = Lists.newArrayList();

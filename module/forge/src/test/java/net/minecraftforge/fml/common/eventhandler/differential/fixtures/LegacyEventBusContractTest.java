@@ -10,7 +10,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
-import java.lang.invoke.MethodHandles;
 import java.lang.module.ModuleFinder;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -28,7 +27,10 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 import javax.tools.ToolProvider;
+import com.cleanroommc.cleanroom.event.internal.ModEventContext;
+import com.cleanroommc.test.TestZips;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.ModContainer;
 import net.minecraftforge.fml.common.eventhandler.ASMEventHandler;
@@ -37,7 +39,6 @@ import net.minecraftforge.fml.common.eventhandler.EventBus;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.IEventListener;
 import net.minecraftforge.fml.common.eventhandler.ListenerList;
-import net.minecraftforge.fml.common.eventhandler.ModEventContext;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.eventhandler.differential.fixtures.LegacySubscriberScenarios.CallbackEvent;
 import org.junit.jupiter.api.Test;
@@ -45,15 +46,12 @@ import org.junit.jupiter.api.io.TempDir;
 
 class LegacyEventBusContractTest {
     @Test
-    void unsupportedAnnotationBelowAnInheritedHandwrittenGetter() {
-        var exception = assertThrows(IllegalArgumentException.class, () -> {
-            var event = new LegacyMetadataScenarios.UnannotatedBelowConflict();
-            new EventBus().post(event);
-        });
-        String message = exception.getMessage();
-        assertTrue(message.contains(LegacyMetadataScenarios.InheritedConflict.class.getName())
-            || message.contains(LegacyMetadataScenarios.UnannotatedBelowConflict.class.getName()), message);
-        assertTrue(message.contains("isCancelable") || message.contains("hasResult"), message);
+    void annotationBelowAnInheritedHandwrittenGetterAnswersLikeForgesInjectedGetter() {
+        var event = new LegacyMetadataScenarios.UnannotatedBelowConflict();
+        assertTrue(event.isCancelable());
+        assertTrue(event.hasResult());
+        event.setCanceled(true);
+        assertTrue(new EventBus().post(event));
     }
 
     @Test
@@ -62,7 +60,7 @@ class LegacyEventBusContractTest {
         diagnoseGap(LegacyMetadataScenarios.PairAfterGap.class, LegacyMetadataScenarios.PairAfterGap::new);
     }
 
-    private static void diagnoseGap(Class<? extends Event> type, java.util.function.Supplier<Event> construct) {
+    private static void diagnoseGap(Class<? extends Event> type, Supplier<Event> construct) {
         var exception = assertThrows(IllegalArgumentException.class, () -> new EventBus().post(construct.get()));
         String message = exception.getMessage();
         assertTrue(message.contains(type.getName()) || message.contains(LegacyMetadataScenarios.ListGap.class.getName()), message);
@@ -70,30 +68,13 @@ class LegacyEventBusContractTest {
     }
 
     @Test
-    void publicRegistrationSkipsPreparationFailuresAndManagedRegistrationRejectsTheBatch() {
+    void publicRegistrationSkipsPreparationFailures() {
         var bus = new EventBus();
         var target = new MixedSubscriber();
         bus.register(target);
         var delivered = new ScopeEvent();
         bus.post(delivered);
         assertEquals(List.of("valid"), delivered.trace);
-
-        var managed = new EventBus();
-        var lookup = MethodHandles.lookup();
-        var owner = ModEventContext.registrationOwner();
-        assertThrows(IllegalArgumentException.class, () -> managed.registerManaged(lookup, target, owner));
-        var skipped = new ScopeEvent();
-        managed.post(skipped);
-        assertEquals(List.of(), skipped.trace);
-
-        var nullFailure = assertThrows(IllegalArgumentException.class,
-            () -> managed.registerManaged(lookup, NullGetterSubscriber.class, owner));
-        assertTrue(nullFailure.getMessage().contains(LegacyDispatchScenarios.BadGetterEvent.class.getName()));
-        assertTrue(nullFailure.getMessage().contains("getListenerList"));
-        var throwingFailure = assertThrows(IllegalArgumentException.class,
-            () -> managed.registerManaged(lookup, ThrowingGetterSubscriber.class, owner));
-        assertTrue(throwingFailure.getMessage().contains(ThrowingGetterEvent.class.getName()));
-        assertTrue(throwingFailure.getMessage().contains("getListenerList"));
     }
 
     @Test
@@ -123,7 +104,7 @@ class LegacyEventBusContractTest {
         assertTrue(maxID.getInt(null) > nextId);
 
         var subscriber = new ScopeSubscriber("reflection");
-        var owner = ModEventContext.registrationOwner();
+        var owner = ModEventContext.registrationOwner(null);
         bus.register(subscriber);
         var entries = legacyListeners(bus);
         var registered = entries.get(subscriber);
@@ -150,62 +131,42 @@ class LegacyEventBusContractTest {
     }
 
     @Test
-    void unregisterRejectsCustomEntriesInTheReflectedBusRegistry() throws Exception {
+    void unregisterRemovesCustomEntriesInTheReflectedBusRegistry() throws Exception {
         var bus = new EventBus();
+        int id = busId(bus);
         var subscriber = new ScopeSubscriber("supported");
         bus.register(subscriber);
         var registry = legacyListeners(bus);
-        var entries = registry.get(subscriber);
-        IEventListener custom = ignored -> {};
-        entries.add(custom);
-        try {
-            var failure = assertThrows(UnsupportedOperationException.class, () -> bus.unregister(subscriber));
-            assertTrue(failure.getMessage().contains("Custom IEventListener"));
-            assertSame(entries, registry.get(subscriber));
-            var event = new ScopeEvent();
-            bus.post(event);
-            assertEquals(List.of("supported"), event.trace);
-        } finally {
-            entries.remove(custom);
-            bus.unregister(subscriber);
-        }
+        var event = new ScopeEvent();
+        IEventListener custom = ignored -> event.trace.add("custom");
+        event.getListenerList().register(id, EventPriority.LOW, custom);
+        registry.get(subscriber).add(custom);
+
+        bus.unregister(subscriber);
+        assertFalse(registry.containsKey(subscriber));
+        bus.post(event);
+        assertEquals(List.of(), event.trace);
     }
 
     @Test
-    void listenerListReflectionReadsInheritedPriorityAndInvalidatesDescendants() throws Exception {
+    void listenerListReadsInheritedPriorityAndInvalidatesDescendants() throws Exception {
         var bus = new EventBus();
         int id = busId(bus);
         var parent = new Event().getListenerList();
         var child = new ScopeEvent().getListenerList();
         IEventListener direct = event -> {};
         IEventListener inherited = event -> {};
+        IEventListener late = event -> {};
         child.register(id, EventPriority.HIGH, direct);
         parent.register(id, EventPriority.HIGH, inherited);
 
-        Object parentNode = getListInstance(parent, id);
-        Object childNode = getListInstance(child, id);
-        Class<?> type = parentNode.getClass();
-        assertTrue(Modifier.isPrivate(type.getModifiers()));
-        var getPriority = type.getMethod("getListeners", EventPriority.class);
-        getPriority.setAccessible(true);
-        assertEquals(List.of(direct, inherited), getPriority.invoke(childNode, EventPriority.HIGH));
-        assertEquals(List.of(), getPriority.invoke(childNode, EventPriority.LOW));
-
         var snapshot = child.getListeners(id);
-        var getArray = type.getMethod("getListeners");
-        getArray.setAccessible(true);
-        assertSame(snapshot, getArray.invoke(childNode));
-        assertTrue(Modifier.isPublic(type.getMethod("dispose").getModifiers()));
-        assertTrue(Modifier.isPublic(type.getMethod("unregister", IEventListener.class).getModifiers()));
-        var shouldRebuild = type.getDeclaredMethod("shouldRebuild");
-        shouldRebuild.setAccessible(true);
-        var forceRebuild = type.getDeclaredMethod("forceRebuild");
-        forceRebuild.setAccessible(true);
-        assertTrue(Modifier.isProtected(forceRebuild.getModifiers()));
-        assertEquals(false, shouldRebuild.invoke(childNode));
-        forceRebuild.invoke(parentNode);
-        assertEquals(true, shouldRebuild.invoke(childNode));
+        assertEquals(List.of(EventPriority.HIGH, direct, inherited), List.of(snapshot));
+        assertSame(snapshot, child.getListeners(id));
+        parent.register(id, EventPriority.LOW, late);
         assertNotSame(snapshot, child.getListeners(id));
+        assertEquals(List.of(EventPriority.HIGH, direct, inherited, EventPriority.LOW, late), List.of(child.getListeners(id)));
+        parent.unregister(id, late);
         child.unregister(id, direct);
         parent.unregister(id, inherited);
     }
@@ -232,10 +193,7 @@ class LegacyEventBusContractTest {
         };
         primary.register(otherId, EventPriority.NORMAL, handler);
         copy.register(id, EventPriority.HIGH, handler);
-        Object node = getListInstance(copy, id);
-        var reflectiveRegister = node.getClass().getMethod("register", EventPriority.class, IEventListener.class);
-        reflectiveRegister.setAccessible(true);
-        reflectiveRegister.invoke(node, EventPriority.LOW, handler);
+        copy.register(id, EventPriority.LOW, handler);
         assertEquals(4, copy.getListeners(id).length);
 
         var visits = new AtomicInteger();
@@ -266,7 +224,7 @@ class LegacyEventBusContractTest {
         var target = new RetrySubscriber();
         var register = EventBus.class.getDeclaredMethod("register", Class.class, Object.class, Method.class, ModContainer.class);
         register.setAccessible(true);
-        var owner = ModEventContext.registrationOwner();
+        var owner = ModEventContext.registrationOwner(null);
         int id = busId(bus);
         RetryEvent.failingBuses.add(id);
         try {
@@ -291,66 +249,12 @@ class LegacyEventBusContractTest {
         bus.unregister(target);
     }
 
-    @Test
-    void managedInstallFailureRollsBackEarlierAndPartiallyInstalledSubscribers() throws Exception {
-        var bus = new EventBus();
-        int id = busId(bus);
-        RetryEvent.failingBuses.add(id);
-        try {
-            assertThrows(IllegalStateException.class, () -> bus.registerManaged(MethodHandles.lookup(), new ManagedRetrySubscriber(),
-                ModEventContext.registrationOwner()));
-        } finally {
-            RetryEvent.failingBuses.remove(id);
-        }
-        var scope = new ScopeEvent();
-        bus.post(scope);
-        assertEquals(List.of(), scope.trace);
-        var retry = new RetryEvent();
-        bus.post(retry);
-        assertEquals(0, retry.calls);
-    }
-
-    @Test
-    void explicitlyDeclaredPrivateManagedSubscriberRequiresAnAccessibleLookup() throws IllegalAccessException {
-        var bus = new EventBus();
-        var owner = ModEventContext.registrationOwner();
-        var target = new PrivateChild();
-        bus.register(target);
-        var legacy = new ScopeEvent();
-        bus.post(legacy);
-        assertEquals(List.of("public"), legacy.trace);
-        bus.unregister(target);
-
-        assertThrows(IllegalArgumentException.class, () -> bus.registerManaged(MethodHandles.publicLookup(), target, owner));
-        var unrelated = MethodHandles.privateLookupIn(EventBus.class, MethodHandles.lookup());
-        assertTrue(unrelated.hasFullPrivilegeAccess());
-        assertThrows(IllegalArgumentException.class, () -> bus.registerManaged(unrelated, target, owner));
-        var denied = new ScopeEvent();
-        bus.post(denied);
-        assertEquals(List.of(), denied.trace);
-
-        var close = bus.registerManaged(MethodHandles.lookup(), target, owner);
-        try {
-            var event = new ScopeEvent();
-            bus.post(event);
-            assertEquals(List.of("declared", "public"), event.trace);
-        } finally {
-            close.run();
-        }
-    }
-
     @SuppressWarnings("unchecked")
     private static ConcurrentHashMap<Object, ArrayList<IEventListener>> legacyListeners(EventBus bus) throws Exception {
         var field = EventBus.class.getDeclaredField("listeners");
         field.setAccessible(true);
         assertEquals(ConcurrentHashMap.class, field.getType());
         return (ConcurrentHashMap<Object, ArrayList<IEventListener>>) field.get(bus);
-    }
-
-    private static Object getListInstance(ListenerList list, int id) throws Exception {
-        var method = ListenerList.class.getDeclaredMethod("getInstance", int.class);
-        method.setAccessible(true);
-        return method.invoke(list, id);
     }
 
     @Test
@@ -442,13 +346,7 @@ class LegacyEventBusContractTest {
         Class<?> original = CrossLoaderSubscriber.class;
         String name = original.getName();
         var parent = original.getClassLoader();
-        byte[] bytes;
-        try (var stream = parent.getResourceAsStream(name.replace('.', '/') + ".class")) {
-            if (stream == null) {
-                throw new IllegalStateException("Missing cross-loader subscriber fixture " + name);
-            }
-            bytes = stream.readAllBytes();
-        }
+        byte[] bytes = TestZips.bytes(original);
         var child = new ClassLoader("eventbus child subscriber", parent) {
             @Override
             protected Class<?> loadClass(String requested, boolean resolve) throws ClassNotFoundException {
@@ -519,20 +417,6 @@ class LegacyEventBusContractTest {
         var event = new Event();
         bus.post(event);
         assertEquals(Event.Result.DENY, event.getResult());
-        assertThrows(IllegalArgumentException.class, () -> new EventBus().registerManaged(MethodHandles.lookup(), target,
-            ModEventContext.registrationOwner()));
-    }
-
-    public static final class NullGetterSubscriber {
-        @SubscribeEvent
-        public static void on(LegacyDispatchScenarios.BadGetterEvent event) {
-        }
-    }
-
-    public static final class ThrowingGetterSubscriber {
-        @SubscribeEvent
-        public static void on(ThrowingGetterEvent event) {
-        }
     }
 
     public static final class MixedSubscriber extends ValidSubscriber {
@@ -604,44 +488,6 @@ class LegacyEventBusContractTest {
         @SubscribeEvent
         public static void onStatic(RetryEvent event) {
             throw new AssertionError("static listener must not install with a null target");
-        }
-    }
-
-    public static final class ManagedRetrySubscriber extends RetrySubscriber {
-        @SubscribeEvent
-        public void earlier(ScopeEvent event) {
-            event.trace.add("earlier");
-        }
-    }
-
-    public static class PrivateParent {
-        @SubscribeEvent
-        private void inherited(ScopeEvent event) {
-            event.trace.add("unexpected inherited private");
-        }
-
-        @SubscribeEvent
-        public void visible(ScopeEvent event) {
-            event.trace.add("public");
-        }
-    }
-
-    public static final class PrivateChild extends PrivateParent {
-        @SubscribeEvent(priority = EventPriority.HIGH)
-        private void declared(ScopeEvent event) {
-            event.trace.add("declared");
-        }
-    }
-
-    public static final class ThrowingGetterEvent extends Event {
-        @Override
-        protected void setup() {
-            super.setup();
-        }
-
-        @Override
-        public ListenerList getListenerList() {
-            throw new IllegalStateException("deliberately thrown by the handwritten getter");
         }
     }
 

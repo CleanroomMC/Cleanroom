@@ -9,7 +9,7 @@
      protected final WorldServer world;
      /** A private Random() function in Teleporter */
      protected final Random random;
-@@ -365,4 +365,12 @@
+@@ -347,4 +347,12 @@
              this.lastUpdateTime = lastUpdate;
          }
      }

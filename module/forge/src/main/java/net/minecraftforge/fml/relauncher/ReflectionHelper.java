@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.relauncher;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import com.google.common.base.MoreObjects;
 import com.google.common.base.Preconditions;
 import org.apache.commons.lang3.StringUtils;
@@ -44,6 +46,7 @@ import java.util.StringJoiner;
  * @deprecated not for external use
  */
 @Deprecated // TODO: remove/relocate/replace
+@HideFromUserdev(replacement = "net.minecraftforge.fml.common.ObfuscationReflectionHelper")
 public class ReflectionHelper
 {
     public static class UnableToFindMethodException extends RuntimeException

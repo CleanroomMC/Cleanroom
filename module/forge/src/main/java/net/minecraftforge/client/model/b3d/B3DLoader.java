@@ -23,10 +23,10 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 import javax.annotation.Nullable;
@@ -99,7 +99,7 @@ public enum B3DLoader implements ICustomModelLoader
 
     private IResourceManager manager;
 
-    private final Set<String> enabledDomains = new HashSet<>();
+    private final Set<String> enabledDomains = ConcurrentHashMap.newKeySet();
 
     public void addDomain(String domain)
     {

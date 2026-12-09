@@ -122,15 +122,15 @@
                  return true;
              }
          }
-@@ -289,7 +296,7 @@
-         int i = 0;
+@@ -288,7 +295,7 @@
+             int i = 0;
  
-         for (EnumFacing enumfacing : EnumFacing.values()) {
--            i = Math.max(this.getEncouragement(worldIn.getBlockState(pos.offset(enumfacing)).getBlock()), i);
-+            i = Math.max(worldIn.getBlockState(pos.offset(enumfacing)).getBlock().getFireSpreadSpeed(worldIn, pos.offset(enumfacing), enumfacing.getOpposite()), i);
-         }
+             for (EnumFacing enumfacing : EnumFacing.values()) {
+-                i = Math.max(this.getEncouragement(worldIn.getBlockState(pos.offset(enumfacing)).getBlock()), i);
++                i = Math.max(worldIn.getBlockState(pos.offset(enumfacing)).getBlock().getFireSpreadSpeed(worldIn, pos.offset(enumfacing), enumfacing.getOpposite()), i);
+             }
  
-         return i;
+             return i;
 @@ -301,9 +308,9 @@
          return false;
      }

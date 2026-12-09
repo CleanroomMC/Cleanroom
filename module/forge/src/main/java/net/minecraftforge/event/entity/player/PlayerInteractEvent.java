@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.entity.player;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import com.google.common.base.Preconditions;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
@@ -31,6 +32,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
+import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraftforge.fml.relauncher.Side;
 
 import javax.annotation.Nonnull;
@@ -70,7 +72,7 @@ public class PlayerInteractEvent extends PlayerEvent
      * If we are on the client and result is not {@link EnumActionResult#SUCCESS}, the client will then try {@link EntityInteract}.
      */
     @Cancelable
-    public static class EntityInteractSpecific extends PlayerInteractEvent
+    public static class EntityInteractSpecific extends PlayerInteractEvent implements Cancellable
     {
         private final Vec3d localPos;
         private final Entity target;
@@ -111,7 +113,7 @@ public class PlayerInteractEvent extends PlayerEvent
      * If we are on the client and result is not {@link EnumActionResult#SUCCESS}, the client will then try {@link RightClickItem}.
      */
     @Cancelable
-    public static class EntityInteract extends PlayerInteractEvent
+    public static class EntityInteract extends PlayerInteractEvent implements Cancellable
     {
         private final Entity target;
 
@@ -140,10 +142,11 @@ public class PlayerInteractEvent extends PlayerEvent
      * Note that handling things differently on the client vs server may cause desynchronizations!
      */
     @Cancelable
-    public static class RightClickBlock extends PlayerInteractEvent
+    public static class RightClickBlock extends PlayerInteractEvent implements Cancellable
     {
-        private Result useBlock = DEFAULT;
-        private Result useItem = DEFAULT;
+        private Event.Result useBlock = DEFAULT;
+        private Event.Result useItem = DEFAULT;
+
         private final Vec3d hitVec;
 
         public RightClickBlock(EntityPlayer player, EnumHand hand, BlockPos pos, EnumFacing face, Vec3d hitVec) {
@@ -162,7 +165,7 @@ public class PlayerInteractEvent extends PlayerEvent
         /**
          * @return If {@link net.minecraft.block.Block#onBlockActivated} should be called
          */
-        public Result getUseBlock()
+        public Event.Result getUseBlock()
         {
             return useBlock;
         }
@@ -170,7 +173,7 @@ public class PlayerInteractEvent extends PlayerEvent
         /**
          * @return If {@link net.minecraft.item.Item#onItemUseFirst} and {@link net.minecraft.item.Item#onItemUse} should be called
          */
-        public Result getUseItem()
+        public Event.Result getUseItem()
         {
             return useItem;
         }
@@ -180,7 +183,7 @@ public class PlayerInteractEvent extends PlayerEvent
          * DEFAULT: Default behaviour (sneak will not use block, unless all items return true in {@link net.minecraft.item.Item#doesSneakBypassUse}).
          * ALLOW: Block will always be used, regardless of sneaking and doesSneakBypassUse.
          */
-        public void setUseBlock(Result triggerBlock)
+        public void setUseBlock(Event.Result triggerBlock)
         {
             this.useBlock = triggerBlock;
         }
@@ -190,9 +193,41 @@ public class PlayerInteractEvent extends PlayerEvent
          * DEFAULT: The item will be used if the block fails.
          * ALLOW: The item will always be used.
          */
-        public void setUseItem(Result triggerItem)
+        public void setUseItem(Event.Result triggerItem)
         {
             this.useItem = triggerItem;
+        }
+
+        /**
+         * {@link #getUseBlock()} as Cleanroom's {@link com.cleanroommc.cleanroom.event.Event.Result}.
+         */
+        public com.cleanroommc.cleanroom.event.Event.Result useBlock()
+        {
+            return com.cleanroommc.cleanroom.event.Event.Result.valueOf(getUseBlock().name());
+        }
+
+        /**
+         * {@link #setUseBlock} with Cleanroom's {@link com.cleanroommc.cleanroom.event.Event.Result}.
+         */
+        public void useBlock(com.cleanroommc.cleanroom.event.Event.Result result)
+        {
+            setUseBlock(Event.Result.valueOf(result.name()));
+        }
+
+        /**
+         * {@link #getUseItem()} as Cleanroom's {@link com.cleanroommc.cleanroom.event.Event.Result}.
+         */
+        public com.cleanroommc.cleanroom.event.Event.Result useItem()
+        {
+            return com.cleanroommc.cleanroom.event.Event.Result.valueOf(getUseItem().name());
+        }
+
+        /**
+         * {@link #setUseItem} with Cleanroom's {@link com.cleanroommc.cleanroom.event.Event.Result}.
+         */
+        public void useItem(com.cleanroommc.cleanroom.event.Event.Result result)
+        {
+            setUseItem(Event.Result.valueOf(result.name()));
         }
 
         @Override
@@ -215,7 +250,7 @@ public class PlayerInteractEvent extends PlayerEvent
      * If we are on the client and result is not {@link EnumActionResult#SUCCESS}, the client will then continue to other hands.
      */
     @Cancelable
-    public static class RightClickItem extends PlayerInteractEvent
+    public static class RightClickItem extends PlayerInteractEvent implements Cancellable
     {
         public RightClickItem(EntityPlayer player, EnumHand hand)
         {
@@ -249,10 +284,11 @@ public class PlayerInteractEvent extends PlayerEvent
      * Therefore, in creative mode, {@link #setUseBlock} and {@link #setUseItem} have no effect.
      */
     @Cancelable
-    public static class LeftClickBlock extends PlayerInteractEvent
+    public static class LeftClickBlock extends PlayerInteractEvent implements Cancellable
     {
-        private Result useBlock = DEFAULT;
-        private Result useItem = DEFAULT;
+        private Event.Result useBlock = DEFAULT;
+        private Event.Result useItem = DEFAULT;
+
         private final Vec3d hitVec;
 
         public LeftClickBlock(EntityPlayer player, BlockPos pos, EnumFacing face, Vec3d hitVec)
@@ -272,7 +308,7 @@ public class PlayerInteractEvent extends PlayerEvent
         /**
          * @return If {@link net.minecraft.block.Block#onBlockClicked} should be called. Changing this has no effect in creative mode
          */
-        public Result getUseBlock()
+        public Event.Result getUseBlock()
         {
             return useBlock;
         }
@@ -280,19 +316,51 @@ public class PlayerInteractEvent extends PlayerEvent
         /**
          * @return If the block should be attempted to be mined with the current item. Changing this has no effect in creative mode
          */
-        public Result getUseItem()
+        public Event.Result getUseItem()
         {
             return useItem;
         }
 
-        public void setUseBlock(Result triggerBlock)
+        public void setUseBlock(Event.Result triggerBlock)
         {
             this.useBlock = triggerBlock;
         }
 
-        public void setUseItem(Result triggerItem)
+        public void setUseItem(Event.Result triggerItem)
         {
             this.useItem = triggerItem;
+        }
+
+        /**
+         * {@link #getUseBlock()} as Cleanroom's {@link com.cleanroommc.cleanroom.event.Event.Result}.
+         */
+        public com.cleanroommc.cleanroom.event.Event.Result useBlock()
+        {
+            return com.cleanroommc.cleanroom.event.Event.Result.valueOf(getUseBlock().name());
+        }
+
+        /**
+         * {@link #setUseBlock} with Cleanroom's {@link com.cleanroommc.cleanroom.event.Event.Result}.
+         */
+        public void useBlock(com.cleanroommc.cleanroom.event.Event.Result result)
+        {
+            setUseBlock(Event.Result.valueOf(result.name()));
+        }
+
+        /**
+         * {@link #getUseItem()} as Cleanroom's {@link com.cleanroommc.cleanroom.event.Event.Result}.
+         */
+        public com.cleanroommc.cleanroom.event.Event.Result useItem()
+        {
+            return com.cleanroommc.cleanroom.event.Event.Result.valueOf(getUseItem().name());
+        }
+
+        /**
+         * {@link #setUseItem} with Cleanroom's {@link com.cleanroommc.cleanroom.event.Event.Result}.
+         */
+        public void useItem(com.cleanroommc.cleanroom.event.Event.Result result)
+        {
+            setUseItem(Event.Result.valueOf(result.name()));
         }
 
         @Override

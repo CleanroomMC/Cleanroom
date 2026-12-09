@@ -21,7 +21,6 @@ public class IBXM {
 	private int pattern_loop_count, pattern_loop_channel;
 
 	public IBXM( int sample_rate ) {
-        
 /** MODIFIED 13 Oct 2009 by Paul Lamb **/
 //		System.out.println( VERSION );
 /***************************************/

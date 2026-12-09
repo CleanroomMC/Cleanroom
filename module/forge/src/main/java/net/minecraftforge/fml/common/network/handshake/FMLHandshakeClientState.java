@@ -25,6 +25,8 @@ import io.netty.channel.ChannelHandlerContext;
 import java.util.Map;
 import java.util.function.Consumer;
 
+import com.cleanroommc.cleanroom.strata.sync.StrataSyncClient;
+import com.cleanroommc.cleanroom.common.network.CleanroomHandshake;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Multimap;
 import com.google.common.util.concurrent.Futures;
@@ -36,7 +38,6 @@ import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.fml.common.network.handshake.FMLHandshakeMessage.ServerHello;
 import net.minecraftforge.fml.common.network.internal.FMLMessage;
-import net.minecraftforge.fml.common.network.internal.FMLNetworkHandler;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.registries.ForgeRegistry;
 import net.minecraftforge.registries.GameData;
@@ -69,35 +70,27 @@ enum FMLHandshakeClientState implements IHandshakeState<FMLHandshakeClientState>
         @Override
         public void accept(ChannelHandlerContext ctx, FMLHandshakeMessage msg, Consumer<? super FMLHandshakeClientState> cons)
         {
-            boolean isVanilla = msg == null;
-            if (isVanilla)
+            if (msg == null)
             {
-                cons.accept(DONE);
-            }
-            else
-            {
-                cons.accept(WAITINGSERVERDATA);
-            }
-            // write our custom packet registration, always
-            ctx.writeAndFlush(FMLHandshakeMessage.makeCustomChannelRegistration(NetworkRegistry.INSTANCE.channelNamesFor(Side.CLIENT)));
-            if (isVanilla)
-            {
-                NetworkDispatcher dispatcher = ctx.channel().attr(NetworkDispatcher.FML_DISPATCHER).get();
-                dispatcher.abortClientHandshake("VANILLA");
-                // VANILLA login
+                cons.accept(ERROR);
+                ctx.channel().attr(NetworkDispatcher.FML_DISPATCHER).get().rejectHandshake(CleanroomHandshake.CLEANROOM_SERVER_REQUIRED);
                 return;
             }
+            cons.accept(WAITINGSERVERDATA);
+            ctx.writeAndFlush(FMLHandshakeMessage.makeCustomChannelRegistration(NetworkRegistry.INSTANCE.channelNamesFor(Side.CLIENT)));
 
             ServerHello serverHelloPacket = (FMLHandshakeMessage.ServerHello)msg;
+            NetworkDispatcher dispatcher = ctx.channel().attr(NetworkDispatcher.FML_DISPATCHER).get();
             FMLLog.log.info("Server protocol version {}", Integer.toHexString(serverHelloPacket.protocolVersion()));
             if (serverHelloPacket.protocolVersion() > 1)
             {
                 // Server sent us an extra dimension for the logging in player - stash it for retrieval later
-                NetworkDispatcher dispatcher = ctx.channel().attr(NetworkDispatcher.FML_DISPATCHER).get();
                 dispatcher.setOverrideDimension(serverHelloPacket.overrideDim());
             }
             ctx.writeAndFlush(new FMLHandshakeMessage.ClientHello()).addListener(ChannelFutureListener.FIRE_EXCEPTION_ON_FAILURE);
-            ctx.writeAndFlush(new FMLHandshakeMessage.ModList(Loader.instance().getActiveModList())).addListener(ChannelFutureListener.FIRE_EXCEPTION_ON_FAILURE);
+            FMLHandshakeMessage.ModList modList = new FMLHandshakeMessage.ModList(Loader.instance().getActiveModList());
+            modList.cleanroom = StrataSyncClient.handshake(dispatcher.manager, modList.cleanroomBudget());
+            ctx.writeAndFlush(modList).addListener(ChannelFutureListener.FIRE_EXCEPTION_ON_FAILURE);
         }
     },
 
@@ -106,7 +99,8 @@ enum FMLHandshakeClientState implements IHandshakeState<FMLHandshakeClientState>
         @Override
         public void accept(ChannelHandlerContext ctx, FMLHandshakeMessage msg, Consumer<? super FMLHandshakeClientState> cons)
         {
-            String modRejections = FMLNetworkHandler.checkModList((FMLHandshakeMessage.ModList) msg, Side.SERVER);
+            FMLHandshakeMessage.ModList serverModList = (FMLHandshakeMessage.ModList) msg;
+            String modRejections = serverModList.cleanroom.join(ctx.channel().attr(NetworkDispatcher.FML_DISPATCHER).get().manager, serverModList.modList());
             if (modRejections != null)
             {
                 cons.accept(ERROR);

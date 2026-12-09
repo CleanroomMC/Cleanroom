@@ -21,6 +21,7 @@ package net.minecraftforge.client;
 
 import java.util.Map;
 
+import com.cleanroommc.cleanroom.strata.client.AsyncModelLoad;
 import com.google.common.collect.Maps;
 
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -77,6 +78,8 @@ public class ItemModelMesherForge extends ItemModelMesher
             models.put(key, mods);
         }
         locs.put(meta, location);
+        // the first load's deferred RenderItem reload rebuilds the cache
+        if (!AsyncModelLoad.pending())
         mods.put(meta, getModelManager().getModel(location));
     }
 

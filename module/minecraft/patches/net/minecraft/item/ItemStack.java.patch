@@ -9,18 +9,20 @@
      public static final ItemStack EMPTY = new ItemStack((Item)null);
      public static final DecimalFormat DECIMALFORMAT = new DecimalFormat("#.##");
      /** Size of the stack. */
-@@ -69,6 +69,10 @@
+@@ -69,6 +69,12 @@
      private Block canPlaceOnCacheBlock;
      private boolean canPlaceOnCacheResult;
  
 +    private net.minecraftforge.registries.IRegistryDelegate<Item> delegate;
 +    private net.minecraftforge.common.capabilities.CapabilityDispatcher capabilities;
 +    private NBTTagCompound capNBT;
++    /** 0 until the capabilities build, 1 while they do and 2 after. */
++    private volatile byte capabilitiesState;
 +
      public ItemStack(Block blockIn) {
          this(blockIn, 1);
      }
-@@ -89,7 +93,9 @@
+@@ -89,7 +95,9 @@
          this(itemIn, amount, 0);
      }
  
@@ -31,7 +33,7 @@
          this.item = itemIn;
          this.itemDamage = meta;
          this.stackSize = amount;
-@@ -98,6 +104,7 @@
+@@ -98,6 +106,7 @@
          }
  
          this.updateEmptyState();
@@ -39,7 +41,7 @@
      }
  
      private void updateEmptyState() {
-@@ -105,7 +112,8 @@
+@@ -105,7 +114,8 @@
      }
  
      public ItemStack(NBTTagCompound compound) {
@@ -49,7 +51,7 @@
          this.stackSize = compound.getByte("Count");
          this.itemDamage = Math.max(0, compound.getShort("Damage"));
          if (compound.hasKey("tag", 10)) {
-@@ -116,12 +124,17 @@
+@@ -116,17 +126,20 @@
          }
  
          this.updateEmptyState();
@@ -66,9 +68,15 @@
 -        } else if (this.item == null || this.item == Item.getItemFromBlock(Blocks.AIR)) {
 +        } else if (this.getItemRaw() == null || this.getItemRaw() == Items.AIR) {
              return true;
+-        } else if (this.stackSize <= 0) {
+-            return true;
          } else {
-             return this.stackSize <= 0 ? true : this.itemDamage < -32768 || this.itemDamage > 65535;
-@@ -144,7 +157,7 @@
+-            return this.itemDamage < -32768 || this.itemDamage > 65535;
++            return this.stackSize <= 0 ? true : this.itemDamage < -32768 || this.itemDamage > 65535;
+         }
+     }
+ 
+@@ -146,7 +159,7 @@
  
      /** Returns the object corresponding to the stack. */
      public Item getItem() {
@@ -77,7 +85,7 @@
      }
  
      /** Called when the player uses this ItemStack on a Block (right-click). Places blocks, etc. (Legacy name: tryPlaceItemIntoWorld) */
-@@ -158,6 +171,7 @@
+@@ -160,6 +173,7 @@
          float hitY,
          float hitZ
      ) {
@@ -85,7 +93,7 @@
          EnumActionResult enumactionresult = this.getItem()
              .onItemUse(playerIn, worldIn, pos, hand, side, hitX, hitY, hitZ);
          if (enumactionresult == EnumActionResult.SUCCESS) {
-@@ -167,6 +181,26 @@
+@@ -169,6 +183,26 @@
          return enumactionresult;
      }
  
@@ -112,14 +120,12 @@
      public float getDestroySpeed(IBlockState blockIn) {
          return this.getItem().getDestroySpeed(this, blockIn);
      }
-@@ -191,12 +225,17 @@
+@@ -193,12 +227,15 @@
              nbt.setTag("tag", this.stackTagCompound);
          }
  
-+        if (this.capabilities != null) {
-+            NBTTagCompound cnbt = this.capabilities.serializeNBT();
-+            if (!cnbt.isEmpty()) nbt.setTag("ForgeCaps", cnbt);
-+        }
++        NBTTagCompound cnbt = this.writeCapabilities();
++        if (cnbt != null && !cnbt.isEmpty()) nbt.setTag("ForgeCaps", cnbt);
 +
          return nbt;
      }
@@ -131,16 +137,19 @@
      }
  
      /** Returns true if the ItemStack can hold 2 or more units of the item. */
-@@ -209,7 +248,7 @@
+@@ -210,10 +247,8 @@
+     public boolean isItemStackDamageable() {
          if (this.isEmpty) {
              return false;
+-        } else if (this.item.getMaxDamage() <= 0) {
+-            return false;
          } else {
--            return this.item.getMaxDamage() <= 0 ? false : !this.hasTagCompound() || !this.getTagCompound().getBoolean("Unbreakable");
+-            return !this.hasTagCompound() || !this.getTagCompound().getBoolean("Unbreakable");
 +            return this.item.getMaxDamage(this) <= 0 ? false : !this.hasTagCompound() || !this.getTagCompound().getBoolean("Unbreakable");
          }
      }
  
-@@ -219,27 +258,24 @@
+@@ -223,27 +258,24 @@
  
      /** returns true when a damageable item is damaged */
      public boolean isItemDamaged() {
@@ -173,18 +182,18 @@
      }
  
      /** Attempts to damage the ItemStack with par1 amount of damage, If the ItemStack has the Unbreaking enchantment there is a chance for each point of damage to be negated. Returns true if it takes more damage than getMaxDamage(). Returns false otherwise or if the ItemStack can't be damaged or if all points of damage are negated. */
-@@ -268,8 +304,8 @@
-             CriteriaTriggers.ITEM_DURABILITY_CHANGED.trigger(damager, this, this.itemDamage + amount);
-         }
+@@ -271,8 +303,8 @@
+                 CriteriaTriggers.ITEM_DURABILITY_CHANGED.trigger(damager, this, this.itemDamage + amount);
+             }
  
--        this.itemDamage += amount;
--        return this.itemDamage > this.getMaxDamage();
-+        setItemDamage(getItemDamage() + amount); //Redirect through Item's callback if applicable.
-+        return getItemDamage() > getMaxDamage();
+-            this.itemDamage += amount;
+-            return this.itemDamage > this.getMaxDamage();
++            setItemDamage(getItemDamage() + amount); //Redirect through Item's callback if applicable.
++            return getItemDamage() > getMaxDamage();
+         }
      }
  
-     /** Damages the item in the ItemStack */
-@@ -308,7 +344,7 @@
+@@ -312,7 +344,7 @@
  
      /** Check whether the given Block can be harvested using this ItemStack. */
      public boolean canHarvestBlock(IBlockState blockIn) {
@@ -193,7 +202,7 @@
      }
  
      public boolean interactWithEntity(EntityPlayer playerIn, EntityLivingBase entityIn, EnumHand hand) {
-@@ -317,13 +353,27 @@
+@@ -321,13 +353,20 @@
  
      /** Returns a new stack with the same properties. */
      public ItemStack copy() {
@@ -210,22 +219,15 @@
 -            itemstack.stackTagCompound = this.stackTagCompound.copy();
 +            copy.stackTagCompound = this.stackTagCompound.copy();
          }
-+        if (this.capabilities != null) {
-+            copy.capNBT = this.capabilities.serializeNBT();
-+        }
-+        copy.delegate = this.delegate;
-+        net.minecraftforge.common.capabilities.ICapabilityProvider provider = copy.item.initCapabilities(copy, copy.capNBT);
-+        copy.capabilities = net.minecraftforge.event.ForgeEventFactory.gatherCapabilities(copy, provider);
-+        if (copy.capNBT != null && copy.capabilities != null) {
-+            copy.capabilities.deserializeNBT(copy.capNBT);
-+        }
++        copy.capNBT = this.writeCapabilities();
++        copy.forgeInit();
  
 -        return itemstack;
 +        return copy;
      }
  
      public static boolean areItemStackTagsEqual(ItemStack stackA, ItemStack stackB) {
-@@ -333,8 +383,8 @@
+@@ -337,8 +376,8 @@
              return false;
          } else {
              return stackA.stackTagCompound == null && stackB.stackTagCompound != null
@@ -236,7 +238,7 @@
          }
      }
  
-@@ -357,8 +407,8 @@
+@@ -361,8 +400,8 @@
              return false;
          } else {
              return this.stackTagCompound == null && other.stackTagCompound != null
@@ -247,15 +249,7 @@
          }
      }
  
-@@ -646,6 +696,7 @@
-                                     I18n.translateToLocal("attribute.name." + entry.getKey())
-                                 )
-                         );
-+                        list.add(" " + I18n.translateToLocalFormatted("attribute.modifier.equals." + attributemodifier.getOperation(), DECIMALFORMAT.format(d1), I18n.translateToLocal("attribute.name." + (String)entry.getKey())));
-                     }
-                 }
-             }
-@@ -700,6 +751,7 @@
+@@ -704,6 +743,7 @@
              }
          }
  
@@ -263,7 +257,7 @@
          return list;
      }
  
-@@ -708,6 +760,7 @@
+@@ -712,6 +752,7 @@
          return this.getItem().hasEffect(this);
      }
  
@@ -271,7 +265,7 @@
      public EnumRarity getRarity() {
          return this.getItem().getRarity(this);
      }
-@@ -808,7 +861,7 @@
+@@ -812,7 +853,7 @@
                  }
              }
          } else {
@@ -280,7 +274,7 @@
          }
  
          return multimap;
-@@ -844,7 +897,7 @@
+@@ -848,7 +889,7 @@
          if (!this.isEmpty) {
              NBTTagCompound nbttagcompound = this.writeToNBT(new NBTTagCompound());
              itextcomponent.getStyle().setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_ITEM, new TextComponentString(nbttagcompound.toString())));
@@ -289,20 +283,24 @@
          }
  
          return itextcomponent;
-@@ -925,4 +978,110 @@
+@@ -929,4 +970,157 @@
      public void shrink(int quantity) {
          this.grow(-quantity);
      }
 +
 +    @Override
 +    public boolean hasCapability(net.minecraftforge.common.capabilities.Capability<?> capability, @Nullable net.minecraft.util.EnumFacing facing) {
-+        return this.isEmpty  || this.capabilities == null ? false : this.capabilities.hasCapability(capability, facing);
++        if (this.isEmpty) return false;
++        net.minecraftforge.common.capabilities.CapabilityDispatcher capabilities = this.capabilities();
++        return capabilities != null && capabilities.hasCapability(capability, facing);
 +    }
 +
 +    @Override
 +    @Nullable
 +    public <T> T getCapability(net.minecraftforge.common.capabilities.Capability<T> capability, @Nullable net.minecraft.util.EnumFacing facing) {
-+        return this.isEmpty  || this.capabilities == null ? null : this.capabilities.getCapability(capability, facing);
++        if (this.isEmpty) return null;
++        net.minecraftforge.common.capabilities.CapabilityDispatcher capabilities = this.capabilities();
++        return capabilities == null ? null : capabilities.getCapability(capability, facing);
 +    }
 +
 +    public void deserializeNBT(NBTTagCompound nbt) {
@@ -319,14 +317,12 @@
 +    }
 +
 +    public boolean areCapsCompatible(ItemStack other) {
-+        if (this.capabilities == null) {
-+            if (other.capabilities == null) {
-+                return true;
-+            } else {
-+                return other.capabilities.areCompatible(null);
-+            }
++        net.minecraftforge.common.capabilities.CapabilityDispatcher capabilities = this.capabilities();
++        net.minecraftforge.common.capabilities.CapabilityDispatcher others = other.capabilities();
++        if (capabilities == null) {
++            return others == null || others.areCompatible(null);
 +        } else {
-+            return this.capabilities.areCompatible(other.capabilities);
++            return capabilities.areCompatible(others);
 +        }
 +    }
 +
@@ -337,10 +333,55 @@
 +        Item item = getItemRaw();
 +        if (item != null) {
 +            this.delegate = item.delegate;
++            if (this.capabilitiesState == 2) {
++                // a mod swapped the item in place, so the old item's dispatcher goes
++                this.capabilities = null;
++                this.capabilitiesState = 0;
++            }
++            if (item.eagerCapabilities) this.capabilities();
++        }
++    }
++
++    /**
++     * Builds the capabilities the first time one is asked for, so stacks that never carry one skip
++     * AttachCapabilitiesEvent. Items that override initCapabilities build them with the stack.
++     */
++    @Nullable
++    private net.minecraftforge.common.capabilities.CapabilityDispatcher capabilities() {
++        if (this.capabilitiesState != 2) this.buildCapabilities();
++        return this.capabilities;
++    }
++
++    private synchronized void buildCapabilities() {
++        Item item = getItemRaw();
++        // a provider or listener that asks the stack for a capability meanwhile finds none
++        if (this.capabilitiesState != 0) return;
++        this.capabilitiesState = 1;
++        try {
++            if (item == null) return;
 +            net.minecraftforge.common.capabilities.ICapabilityProvider provider = item.initCapabilities(this, this.capNBT);
 +            this.capabilities = net.minecraftforge.event.ForgeEventFactory.gatherCapabilities(this, provider);
 +            if (this.capNBT != null && this.capabilities != null) this.capabilities.deserializeNBT(this.capNBT);
++        } finally {
++            this.capabilitiesState = 2;
 +        }
++    }
++
++    /**
++     * What the capabilities serialize to, with the data the stack was given that none of them claims.
++     */
++    @Nullable
++    private NBTTagCompound writeCapabilities() {
++        net.minecraftforge.common.capabilities.CapabilityDispatcher capabilities = this.capabilitiesState == 2 ? this.capabilities : null;
++        NBTTagCompound given = this.capNBT;
++        if (capabilities == null) return given == null ? null : given.copy();
++        NBTTagCompound written = capabilities.serializeNBT();
++        if (given != null) {
++            for (String name : given.getKeySet()) {
++                if (!written.hasKey(name)) written.setTag(name, given.getTag(name).copy());
++            }
++        }
++        return written;
 +    }
 +
 +    /**

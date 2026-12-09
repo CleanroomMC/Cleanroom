@@ -22,6 +22,7 @@ package net.minecraftforge.client.resource;
 import javax.annotation.Nullable;
 import java.util.function.Predicate;
 
+import com.cleanroommc.cleanroom.strata.ClientStrataHooks;
 import net.minecraftforge.common.ForgeModContainer;
 
 /**
@@ -48,7 +49,7 @@ public enum SelectiveReloadStateHandler
             throw new IllegalStateException("Recursive resource reloading detected");
         }
 
-        this.currentPredicate = resourcePredicate;
+        this.currentPredicate = ClientStrataHooks.selection(resourcePredicate);
     }
 
     /**

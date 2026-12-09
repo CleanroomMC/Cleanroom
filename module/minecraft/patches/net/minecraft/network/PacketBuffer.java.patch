@@ -1,5 +1,14 @@
 --- original/net/minecraft/network/PacketBuffer.java
 +++ modified/net/minecraft/network/PacketBuffer.java
+@@ -250,7 +250,7 @@
+             this.readerIndex(i);
+ 
+             try {
+-                return CompressedStreamTools.read(new ByteBufInputStream(this), new NBTSizeTracker(2097152L));
++                return CompressedStreamTools.read(new ByteBufInputStream(this), com.cleanroommc.cleanroom.common.network.LargePacketHooks.nbtTracker(new NBTSizeTracker(2097152L)));
+             } catch (IOException ioexception) {
+                 throw new EncoderException(ioexception);
+             }
 @@ -267,7 +267,7 @@
              this.writeShort(stack.getMetadata());
              NBTTagCompound nbttagcompound = null;
@@ -9,12 +18,12 @@
              }
  
              this.writeCompoundTag(nbttagcompound);
-@@ -286,7 +286,7 @@
-         int j = this.readByte();
-         int k = this.readShort();
-         ItemStack itemstack = new ItemStack(Item.getItemById(i), j, k);
--        itemstack.setTagCompound(this.readCompoundTag());
-+        itemstack.getItem().readNBTShareTag(itemstack, this.readCompoundTag());
-         return itemstack;
+@@ -285,7 +285,7 @@
+             int j = this.readByte();
+             int k = this.readShort();
+             ItemStack itemstack = new ItemStack(Item.getItemById(i), j, k);
+-            itemstack.setTagCompound(this.readCompoundTag());
++            itemstack.getItem().readNBTShareTag(itemstack, this.readCompoundTag());
+             return itemstack;
+         }
      }
- 

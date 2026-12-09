@@ -1,0 +1,37 @@
+--- original/net/minecraft/stats/StatBase.java
++++ modified/net/minecraft/stats/StatBase.java
+@@ -97,9 +97,9 @@
+         if (StatList.ID_TO_STAT_MAP.containsKey(this.statId)) {
+             throw new RuntimeException(
+                 "Duplicate stat id: \""
+-                    + StatList.ID_TO_STAT_MAP.get(this.statId).statName
++                    + StatList.ID_TO_STAT_MAP.get(this.statId).createStatName()
+                     + "\" and \""
+-                    + this.statName
++                    + this.createStatName()
+                     + "\" at id "
+                     + this.statId
+             );
+@@ -115,8 +115,12 @@
+         return this.formatter.format(number);
+     }
+ 
++    protected ITextComponent createStatName() {
++        return this.statName;
++    }
++
+     public ITextComponent getStatName() {
+-        ITextComponent itextcomponent = this.statName.createCopy();
++        ITextComponent itextcomponent = this.createStatName().createCopy();
+         itextcomponent.getStyle().setColor(TextFormatting.GRAY);
+         return itextcomponent;
+     }
+@@ -143,7 +147,7 @@
+         return "Stat{id="
+             + this.statId
+             + ", nameId="
+-            + this.statName
++            + this.createStatName()
+             + ", awardLocallyOnly="
+             + this.isIndependent
+             + ", formatter="

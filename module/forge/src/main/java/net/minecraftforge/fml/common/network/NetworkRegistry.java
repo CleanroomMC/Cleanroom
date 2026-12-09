@@ -28,6 +28,7 @@ import java.util.Collection;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.stream.Collectors;
 
 import net.minecraft.entity.player.EntityPlayer;
@@ -46,6 +47,7 @@ import net.minecraftforge.fml.common.network.internal.NetworkModHolder;
 import net.minecraftforge.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 import net.minecraftforge.fml.relauncher.Side;
 
+import com.cleanroommc.cleanroom.mod.Zones;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Maps;
 
@@ -59,7 +61,8 @@ public enum NetworkRegistry
 {
     INSTANCE;
     private EnumMap<Side,Map<String,FMLEmbeddedChannel>> channels = Maps.newEnumMap(Side.class);
-    private Map<ModContainer, NetworkModHolder> registry = Maps.newHashMap();
+    // mods register while they are constructed in parallel
+    private Map<ModContainer, NetworkModHolder> registry = Maps.newConcurrentMap();
     private Map<ModContainer, IGuiHandler> serverGuiHandlers = Maps.newHashMap();
     private Map<ModContainer, IGuiHandler> clientGuiHandlers = Maps.newHashMap();
 
@@ -147,7 +150,7 @@ public enum NetworkRegistry
      * @param handlers
      * @return
      */
-    public EnumMap<Side,FMLEmbeddedChannel> newChannel(String name, ChannelHandler... handlers)
+    public synchronized EnumMap<Side,FMLEmbeddedChannel> newChannel(String name, ChannelHandler... handlers)
     {
         if (channels.get(Side.CLIENT).containsKey(name) || channels.get(Side.SERVER).containsKey(name) || name.startsWith("MC|") || name.startsWith("\u0001") || name.startsWith("FML"))
         {
@@ -193,7 +196,7 @@ public enum NetworkRegistry
      * @param handlers Some {@link ChannelHandler} for the channel
      * @return an {@link EnumMap} of the pair of channels. keys are {@link Side}. There will always be two entries.
      */
-    public EnumMap<Side,FMLEmbeddedChannel> newChannel(ModContainer container, String name, ChannelHandler... handlers)
+    public synchronized EnumMap<Side,FMLEmbeddedChannel> newChannel(ModContainer container, String name, ChannelHandler... handlers)
     {
         if (channels.get(Side.CLIENT).containsKey(name) || channels.get(Side.SERVER).containsKey(name) || name.startsWith("MC|") || name.startsWith("\u0001") || (name.startsWith("FML") && !("FML".equals(container.getModId()))))
         {
@@ -222,6 +225,7 @@ public enum NetworkRegistry
      */
     public void registerGuiHandler(Object mod, IGuiHandler handler)
     {
+        Zones.NETWORK.write();
         ModContainer mc = FMLCommonHandler.instance().findContainerFor(mod);
         if (mc == null)
         {
@@ -298,22 +302,12 @@ public enum NetworkRegistry
     {
         NetworkModHolder networkModHolder = new NetworkModHolder(fmlModContainer, clazz, remoteVersionRange, asmHarvestedData);
         registry.put(fmlModContainer, networkModHolder);
-        networkModHolder.testVanillaAcceptance();
     }
 
-    public boolean isVanillaAccepted(Side from)
+    public void register(ModContainer container, BiFunction<Map<String,String>, Side, String> compatibility)
     {
-        return registry.values().stream()
-                .allMatch(mod -> mod.acceptsVanilla(from));
-    }
-
-    public Collection<String> getRequiredMods(Side from)
-    {
-        return registry.values().stream()
-                .filter(mod -> !mod.acceptsVanilla(from))
-                .map(mod -> mod.getContainer().getName())
-                .sorted()
-                .collect(Collectors.toList());
+        NetworkModHolder networkModHolder = new NetworkModHolder(container, compatibility);
+        registry.put(container, networkModHolder);
     }
 
     public Map<ModContainer,NetworkModHolder> registry()

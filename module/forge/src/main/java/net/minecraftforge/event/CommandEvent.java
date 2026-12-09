@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraft.command.CommandHandler;
 import net.minecraftforge.client.ClientCommandHandler;
 import net.minecraftforge.common.MinecraftForge;
@@ -45,7 +46,7 @@ import net.minecraft.command.ICommandSender;
  * This event is fired on the {@link MinecraftForge#EVENT_BUS}.<br>
  **/
 @Cancelable
-public class CommandEvent extends Event
+public class CommandEvent extends Event implements Cancellable
 {
 
     private final ICommand command;

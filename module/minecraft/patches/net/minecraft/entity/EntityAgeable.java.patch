@@ -9,12 +9,12 @@
                  if (oclass != null && this.getClass() == oclass) {
                      EntityAgeable entityageable = this.createChild(this);
                      if (entityageable != null) {
-@@ -63,7 +63,7 @@
+@@ -62,7 +62,7 @@
+         if (stack.getItem() != Items.SPAWN_EGG) {
              return false;
+         } else {
+-            Class<? extends Entity> oclass = EntityList.REGISTRY.getObject(ItemMonsterPlacer.getNamedIdFrom(stack));
++            Class<? extends Entity> oclass = EntityList.getClass(ItemMonsterPlacer.getNamedIdFrom(stack));
+             return oclass != null && entityClass == oclass;
          }
- 
--        Class<? extends Entity> oclass = EntityList.REGISTRY.getObject(ItemMonsterPlacer.getNamedIdFrom(stack));
-+        Class<? extends Entity> oclass = EntityList.getClass(ItemMonsterPlacer.getNamedIdFrom(stack));
-         return oclass != null && entityClass == oclass;
      }
- 

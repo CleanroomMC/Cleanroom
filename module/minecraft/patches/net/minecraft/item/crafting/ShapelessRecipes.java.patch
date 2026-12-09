@@ -39,11 +39,12 @@
          }
  
          return nonnulllist;
-@@ -58,30 +60,30 @@
+@@ -58,30 +60,31 @@
      /** Used to check if a recipe matches current crafting inventory */
      @Override
      public boolean matches(InventoryCrafting inv, World worldIn) {
 -        List<Ingredient> list = Lists.newArrayList(this.recipeItems);
++        boolean simple = this.isSimple && com.cleanroommc.cleanroom.label.LabelIngredient.allSimple(this.recipeItems);
 +        int ingredientCount = 0;
 +        net.minecraft.client.util.RecipeItemHelper recipeItemHelper = new net.minecraft.client.util.RecipeItemHelper();
 +        List<ItemStack> inputs = Lists.newArrayList();
@@ -66,7 +67,7 @@
 -                        return false;
 -                    }
 +                    ++ingredientCount;
-+                    if (this.isSimple)
++                    if (simple)
 +                        recipeItemHelper.accountStack(itemstack, 1);
 +                    else
 +                        inputs.add(itemstack);
@@ -78,14 +79,14 @@
 +        if (ingredientCount != this.recipeItems.size())
 +            return false;
 +
-+        if (this.isSimple)
-+            return recipeItemHelper.canCraft(this, null);
++        if (simple)
++            return recipeItemHelper.canCraft(this, null) && com.cleanroommc.cleanroom.label.LabelIngredient.testsPass(inv, this.recipeItems);
 +
 +        return net.minecraftforge.common.util.RecipeMatcher.findMatches(inputs, this.recipeItems) != null;
      }
  
      /** Returns an Item that is the result of this recipe */
-@@ -118,7 +120,6 @@
+@@ -116,7 +119,6 @@
          return nonnulllist;
      }
  

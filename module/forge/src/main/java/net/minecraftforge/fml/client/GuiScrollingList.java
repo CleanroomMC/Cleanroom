@@ -185,7 +185,6 @@ public abstract class GuiScrollingList
         }
     }
 
-
     public void handleMouseInput(int mouseX, int mouseY) throws IOException
     {
         boolean isHovering = mouseX >= this.left && mouseX <= this.left + this.listWidth &&

@@ -19,6 +19,7 @@
 
 package net.minecraftforge.client.event;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
 import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraft.client.renderer.RenderGlobal;
@@ -31,7 +32,7 @@ import net.minecraft.client.renderer.RenderGlobal;
  * TODO This may get merged in 11 with RenderSpecificHandEvent to make a generic hand rendering
  */
 @Cancelable
-public class RenderHandEvent extends Event
+public class RenderHandEvent extends Event implements Cancellable
 {
     private final RenderGlobal context;
     private final float partialTicks;

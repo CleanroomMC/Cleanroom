@@ -24,7 +24,7 @@
      public Chunk loadChunk(int chunkX, int chunkZ) {
          Chunk chunk = new Chunk(this.world, chunkX, chunkZ);
          this.loadedChunks.put(ChunkPos.asLong(chunkX, chunkZ), chunk);
-+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.world.ChunkEvent.Load(chunk));
++        com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.world.ChunkEvent.Load(chunk));
          chunk.markLoaded(true);
 +        if (loadChunkCallback != null) {
 +            loadChunkCallback.accept(chunkX, chunkZ);

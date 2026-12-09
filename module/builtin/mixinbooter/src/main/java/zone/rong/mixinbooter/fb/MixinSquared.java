@@ -17,6 +17,9 @@ import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
+import com.cleanroommc.cleanroom.boot.GameLoader;
+import com.cleanroommc.cleanroom.boot.transform.ClassTarget;
+import net.minecraft.launchwrapper.Launch;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.TypeInsnNode;
 import org.objectweb.asm.tree.VarInsnNode;
@@ -28,7 +31,6 @@ import org.spongepowered.asm.mixin.edit.MixinEdits;
 import org.spongepowered.asm.service.MixinService;
 import org.spongepowered.asm.util.Annotations;
 import org.spongepowered.asm.util.asm.ASM;
-import top.outlands.foundation.TransformerDelegate;
 import zone.rong.mixinbooter.Tags;
 
 import java.lang.annotation.Annotation;
@@ -112,13 +114,25 @@ public final class MixinSquared implements IClassTransformer {
     }
 
     static void install() {
-        TransformerDelegate.registerTransformer(new MixinSquared());
+        ((GameLoader) Launch.classLoader).registerTransformer(new MixinSquared(), MixinSquared::handles);
         MixinEdits.register(new IMixinEditor() {
             @Override
             public void edit(String mixinClassName, ClassNode mixin) {
                 targetHandlers(mixin);
             }
         });
+    }
+
+    static boolean handles(ClassTarget target) {
+        if (target.source() != null && target.source().cleanroomMod()) {
+            return false;
+        }
+        String name = target.name();
+        return !name.startsWith("net/minecraft/")
+                && !name.startsWith("net/minecraftforge/")
+                && !name.startsWith("com/cleanroommc/cleanroom/")
+                && !name.startsWith("com/bawnorton/mixinsquared/")
+                && !name.startsWith(SELF);
     }
 
     public static void init() { }
