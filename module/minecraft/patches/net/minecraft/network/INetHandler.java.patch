@@ -1,0 +1,12 @@
+--- original/net/minecraft/network/INetHandler.java
++++ modified/net/minecraft/network/INetHandler.java
+@@ -5,4 +5,9 @@
+ public interface INetHandler {
+     /** Invoked when disconnecting, the parameter is a ChatComponent describing the reason for termination */
+     void onDisconnect(ITextComponent var1);
++
++    /** Cleanroom: whether this handler left its world for good, so packets still queued for it are dropped. */
++    default boolean hasLeft() {
++        return false;
++    }
+ }

@@ -18,7 +18,7 @@
              bufferedimage = TextureUtil.readBufferedImage(iresource.getInputStream());
          } catch (IOException ioexception) {
              throw new RuntimeException(ioexception);
-@@ -165,7 +165,7 @@
+@@ -166,7 +166,7 @@
          IResource iresource = null;
  
          try {
@@ -27,15 +27,15 @@
              iresource.getInputStream().read(this.glyphWidth);
          } catch (IOException ioexception) {
              throw new RuntimeException(ioexception);
-@@ -176,6 +176,7 @@
+@@ -177,6 +177,7 @@
  
      /** Render the given char */
      private float renderChar(char ch, boolean italic) {
 +        if (ch == 160) return 4.0F; // forge: display nbsp as space. MC-2595
          if (ch == ' ') {
              return 4.0F;
-         }
-@@ -190,7 +191,7 @@
+         } else {
+@@ -191,7 +192,7 @@
          int i = ch % 16 * 8;
          int j = ch / 16 * 8;
          int k = italic ? 1 : 0;
@@ -44,7 +44,7 @@
          int l = this.charWidth[ch];
          float f = l - 0.01F;
          GlStateManager.glBegin(5);
-@@ -216,7 +217,7 @@
+@@ -217,7 +218,7 @@
  
      /** Load one of the /font/glyph_XX.png into a new GL texture and store the texture ID in glyphTextureName array. */
      private void loadGlyphTexture(int page) {
@@ -53,7 +53,7 @@
      }
  
      /** Render a single Unicode character at current (posX,posY) location using one of the /font/glyph_XX.png files... */
-@@ -261,7 +262,7 @@
+@@ -262,7 +263,7 @@
  
      /** Draws the specified string. */
      public int drawString(String text, float x, float y, int color, boolean dropShadow) {
@@ -62,7 +62,7 @@
          this.resetStyles();
          int i;
          if (dropShadow) {
-@@ -316,7 +317,7 @@
+@@ -317,7 +318,7 @@
  
                      int j1 = this.colorCode[i1];
                      this.textColor = j1;
@@ -71,7 +71,7 @@
                  } else if (i1 == 16) {
                      this.randomStyle = true;
                  } else if (i1 == 17) {
-@@ -333,7 +334,7 @@
+@@ -334,7 +335,7 @@
                      this.strikethroughStyle = false;
                      this.underlineStyle = false;
                      this.italicStyle = false;
@@ -80,7 +80,7 @@
                  }
  
                  i++;
-@@ -357,7 +358,7 @@
+@@ -358,7 +359,7 @@
                      c0 = c1;
                  }
  
@@ -89,7 +89,7 @@
                  boolean flag = (c0 == 0 || j == -1 || this.unicodeFlag) && shadow;
                  if (flag) {
                      this.posX -= f1;
-@@ -386,7 +387,15 @@
+@@ -387,7 +388,15 @@
  
                      f++;
                  }
@@ -106,15 +106,15 @@
                      Tessellator tessellator = Tessellator.getInstance();
                      BufferBuilder bufferbuilder = tessellator.getBuffer();
 @@ -451,7 +460,7 @@
-         this.blue = (color >> 8 & 0xFF) / 255.0F;
-         this.green = (color & 0xFF) / 255.0F;
-         this.alpha = (color >> 24 & 0xFF) / 255.0F;
--        GlStateManager.color(this.red, this.blue, this.green, this.alpha);
-+        setColor(this.red, this.blue, this.green, this.alpha);
-         this.posX = x;
-         this.posY = y;
-         this.renderStringAtPos(text, dropShadow);
-@@ -492,6 +501,7 @@
+             this.blue = (color >> 8 & 0xFF) / 255.0F;
+             this.green = (color & 0xFF) / 255.0F;
+             this.alpha = (color >> 24 & 0xFF) / 255.0F;
+-            GlStateManager.color(this.red, this.blue, this.green, this.alpha);
++            setColor(this.red, this.blue, this.green, this.alpha);
+             this.posX = x;
+             this.posY = y;
+             this.renderStringAtPos(text, dropShadow);
+@@ -493,6 +502,7 @@
  
      /** Returns the width of this character as rendered. */
      public int getCharWidth(char character) {
@@ -122,7 +122,7 @@
          if (character == 167) {
              return -1;
          } else if (character == ' ') {
-@@ -580,7 +590,7 @@
+@@ -581,7 +591,7 @@
  
      /** Remove all newline characters from the end of the string */
      private String trimStringNewline(String text) {
@@ -131,7 +131,7 @@
              text = text.substring(0, text.length() - 1);
          }
  
-@@ -625,10 +635,86 @@
+@@ -626,10 +636,86 @@
  
      /** Breaks a string into a list of pieces where the width of each line is always less than or equal to the provided width. Formatting codes will be preserved between lines. */
      public List<String> listFormattedStringToWidth(String str, int wrapWidth) {
@@ -139,7 +139,7 @@
 +        if (str.isEmpty()) {
 +            return java.util.Collections.singletonList("");
 +        }
-+        com.ibm.icu.segmenter.Segments segments = com.cleanroommc.client.ICU4JInstances.SEGMENTER.segment(str);
++        com.ibm.icu.segmenter.Segments segments = com.cleanroommc.cleanroom.client.ICU4JInstances.SEGMENTER.segment(str);
 +        List<String> list = new java.util.ArrayList<>();
 +        StringBuilder line = new StringBuilder();
 +        StringBuilder current = new StringBuilder();
@@ -220,8 +220,8 @@
      String wrapFormattedStringToWidth(String str, int wrapWidth) {
          int i = this.sizeStringToWidth(str, wrapWidth);
          if (str.length() <= i) {
-@@ -642,7 +728,7 @@
-         return s + "\n" + this.wrapFormattedStringToWidth(s1, wrapWidth);
+@@ -643,7 +729,7 @@
+         }
      }
  
 -    /** Determines how many characters from the string will fit into the specified width. */
@@ -229,7 +229,7 @@
      private int sizeStringToWidth(String str, int wrapWidth) {
          int i = str.length();
          int j = 0;
-@@ -725,6 +811,22 @@
+@@ -723,6 +809,22 @@
          return this.bidiFlag;
      }
  

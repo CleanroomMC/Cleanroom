@@ -1,6 +1,25 @@
 --- original/net/minecraft/client/resources/FallbackResourceManager.java
 +++ modified/net/minecraft/client/resources/FallbackResourceManager.java
-@@ -124,6 +124,7 @@
+@@ -20,13 +20,17 @@
+ public class FallbackResourceManager implements IResourceManager {
+     private static final Logger LOGGER = LogManager.getLogger();
+     /** All resource packs for this domain, as ordered by the options menu. Packs later in the list have higher priority than those earlier in the list. */
+-    protected final List<IResourcePack> resourcePacks = Lists.newArrayList();
++    protected final List<IResourcePack> resourcePacks = new com.cleanroommc.cleanroom.strata.client.DomainPacks();
+     private final MetadataSerializer frmMetadataSerializer;
+ 
+     public FallbackResourceManager(MetadataSerializer frmMetadataSerializerIn) {
+         this.frmMetadataSerializer = frmMetadataSerializerIn;
+     }
+ 
++    public IResourcePack[] packs() {
++        return com.cleanroommc.cleanroom.strata.client.DomainPacks.snapshot(this.resourcePacks);
++    }
++
+     public void addResourcePack(IResourcePack resourcePack) {
+         this.resourcePacks.add(resourcePack);
+     }
+@@ -124,6 +128,7 @@
              this.isClosed = true;
          }
  

@@ -19,6 +19,8 @@
 
 package net.minecraftforge.client.model.animation;
 
+import com.cleanroommc.cleanroom.strata.client.StrataResourceManager;
+
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -516,6 +518,10 @@ public class ModelBlockAnimation
     @Nullable
     public TRSRTransformation getPartTransform(IModelState state, BlockPart part, int i)
     {
+        if(joints.isEmpty())
+        {
+            return null;
+        }
         ImmutableCollection<MBJointWeight> infos = getJoint(i);
         if(!infos.isEmpty())
         {
@@ -551,6 +557,12 @@ public class ModelBlockAnimation
      */
     public static ModelBlockAnimation loadVanillaAnimation(IResourceManager manager, ResourceLocation armatureLocation)
     {
+        StrataResourceManager strata = StrataResourceManager.of(manager);
+        // every model asks, and few namespaces have armatures at all
+        if (strata != null && (!strata.hasUnder(armatureLocation.getNamespace(), "armatures/") || !strata.has(armatureLocation)))
+        {
+            return defaultModelBlockAnimation;
+        }
         try
         {
             try (IResource resource = manager.getResource(armatureLocation))

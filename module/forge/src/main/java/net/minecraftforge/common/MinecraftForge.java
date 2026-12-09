@@ -19,24 +19,19 @@
 
 package net.minecraftforge.common;
 
-import com.cleanroommc.common.CleanroomVersion;
+import com.cleanroommc.cleanroom.event.EventScope;
+import com.cleanroommc.cleanroom.event.internal.Space;
+import com.cleanroommc.cleanroom.mod.Mods;
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
 import net.minecraftforge.fml.common.FMLLog;
-import net.minecraftforge.fml.common.ICrashCallable;
 import net.minecraftforge.fml.common.Loader;
-import net.minecraftforge.fml.common.discovery.ASMDataTable;
-import net.minecraftforge.fml.common.discovery.ASMDataTable.ASMData;
 import net.minecraftforge.fml.common.eventhandler.EventBus;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Set;
+import java.util.TreeSet;
 
 import org.apache.logging.log4j.Level;
 
-import com.google.common.collect.Lists;
-
 import net.minecraft.crash.CrashReport;
-import net.minecraft.crash.ICrashReportDetail;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.common.ForgeHooks.SeedEntry;
 import net.minecraftforge.fluids.FluidRegistry;
@@ -54,9 +49,31 @@ public class MinecraftForge
      * ORE_GEN_BUS for ore gen events
      * EVENT_BUS for everything else
      */
-    public static final EventBus EVENT_BUS = new EventBus();
-    public static final EventBus TERRAIN_GEN_BUS = new EventBus();
-    public static final EventBus ORE_GEN_BUS = new EventBus();
+    @HideFromUserdev(replacement = "com.cleanroommc.cleanroom.event.Events")
+    public static final EventBus EVENT_BUS = EventScope.GLOBAL.space().bus();
+    // Lanes of the global scope, so old registrations keep hearing only the bus they used
+    @HideFromUserdev(replacement = "com.cleanroommc.cleanroom.event.Events")
+    public static final EventBus TERRAIN_GEN_BUS = EventBus.lane(EVENT_BUS);
+    @HideFromUserdev(replacement = "com.cleanroommc.cleanroom.event.Events")
+    public static final EventBus ORE_GEN_BUS = EventBus.lane(EVENT_BUS);
+
+    static
+    {
+        // Events.post sends these to the bus Forge always posted them on, so old listeners hear them where they did
+        Space space = EVENT_BUS.space();
+        space.postOn(net.minecraftforge.event.terraingen.InitNoiseGensEvent.class, TERRAIN_GEN_BUS);
+        space.postOn(net.minecraftforge.event.terraingen.InitMapGenEvent.class, TERRAIN_GEN_BUS);
+        space.postOn(net.minecraftforge.event.terraingen.PopulateChunkEvent.Populate.class, TERRAIN_GEN_BUS);
+        space.postOn(net.minecraftforge.event.terraingen.DecorateBiomeEvent.Decorate.class, TERRAIN_GEN_BUS);
+        space.postOn(net.minecraftforge.event.terraingen.SaplingGrowTreeEvent.class, TERRAIN_GEN_BUS);
+        space.postOn(net.minecraftforge.event.terraingen.WorldTypeEvent.InitBiomeGens.class, TERRAIN_GEN_BUS);
+        space.postOn(net.minecraftforge.event.terraingen.WorldTypeEvent.BiomeSize.class, TERRAIN_GEN_BUS);
+        space.postOn(net.minecraftforge.event.terraingen.BiomeEvent.GetVillageBlockID.class, TERRAIN_GEN_BUS);
+        space.postOn(net.minecraftforge.event.terraingen.BiomeEvent.CreateDecorator.class, TERRAIN_GEN_BUS);
+        space.postOn(net.minecraftforge.event.terraingen.OreGenEvent.Pre.class, ORE_GEN_BUS);
+        space.postOn(net.minecraftforge.event.terraingen.OreGenEvent.Post.class, ORE_GEN_BUS);
+        space.postOn(net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.class, ORE_GEN_BUS);
+    }
     public static final String MC_VERSION = Loader.MC_VERSION;
 
     static final ForgeInternalHandler INTERNAL_HANDLER = new ForgeInternalHandler();
@@ -84,7 +101,7 @@ public class MinecraftForge
     */
    public static void initialize()
    {
-       FMLLog.log.info("Cleanroom v{} Initialized", CleanroomVersion.BUILD_VERSION);
+       FMLLog.log.info("Cleanroom v{} Initialized", Mods.get("cleanroom").version());
 
        OreDictionary.getOreName(0);
 
@@ -95,38 +112,5 @@ public class MinecraftForge
 
        //For all the normal CrashReport classes to be defined. We're in MC's classloader so this should all be fine
        new CrashReport("ThisIsFake", new Exception("Not real"));
-   }
-
-
-
-
-   public static void preloadCrashClasses(ASMDataTable table, String modID, Set<String> classes)
-   {
-       //Find all ICrashReportDetail's handlers and preload them.
-       List<String> all = Lists.newArrayList();
-       for (ASMData asm : table.getAll(ICrashReportDetail.class))
-           all.add(asm.getClassName());
-       for (ASMData asm : table.getAll(ICrashCallable.class))
-           all.add(asm.getClassName());
-
-       all.retainAll(classes);
-
-       if (all.size() == 0)
-        return;
-
-       ForgeModContainer.log.debug("Preloading CrashReport Classes");
-       Collections.sort(all); //Sort it because I like pretty output ;)
-       for (String name : all)
-       {
-           ForgeModContainer.log.debug("\t{}", name);
-           try
-           {
-               Class.forName(name.replace('/', '.'), false, MinecraftForge.class.getClassLoader());
-           }
-           catch (Exception e)
-           {
-               FMLLog.log.error("Could not find class for name '{}'.", name, e);
-           }
-       }
    }
 }

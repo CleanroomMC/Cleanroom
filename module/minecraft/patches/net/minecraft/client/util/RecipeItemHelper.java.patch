@@ -1,6 +1,6 @@
 --- original/net/minecraft/client/util/RecipeItemHelper.java
 +++ modified/net/minecraft/client/util/RecipeItemHelper.java
-@@ -21,9 +21,13 @@
+@@ -22,9 +22,13 @@
      public final Int2IntMap itemToCount = new Int2IntOpenHashMap();
  
      public void accountStack(ItemStack stack) {

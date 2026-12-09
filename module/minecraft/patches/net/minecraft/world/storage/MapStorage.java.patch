@@ -1,0 +1,28 @@
+--- original/net/minecraft/world/storage/MapStorage.java
++++ modified/net/minecraft/world/storage/MapStorage.java
+@@ -81,7 +81,6 @@
+             WorldSavedData worldsaveddata = this.loadedDataList.get(i);
+             if (worldsaveddata.isDirty()) {
+                 this.saveData(worldsaveddata);
+-                worldsaveddata.setDirty(false);
+             }
+         }
+     }
+@@ -94,14 +93,17 @@
+                 if (file1 != null) {
+                     NBTTagCompound nbttagcompound = new NBTTagCompound();
+                     nbttagcompound.setTag("data", data.writeToNBT(new NBTTagCompound()));
++                    com.cleanroommc.cleanroom.common.world.SaveHooks.trimData(nbttagcompound, file1, data.mapName);
+                     FileOutputStream fileoutputstream = new FileOutputStream(file1);
+                     CompressedStreamTools.writeCompressed(nbttagcompound, fileoutputstream);
+                     fileoutputstream.close();
+                 }
+             } catch (Exception exception) {
+                 exception.printStackTrace();
++                return;
+             }
+         }
++        data.setDirty(false); // only once written, so data that failed is saved again
+     }
+ 
+     /** Loads the idCounts Map from the 'idcounts' file. */

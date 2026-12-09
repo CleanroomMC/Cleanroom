@@ -34,7 +34,7 @@
 +            if (!this.isSinglePlayer()) {
 +                world.getWorldInfo().setGameType(getGameType());
 +            }
-+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.world.WorldEvent.Load(world));
++            com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.world.WorldEvent.Load(world));
 +        }
 +
 +        this.getPlayerList().setPlayerManager(new WorldServer[]{ overWorld });

@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common.network;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -47,6 +49,7 @@ import net.minecraftforge.fml.relauncher.Side;
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.METHOD)
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.mod.ModSetup.networkCheck")
 public @interface NetworkCheckHandler
 {
 

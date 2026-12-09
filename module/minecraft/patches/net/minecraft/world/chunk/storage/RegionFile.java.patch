@@ -49,37 +49,40 @@
      @Nullable
      public synchronized DataInputStream getChunkDataInputStream(int x, int z) {
          if (this.outOfBounds(x, z)) {
-@@ -94,14 +112,21 @@
-             } else {
-                 int j = i >> 8;
-                 int k = i & 0xFF;
-+                if (k == 255) {
-+                    this.dataFile.seek(j * 4096);
-+                    k = (this.dataFile.readInt() + 4) / 4096 + 1;
-+                }
-+
-                 if (j + k > this.sectorFree.size()) {
-                     return null;
+@@ -93,14 +111,21 @@
                  } else {
-                     this.dataFile.seek(j * 4096);
-                     int l = this.dataFile.readInt();
-                     if (l > 4096 * k) {
-+                        net.minecraftforge.fml.common.FMLLog.log.warn("Invalid chunk: ({}, {}) Offset: {} Invalid Size: {}>{} {}", x, z, j, l, k * 4096, fileName);
-                         return null;
-                     } else if (l <= 0) {
-+                        net.minecraftforge.fml.common.FMLLog.log.warn("Invalid chunk: ({}, {}) Offset: {} Invalid Size: {} {}", x, z, j, l, fileName);
+                     int j = i >> 8;
+                     int k = i & 0xFF;
++                    if (k == 255) {
++                        this.dataFile.seek(j * 4096);
++                        k = (this.dataFile.readInt() + 4) / 4096 + 1;
++                    }
++
+                     if (j + k > this.sectorFree.size()) {
                          return null;
                      } else {
-                         byte b0 = this.dataFile.readByte();
-@@ -138,9 +163,14 @@
+                         this.dataFile.seek(j * 4096);
+                         int l = this.dataFile.readInt();
+                         if (l > 4096 * k) {
++                            net.minecraftforge.fml.common.FMLLog.log.warn("Invalid chunk: ({}, {}) Offset: {} Invalid Size: {}>{} {}", x, z, j, l, k * 4096, fileName);
+                             return null;
+                         } else if (l <= 0) {
++                            net.minecraftforge.fml.common.FMLLog.log.warn("Invalid chunk: ({}, {}) Offset: {} Invalid Size: {} {}", x, z, j, l, fileName);
+                             return null;
+                         } else {
+                             byte b0 = this.dataFile.readByte();
+@@ -137,30 +162,37 @@
+         try {
              int i = this.getOffset(x, z);
              int j = i >> 8;
-             int k = i & 0xFF;
+-            int k = i & 0xFF;
++            int k = i & 255;
 +            if (k == 255) {
 +                this.dataFile.seek(j * 4096);
 +                k = (this.dataFile.readInt() + 4) / 4096 + 1;
 +            }
              int l = (length + 5) / 4096 + 1;
++
              if (l >= 256) {
 -                return;
 +                if (!FORGE_ENABLE_EXTENDED_SAVE) return;
@@ -87,16 +90,52 @@
              }
  
              if (j != 0 && k == l) {
-@@ -173,7 +203,7 @@
+                 this.write(j, data, length);
+             } else {
+                 for (int i1 = 0; i1 < k; i1++) {
+-                    this.sectorFree.set(j + i1, true);
++                    this.sectorFree.set(j + i1, Boolean.valueOf(true));
+                 }
+ 
+-                int l1 = this.sectorFree.indexOf(true);
++                int l1 = this.sectorFree.indexOf(Boolean.valueOf(true));
+                 int j1 = 0;
++
+                 if (l1 != -1) {
+                     for (int k1 = l1; k1 < this.sectorFree.size(); k1++) {
+                         if (j1 != 0) {
+-                            if (this.sectorFree.get(k1)) {
+-                                j1++;
++                            if (((Boolean)this.sectorFree.get(k1)).booleanValue()) {
++                                ++j1;
+                             } else {
+                                 j1 = 0;
+                             }
+-                        } else if (this.sectorFree.get(k1)) {
++                        } else if (((Boolean)this.sectorFree.get(k1)).booleanValue()) {
+                             l1 = k1;
+                             j1 = 1;
+                         }
+@@ -173,10 +205,10 @@
  
                  if (j1 >= l) {
                      j = l1;
--                    this.setOffset(x, z, j << 8 | l);
-+                    this.setOffset(x, z, j << 8 | (l > 255 ? 255 : l));
+-                    this.setOffset(x, z, l1 << 8 | l);
++                    this.setOffset(x, z, l1 << 8 | (l > 255 ? 255 : l));
  
                      for (int j2 = 0; j2 < l; j2++) {
-                         this.sectorFree.set(j + j2, false);
-@@ -191,7 +221,7 @@
+-                        this.sectorFree.set(j + j2, false);
++                        this.sectorFree.set(j + j2, Boolean.valueOf(false));
+                     }
+ 
+                     this.write(j, data, length);
+@@ -186,12 +218,12 @@
+ 
+                     for (int i2 = 0; i2 < l; i2++) {
+                         this.dataFile.write(EMPTY_SECTOR);
+-                        this.sectorFree.add(false);
++                        this.sectorFree.add(Boolean.valueOf(false));
+                     }
  
                      this.sizeDelta += 4096 * l;
                      this.write(j, data, length);

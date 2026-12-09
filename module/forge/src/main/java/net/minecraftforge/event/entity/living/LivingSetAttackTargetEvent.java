@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.entity.living;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraftforge.common.ForgeHooks;
@@ -44,7 +45,7 @@ import javax.annotation.Nullable;
  * This event is fired on the {@link MinecraftForge#EVENT_BUS}.
  **/
 @Cancelable
-public class LivingSetAttackTargetEvent extends LivingEvent
+public class LivingSetAttackTargetEvent extends LivingEvent implements Cancellable
 {
     @Nullable
     private final EntityLivingBase originalTarget;

@@ -1,6 +1,37 @@
 --- original/net/minecraft/client/renderer/BlockModelShapes.java
 +++ modified/net/minecraft/client/renderer/BlockModelShapes.java
-@@ -412,5 +412,6 @@
+@@ -71,6 +71,7 @@
+     }
+ 
+     public TextureAtlasSprite getTexture(IBlockState state) {
++        com.cleanroommc.cleanroom.strata.client.AsyncModelLoad.read("getTexture", state);
+         Block block = state.getBlock();
+         IBakedModel ibakedmodel = this.getModelForState(state);
+         if (ibakedmodel == null || ibakedmodel == this.modelManager.getMissingModel()) {
+@@ -181,6 +182,7 @@
+     }
+ 
+     public IBakedModel getModelForState(IBlockState state) {
++        com.cleanroommc.cleanroom.strata.client.AsyncModelLoad.read("getModelForState", state);
+         IBakedModel ibakedmodel = this.bakedModelStore.get(state);
+         if (ibakedmodel == null) {
+             ibakedmodel = this.modelManager.getMissingModel();
+@@ -194,9 +196,13 @@
+     }
+ 
+     public void reloadModels() {
++        this.reloadModels(this.blockStateMapper.putAllStateModelLocations());
++    }
++
++    public void reloadModels(Map<IBlockState, ModelResourceLocation> locations) {
+         this.bakedModelStore.clear();
+ 
+-        for (Entry<IBlockState, ModelResourceLocation> entry : this.blockStateMapper.putAllStateModelLocations().entrySet()) {
++        for (Entry<IBlockState, ModelResourceLocation> entry : locations.entrySet()) {
+             this.bakedModelStore.put(entry.getKey(), this.modelManager.getModel(entry.getValue()));
+         }
+     }
+@@ -412,5 +418,6 @@
                  return new ModelResourceLocation(s + "_double_slab", s1);
              }
          });

@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.relauncher;
 
+import com.cleanroommc.cleanroom.util.ExposeToUserdev;
+
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -42,6 +44,7 @@ import net.minecraftforge.fml.common.SidedProxy;
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.TYPE, ElementType.FIELD, ElementType.METHOD, ElementType.CONSTRUCTOR})
+@ExposeToUserdev
 public @interface SideOnly
 {
     Side value();

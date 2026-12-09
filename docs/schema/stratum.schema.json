@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cleanroom stratum.json",
+  "description": "A stratum's descriptor. A stratum ships only data and assets, so it holds no code and declares no code members.",
+  "type": "object",
+  "required": [
+    "id",
+    "version"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "For editors. Cleanroom ignores it."
+    },
+    "schema": {
+      "$ref": "mod.schema.json#/$defs/schema",
+      "description": "The format of this file and of the data and assets beside it. 1 when left out. Cleanroom upgrades an older one and refuses to load a newer one."
+    },
+    "id": {
+      "$ref": "mod.schema.json#/$defs/id"
+    },
+    "version": {
+      "$ref": "mod.schema.json#/$defs/version"
+    },
+    "name": {
+      "type": "string",
+      "description": "Defaults to the id. The lang key mod.<id>.name wins over it."
+    },
+    "summary": {
+      "type": "string",
+      "description": "The lang key mod.<id>.summary wins over it."
+    },
+    "description": {
+      "type": "string",
+      "description": "The lang key mod.<id>.description wins over it."
+    },
+    "license": {
+      "type": "string"
+    },
+    "authors": {
+      "$ref": "mod.schema.json#/$defs/people"
+    },
+    "contributors": {
+      "$ref": "mod.schema.json#/$defs/people"
+    },
+    "credits": {
+      "type": "string"
+    },
+    "links": {
+      "$ref": "mod.schema.json#/$defs/links"
+    },
+    "art": {
+      "$ref": "mod.schema.json#/$defs/art"
+    },
+    "requires": {
+      "$ref": "mod.schema.json#/$defs/dependencies"
+    },
+    "optional": {
+      "$ref": "mod.schema.json#/$defs/dependencies"
+    },
+    "conflicts": {
+      "$ref": "mod.schema.json#/$defs/dependencies"
+    },
+    "before": {
+      "$ref": "mod.schema.json#/$defs/ids"
+    },
+    "after": {
+      "$ref": "mod.schema.json#/$defs/ids"
+    },
+    "provides": {
+      "$ref": "mod.schema.json#/$defs/ids"
+    },
+    "compatibleSince": {
+      "type": "object",
+      "description": "No 'network', because the server syncs a stratum's data.",
+      "additionalProperties": false,
+      "properties": {
+        "saves": {
+          "type": "string"
+        }
+      }
+    },
+    "custom": {
+      "$ref": "mod.schema.json#/$defs/custom"
+    }
+  }
+}

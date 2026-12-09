@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.entity;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraft.entity.Entity;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
@@ -37,7 +38,7 @@ import net.minecraftforge.fml.common.eventhandler.Event.HasResult;
  * This event is fired on the {@link MinecraftForge#EVENT_BUS}.<br>
  **/
 @Cancelable
-public class EntityTravelToDimensionEvent extends EntityEvent
+public class EntityTravelToDimensionEvent extends EntityEvent implements Cancellable
 {
     private final int dimension;
 

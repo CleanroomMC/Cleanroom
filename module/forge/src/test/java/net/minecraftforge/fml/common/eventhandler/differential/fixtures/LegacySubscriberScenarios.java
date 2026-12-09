@@ -1,5 +1,6 @@
 package net.minecraftforge.fml.common.eventhandler.differential.fixtures;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraftforge.fml.common.DummyModContainer;
@@ -15,6 +16,14 @@ import net.minecraftforge.fml.common.eventhandler.differential.fixtures.inherite
 
 public final class LegacySubscriberScenarios {
     private LegacySubscriberScenarios() {
+    }
+
+    private static List<String> trace(Object subscriber) {
+        var trace = new ArrayList<String>();
+        var bus = new EventBus();
+        bus.register(subscriber);
+        bus.post(new CallbackEvent(trace));
+        return trace;
     }
 
     public static List<String> staticAndInstance() {
@@ -37,51 +46,27 @@ public final class LegacySubscriberScenarios {
     }
 
     public static List<String> inheritedAnnotation() {
-        var trace = new ArrayList<String>();
-        var bus = new EventBus();
-        bus.register(new InheritedChild());
-        bus.post(new CallbackEvent(trace));
-        return trace;
+        return trace(new InheritedChild());
     }
 
     public static List<String> publicizedDispatchTarget() {
-        var trace = new ArrayList<String>();
-        var bus = new EventBus();
-        bus.register(new CrossPackageChild());
-        bus.post(new CallbackEvent(trace));
-        return trace;
+        return trace(new CrossPackageChild());
     }
 
     public static List<String> subscriberAccess() {
-        var trace = new ArrayList<String>();
-        var bus = new EventBus();
-        bus.register(new PackageSubscriber());
-        bus.post(new CallbackEvent(trace));
-        return trace;
+        return trace(new PackageSubscriber());
     }
 
     public static List<String> privateSubscriber() {
-        var trace = new ArrayList<String>();
-        var bus = new EventBus();
-        bus.register(new PrivateSubscriber());
-        bus.post(new CallbackEvent(trace));
-        return trace;
+        return trace(new PrivateSubscriber());
     }
 
     public static List<String> defaultsAndDiamond() {
-        var trace = new ArrayList<String>();
-        var bus = new EventBus();
-        bus.register(new InterfaceSubscriber());
-        bus.post(new CallbackEvent(trace));
-        return trace;
+        return trace(new InterfaceSubscriber());
     }
 
     public static List<String> covariantBridge() {
-        var trace = new ArrayList<String>();
-        var bus = new EventBus();
-        bus.register(new CovariantChild());
-        bus.post(new CallbackEvent(trace));
-        return trace;
+        return trace(new CovariantChild());
     }
 
     public static List<String> objectParameter() throws ReflectiveOperationException {
@@ -90,7 +75,7 @@ public final class LegacySubscriberScenarios {
         var event = new CallbackEvent(trace);
         var bus = new EventBus();
         var register = EventBus.class.getDeclaredMethod("register", Class.class, Object.class,
-            java.lang.reflect.Method.class, ModContainer.class);
+            Method.class, ModContainer.class);
         register.setAccessible(true);
         register.invoke(bus, CallbackEvent.class, listener, ObjectSubscriber.class.getMethod("on", Object.class),
             Loader.instance().getMinecraftModContainer());

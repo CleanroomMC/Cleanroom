@@ -19,28 +19,38 @@
 
 package net.minecraftforge.fml.common.eventhandler;
 
+import com.cleanroommc.cleanroom.event.internal.ForgeCompiler;
+import com.cleanroommc.cleanroom.event.internal.Hooks;
+import com.cleanroommc.cleanroom.event.internal.Lane;
+import com.cleanroommc.cleanroom.event.internal.Route;
+import com.cleanroommc.cleanroom.event.internal.Space;
+import com.cleanroommc.cleanroom.strata.event.EventRules;
+import com.cleanroommc.cleanroom.util.ExposeToUserdev;
+
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Map;
 
 import javax.annotation.Nullable;
 
-
+/**
+ * The listeners of one event hierarchy level. Each bus sees them through a {@link Lane} of a Cleanroom route, which
+ * its scope's buses share.
+ */
+@ExposeToUserdev
 public class ListenerList
 {
-    static final Object REGISTRY_LOCK = new Object();
+    static final Object REGISTRY_LOCK = Route.LOCK;
     private static final List<ListenerList> allLists = new ArrayList<>();
-    // Reverse index for listeners installed through EventBus, also updated by public
-    // ListenerList registrations. The extra counts cover copies and repeated entries.
-    private static final Map<IEventListener, ListenerListInst> registrations = new IdentityHashMap<>();
-    private static final Map<IEventListener, Map<ListenerListInst, Integer>> extraRegistrations = new IdentityHashMap<>();
-    private static int maxSize;
 
     @Nullable
     private final ListenerList parent;
-    private volatile ListenerListInst[] lists = new ListenerListInst[0];
+
+    // Indexed by busID and filled on first use
+    private volatile Lane[] lanes = new Lane[0];
+    // The event class whose posts this list delivers, for the events.json rules of that class
+    @Nullable
+    private volatile Class<?> eventType;
 
     public ListenerList()
     {
@@ -52,43 +62,17 @@ public class ListenerList
         this.parent = parent;
         synchronized (REGISTRY_LOCK)
         {
-            ensureCapacity(maxSize);
             allLists.add(this);
         }
     }
 
+    /** Lanes are created on first use, so there is nothing to grow. */
     public static void resize(int max)
     {
-        synchronized (REGISTRY_LOCK)
-        {
-            if (max <= maxSize)
-                return;
-            for (ListenerList list : allLists)
-                list.ensureCapacity(max);
-            maxSize = max;
-        }
     }
 
     public void resizeLists(int max)
     {
-        synchronized (REGISTRY_LOCK)
-        {
-            ensureCapacity(max);
-        }
-    }
-
-    private void ensureCapacity(int max)
-    {
-        ListenerListInst[] old = lists;
-        if (old.length >= max)
-            return;
-        if (parent != null)
-            parent.ensureCapacity(max);
-
-        ListenerListInst[] expanded = Arrays.copyOf(old, max);
-        for (int index = old.length; index < max; index++)
-            expanded[index] = new ListenerListInst(this, index, parent == null ? null : parent.lists[index]);
-        lists = expanded;
     }
 
     public static void clearBusID(int id)
@@ -96,292 +80,117 @@ public class ListenerList
         synchronized (REGISTRY_LOCK)
         {
             for (ListenerList list : allLists)
-                list.lists[id].dispose();
+            {
+                Lane lane = list.existing(id);
+                if (lane != null)
+                    lane.route().clearLane(lane.index());
+            }
         }
+        Hooks.flush();
     }
 
-    protected ListenerListInst getInstance(int id)
+    /** Drops every lane of a closed scope's bus, trimming arrays that end in empty slots. */
+    public static void forget(int id)
     {
-        return lists[id];
+        synchronized (REGISTRY_LOCK)
+        {
+            for (ListenerList list : allLists)
+            {
+                Lane[] current = list.lanes;
+                if (id >= current.length || current[id] == null)
+                    continue;
+                Lane[] next = current.clone();
+                next[id] = null;
+                int length = next.length;
+                while (length > 0 && next[length - 1] == null)
+                    length--;
+                list.lanes = Arrays.copyOf(next, length);
+            }
+        }
     }
 
     public IEventListener[] getListeners(int id)
     {
-        return lists[id].getListeners();
+        return lane(id).expose();
     }
 
     public void register(int id, EventPriority priority, IEventListener listener)
     {
-        lists[id].register(priority, listener);
+        EventRules.track(listener);
+        Lane lane = lane(id);
+        lane.route().addForge(ForgeCompiler.priority(priority), lane.index(), listener);
     }
 
     public void unregister(int id, IEventListener listener)
     {
-        lists[id].unregister(listener);
+        Lane lane = existing(id);
+        if (lane != null)
+            lane.route().removeForge(listener, lane.index());
     }
 
     public static void unregisterAll(int id, IEventListener listener)
     {
+        List<ListenerList> holders = Route.holders(Space.ofBus(id), listener);
+        if (holders != null)
+        {
+            for (ListenerList list : holders)
+                list.unregister(id, listener);
+            return;
+        }
         synchronized (REGISTRY_LOCK)
         {
-            int size = allLists.size();
-            for (int index = 0; index < size; index++)
-                allLists.get(index).unregister(id, listener);
+            for (int index = 0; index < allLists.size(); index++)
+            {
+                ListenerList list = allLists.get(index);
+                if (list.existing(id) != null)
+                    list.unregister(id, listener);
+            }
         }
+        Hooks.flush();
     }
 
-    static boolean isIndexedListener(IEventListener listener)
+    @Nullable
+    public Class<?> eventType()
     {
-        return listener instanceof ASMEventHandler || listener instanceof EventBus.ContextSetterEventListener;
+        return eventType;
     }
 
-    static void unregisterRegistered(int id, IEventListener listener, boolean rollback)
+    void describe(Class<?> type)
     {
+        if (eventType == null)
+            eventType = type;
+    }
+
+    public Lane lane(int id)
+    {
+        Lane lane = existing(id);
+        if (lane != null)
+            return lane;
         synchronized (REGISTRY_LOCK)
         {
-            ListenerListInst first = registrations.get(listener);
-            var extra = extraRegistrations.get(listener);
-            if (extra != null)
+            lane = existing(id);
+            if (lane == null)
             {
-                // Removing an entry also updates the index, so visit a snapshot of the copies.
-                for (ListenerListInst node : extra.keySet().toArray(ListenerListInst[]::new))
-                {
-                    if (node != first && node.busID == id)
-                        node.unregister(listener, rollback);
-                }
+                Space space = Space.ofBus(id);
+                // A closed scope gets an empty lane nothing keeps, since forget(id) already ran
+                if (space.isClosed())
+                    return space.forgeRoute(null, this).lane(0);
+                Route route = space.base() == id
+                    ? space.forgeRoute(parent == null ? null : parent.lane(id).route(), this)
+                    : lane(space.base()).route();
+                lane = route.lane(Space.laneOf(id));
+                Lane[] next = Arrays.copyOf(lanes, Math.max(lanes.length, id + 1));
+                next[id] = lane;
+                lanes = next;
             }
-            if (first != null && first.busID == id)
-                first.unregister(listener, rollback);
+            return lane;
         }
     }
 
-    private static class ListenerListInst
+    @Nullable
+    private Lane existing(int id)
     {
-        private static final EventPriority[] PRIORITIES = EventPriority.values();
-        private static final IEventListener[] EMPTY = new IEventListener[0];
-
-        private final ListenerList owner;
-        private final int busID;
-        private final ArrayList<IEventListener>[] priorities;
-        private ListenerListInst parent;
-        private List<ListenerListInst> children;
-        private volatile IEventListener[] listeners;
-
-        @SuppressWarnings("unchecked")
-        private ListenerListInst(ListenerList owner, int busID, ListenerListInst parent)
-        {
-            this.owner = owner;
-            this.busID = busID;
-            priorities = (ArrayList<IEventListener>[]) new ArrayList<?>[PRIORITIES.length];
-            this.parent = parent;
-            if (parent != null)
-            {
-                if (parent.children == null)
-                    parent.children = new ArrayList<>();
-                parent.children.add(this);
-            }
-        }
-
-        public void dispose()
-        {
-            synchronized (REGISTRY_LOCK)
-            {
-                for (var local : priorities)
-                {
-                    if (local != null)
-                    {
-                        for (int index = 0; index < local.size(); index++)
-                            forget(local.get(index));
-                    }
-                }
-                Arrays.fill(priorities, null);
-                invalidate();
-                if (parent != null && parent.children != null)
-                    parent.children.remove(this);
-                parent = null;
-                children = null;
-                listeners = EMPTY;
-            }
-        }
-
-        public List<IEventListener> getListeners(EventPriority priority)
-        {
-            synchronized (REGISTRY_LOCK)
-            {
-                int ordinal = priority.ordinal();
-                ArrayList<IEventListener> result = null;
-                for (ListenerListInst node = this; node != null; node = node.parent)
-                {
-                    var local = node.priorities[ordinal];
-                    if (local != null && !local.isEmpty())
-                    {
-                        if (result == null)
-                            result = new ArrayList<>(local);
-                        else
-                            result.addAll(local);
-                    }
-                }
-                return result == null ? List.of() : result;
-            }
-        }
-
-        public IEventListener[] getListeners()
-        {
-            IEventListener[] snapshot = listeners;
-            if (snapshot != null)
-                return snapshot;
-
-            synchronized (REGISTRY_LOCK)
-            {
-                if (listeners == null)
-                    listeners = buildCache();
-                return listeners;
-            }
-        }
-
-        protected boolean shouldRebuild()
-        {
-            return listeners == null;
-        }
-
-        protected void forceRebuild()
-        {
-            synchronized (REGISTRY_LOCK)
-            {
-                invalidate();
-            }
-        }
-
-        private void invalidate()
-        {
-            listeners = null;
-            if (children != null)
-            {
-                for (int index = 0; index < children.size(); index++)
-                    children.get(index).invalidate();
-            }
-        }
-
-        private IEventListener[] buildCache()
-        {
-            int size = 0;
-            for (int priority = 0; priority < PRIORITIES.length; priority++)
-            {
-                int count = 0;
-                for (ListenerListInst node = this; node != null; node = node.parent)
-                {
-                    var local = node.priorities[priority];
-                    if (local != null)
-                        count += local.size();
-                }
-                if (count != 0)
-                    size += count + 1;
-            }
-            if (size == 0)
-                return EMPTY;
-
-            var snapshot = new IEventListener[size];
-            int output = 0;
-            for (int priority = 0; priority < PRIORITIES.length; priority++)
-            {
-                boolean first = true;
-                for (ListenerListInst node = this; node != null; node = node.parent)
-                {
-                    var local = node.priorities[priority];
-                    if (local == null || local.isEmpty())
-                        continue;
-                    if (first)
-                    {
-                        snapshot[output++] = PRIORITIES[priority];
-                        first = false;
-                    }
-                    for (int index = 0; index < local.size(); index++)
-                        snapshot[output++] = local.get(index);
-                }
-            }
-            return snapshot;
-        }
-
-        public void register(EventPriority priority, IEventListener listener)
-        {
-            synchronized (REGISTRY_LOCK)
-            {
-                int ordinal = priority.ordinal();
-                var local = priorities[ordinal];
-                if (local == null)
-                    priorities[ordinal] = local = new ArrayList<>();
-                local.add(listener);
-                if (isIndexedListener(listener))
-                {
-                    if (registrations.putIfAbsent(listener, this) != null)
-                        extraRegistrations.computeIfAbsent(listener, ignored -> new IdentityHashMap<>()).merge(this, 1, Integer::sum);
-                }
-                invalidate();
-            }
-        }
-
-        public void unregister(IEventListener listener)
-        {
-            synchronized (REGISTRY_LOCK)
-            {
-                remove(listener);
-            }
-        }
-
-        private void unregister(IEventListener listener, boolean rollback)
-        {
-            if (rollback)
-                remove(listener);
-            else
-                owner.unregister(busID, listener);
-        }
-
-        private void remove(IEventListener listener)
-        {
-            boolean removed = false;
-            for (var local : priorities)
-            {
-                int index = local == null ? -1 : local.indexOf(listener);
-                if (index >= 0)
-                {
-                    forget(local.remove(index));
-                    removed = true;
-                }
-            }
-            if (removed)
-                invalidate();
-        }
-
-        private void forget(IEventListener listener)
-        {
-            ListenerListInst first = registrations.get(listener);
-            if (first == null)
-                return;
-
-            var extra = extraRegistrations.get(listener);
-            if (extra == null)
-            {
-                if (first == this)
-                    registrations.remove(listener);
-                return;
-            }
-
-            Integer count = extra.get(this);
-            if (count == null && first == this)
-            {
-                ListenerListInst replacement = extra.keySet().iterator().next();
-                registrations.put(listener, replacement);
-                replacement.forget(listener);
-            }
-            else if (count != null)
-            {
-                if (count == 1)
-                    extra.remove(this);
-                else
-                    extra.put(this, count - 1);
-                if (extra.isEmpty())
-                    extraRegistrations.remove(listener);
-            }
-        }
+        Lane[] current = lanes;
+        return id < current.length ? current[id] : null;
     }
 }

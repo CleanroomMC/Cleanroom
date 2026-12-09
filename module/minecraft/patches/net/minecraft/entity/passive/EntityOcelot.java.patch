@@ -1,6 +1,6 @@
 --- original/net/minecraft/entity/passive/EntityOcelot.java
 +++ modified/net/minecraft/entity/passive/EntityOcelot.java
-@@ -200,7 +200,7 @@
+@@ -202,7 +202,7 @@
              }
  
              if (!this.world.isRemote) {
@@ -9,7 +9,7 @@
                      this.setTamedBy(player);
                      this.setTameSkin(1 + this.world.rand.nextInt(3));
                      this.playTameEffect(true);
-@@ -281,7 +281,8 @@
+@@ -279,7 +279,8 @@
  
              IBlockState iblockstate = this.world.getBlockState(blockpos.down());
              Block block = iblockstate.getBlock();

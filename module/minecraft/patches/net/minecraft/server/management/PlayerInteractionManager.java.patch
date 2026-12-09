@@ -117,82 +117,82 @@
 +        int exp = net.minecraftforge.common.ForgeHooks.onBlockBreakEvent(world, gameType, player, pos);
 +        if (exp == -1) {
              return false;
-         }
- 
-@@ -218,40 +249,34 @@
-             return false;
-         }
- 
--        if (this.gameType.hasLimitedInteractions()) {
--            if (this.gameType == GameType.SPECTATOR) {
--                return false;
--            }
-+        ItemStack stack = player.getHeldItemMainhand();
-+        if (!stack.isEmpty() && stack.getItem().onBlockStartBreak(stack, pos, player)) return false;
- 
--            if (!this.player.isAllowEdit()) {
--                ItemStack itemstack = this.player.getHeldItemMainhand();
--                if (itemstack.isEmpty()) {
--                    return false;
--                }
--
--                if (!itemstack.canDestroy(block)) {
--                    return false;
--                }
--            }
--        }
--
-         this.world.playEvent(this.player, 2001, pos, Block.getStateId(iblockstate));
--        boolean flag1 = this.removeBlock(pos);
-+        boolean flag1 = false;
-         if (this.isCreative()) {
-+            flag1 = this.removeBlock(pos);
-             this.player.connection.sendPacket(new SPacketBlockChange(this.world, pos));
          } else {
-             ItemStack itemstack1 = this.player.getHeldItemMainhand();
-             ItemStack itemstack2 = itemstack1.isEmpty() ? ItemStack.EMPTY : itemstack1.copy();
--            boolean flag = this.player.canHarvestBlock(iblockstate);
-+            boolean flag = iblockstate.getBlock().canHarvestBlock(world, pos, player);
-             if (!itemstack1.isEmpty()) {
-                 itemstack1.onBlockDestroyed(this.world, iblockstate, pos, this.player);
-+                if (itemstack1.isEmpty()) net.minecraftforge.event.ForgeEventFactory.onPlayerDestroyItem(this.player, itemstack2, EnumHand.MAIN_HAND);
-             }
+             IBlockState iblockstate = this.world.getBlockState(pos);
+@@ -216,40 +247,34 @@
+                 this.world.notifyBlockUpdate(pos, iblockstate, iblockstate, 3);
+                 return false;
+             } else {
+-                if (this.gameType.hasLimitedInteractions()) {
+-                    if (this.gameType == GameType.SPECTATOR) {
+-                        return false;
+-                    }
++                ItemStack stack = player.getHeldItemMainhand();
++                if (!stack.isEmpty() && stack.getItem().onBlockStartBreak(stack, pos, player)) return false;
  
-+            flag1 = this.removeBlock(pos, flag);
-             if (flag1 && flag) {
-                 iblockstate.getBlock().harvestBlock(this.world, this.player, pos, iblockstate, tileentity, itemstack2);
-             }
-         }
+-                    if (!this.player.isAllowEdit()) {
+-                        ItemStack itemstack = this.player.getHeldItemMainhand();
+-                        if (itemstack.isEmpty()) {
+-                            return false;
+-                        }
+-
+-                        if (!itemstack.canDestroy(block)) {
+-                            return false;
+-                        }
+-                    }
+-                }
+-
+                 this.world.playEvent(this.player, 2001, pos, Block.getStateId(iblockstate));
+-                boolean flag1 = this.removeBlock(pos);
++                boolean flag1 = false;
+                 if (this.isCreative()) {
++                    flag1 = this.removeBlock(pos);
+                     this.player.connection.sendPacket(new SPacketBlockChange(this.world, pos));
+                 } else {
+                     ItemStack itemstack1 = this.player.getHeldItemMainhand();
+                     ItemStack itemstack2 = itemstack1.isEmpty() ? ItemStack.EMPTY : itemstack1.copy();
+-                    boolean flag = this.player.canHarvestBlock(iblockstate);
++                    boolean flag = iblockstate.getBlock().canHarvestBlock(world, pos, player);
+                     if (!itemstack1.isEmpty()) {
+                         itemstack1.onBlockDestroyed(this.world, iblockstate, pos, this.player);
++                        if (itemstack1.isEmpty()) net.minecraftforge.event.ForgeEventFactory.onPlayerDestroyItem(this.player, itemstack2, EnumHand.MAIN_HAND);
+                     }
  
-+        // Drop experience
-+        if (!this.isCreative() && flag1 && exp > 0) {
-+            iblockstate.getBlock().dropXpOnBlockBreak(world, pos, exp);
-+        }
++                    flag1 = this.removeBlock(pos, flag);
+                     if (flag1 && flag) {
+                         iblockstate.getBlock().harvestBlock(this.world, this.player, pos, iblockstate, tileentity, itemstack2);
+                     }
+                 }
+ 
++                // Drop experience
++                if (!this.isCreative() && flag1 && exp > 0) {
++                    iblockstate.getBlock().dropXpOnBlockBreak(world, pos, exp);
++                }
 +
-         return flag1;
-     }
- 
-@@ -264,8 +289,11 @@
+                 return flag1;
+             }
+         }
+@@ -261,8 +286,11 @@
+         } else if (player.getCooldownTracker().hasCooldown(stack.getItem())) {
              return EnumActionResult.PASS;
-         }
+         } else {
++            EnumActionResult cancelResult = net.minecraftforge.common.ForgeHooks.onItemRightClick(player, hand);
++            if (cancelResult != null) return cancelResult;
+             int i = stack.getCount();
+             int j = stack.getMetadata();
++            ItemStack copyBeforeUse = stack.copy();
+             ActionResult<ItemStack> actionresult = stack.useItemRightClick(worldIn, player, hand);
+             ItemStack itemstack = actionresult.getResult();
+             if (itemstack == stack && itemstack.getCount() == i && itemstack.getMaxItemUseDuration() <= 0 && itemstack.getMetadata() == j) {
+@@ -279,6 +307,7 @@
+                 }
  
-+        EnumActionResult cancelResult = net.minecraftforge.common.ForgeHooks.onItemRightClick(player, hand);
-+        if (cancelResult != null) return cancelResult;
-         int i = stack.getCount();
-         int j = stack.getMetadata();
-+        ItemStack copyBeforeUse = stack.copy();
-         ActionResult<ItemStack> actionresult = stack.useItemRightClick(worldIn, player, hand);
-         ItemStack itemstack = actionresult.getResult();
-         if (itemstack == stack && itemstack.getCount() == i && itemstack.getMaxItemUseDuration() <= 0 && itemstack.getMetadata() == j) {
-@@ -285,6 +313,7 @@
-         }
+                 if (itemstack.isEmpty()) {
++                    net.minecraftforge.event.ForgeEventFactory.onPlayerDestroyItem(player, copyBeforeUse, hand);
+                     player.setHeldItem(hand, ItemStack.EMPTY);
+                 }
  
-         if (itemstack.isEmpty()) {
-+            net.minecraftforge.event.ForgeEventFactory.onPlayerDestroyItem(player, copyBeforeUse, hand);
-             player.setHeldItem(hand, ItemStack.EMPTY);
-         }
- 
-@@ -326,11 +355,24 @@
+@@ -322,11 +351,24 @@
  
              return EnumActionResult.PASS;
          } else {
@@ -221,32 +221,32 @@
                  }
              }
  
-@@ -352,14 +394,20 @@
-             if (this.isCreative()) {
-                 int j = stack.getMetadata();
-                 int i = stack.getCount();
--                EnumActionResult enumactionresult = stack.onItemUse(
--                    player, worldIn, pos, hand, facing, hitX, hitY, hitZ
--                );
-+                if (result != EnumActionResult.SUCCESS && event.getUseItem() != net.minecraftforge.fml.common.eventhandler.Event.Result.DENY
-+                        || result == EnumActionResult.SUCCESS && event.getUseItem() == net.minecraftforge.fml.common.eventhandler.Event.Result.ALLOW) {
-+                EnumActionResult enumactionresult = stack.onItemUse(player, worldIn, pos, hand, facing, hitX, hitY, hitZ);
-                 stack.setItemDamage(j);
-                 stack.setCount(i);
-                 return enumactionresult;
-+                } else return result;
-             } else {
--                return stack.onItemUse(player, worldIn, pos, hand, facing, hitX, hitY, hitZ);
-+                if (result != EnumActionResult.SUCCESS && event.getUseItem() != net.minecraftforge.fml.common.eventhandler.Event.Result.DENY
-+                        || result == EnumActionResult.SUCCESS && event.getUseItem() == net.minecraftforge.fml.common.eventhandler.Event.Result.ALLOW) {
-+                    ItemStack copyBeforeUse = stack.copy();
-+                    result = stack.onItemUse(player, worldIn, pos, hand, facing, hitX, hitY, hitZ);
-+                    if (stack.isEmpty()) net.minecraftforge.event.ForgeEventFactory.onPlayerDestroyItem(player, copyBeforeUse, hand);
-+                } return result;
+@@ -345,14 +387,20 @@
+                 if (this.isCreative()) {
+                     int j = stack.getMetadata();
+                     int i = stack.getCount();
+-                    EnumActionResult enumactionresult = stack.onItemUse(
+-                        player, worldIn, pos, hand, facing, hitX, hitY, hitZ
+-                    );
++                    if (result != EnumActionResult.SUCCESS && event.getUseItem() != net.minecraftforge.fml.common.eventhandler.Event.Result.DENY
++                            || result == EnumActionResult.SUCCESS && event.getUseItem() == net.minecraftforge.fml.common.eventhandler.Event.Result.ALLOW) {
++                    EnumActionResult enumactionresult = stack.onItemUse(player, worldIn, pos, hand, facing, hitX, hitY, hitZ);
+                     stack.setItemDamage(j);
+                     stack.setCount(i);
+                     return enumactionresult;
++                    } else return result;
+                 } else {
+-                    return stack.onItemUse(player, worldIn, pos, hand, facing, hitX, hitY, hitZ);
++                    if (result != EnumActionResult.SUCCESS && event.getUseItem() != net.minecraftforge.fml.common.eventhandler.Event.Result.DENY
++                            || result == EnumActionResult.SUCCESS && event.getUseItem() == net.minecraftforge.fml.common.eventhandler.Event.Result.ALLOW) {
++                        ItemStack copyBeforeUse = stack.copy();
++                        result = stack.onItemUse(player, worldIn, pos, hand, facing, hitX, hitY, hitZ);
++                        if (stack.isEmpty()) net.minecraftforge.event.ForgeEventFactory.onPlayerDestroyItem(player, copyBeforeUse, hand);
++                    } return result;
+                 }
              }
          }
-     }
-@@ -368,4 +416,14 @@
+@@ -362,4 +410,14 @@
      public void setWorld(WorldServer serverWorld) {
          this.world = serverWorld;
      }

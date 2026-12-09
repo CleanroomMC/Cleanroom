@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.entity.living;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -49,7 +50,7 @@ import net.minecraft.entity.EntityLivingBase;
  * This event is fired on the {@link MinecraftForge#EVENT_BUS}.
  **/
 @Cancelable
-public class LivingDropsEvent extends LivingEvent
+public class LivingDropsEvent extends LivingEvent implements Cancellable
 {
     private final DamageSource source;
     private final List<EntityItem> drops;

@@ -3,7 +3,6 @@
 uniform vec2 resolution;
 uniform float progress;
 uniform sampler2D logoTexture;
-uniform vec3 background;
 
 in vec2 ViewportUV;
 out vec4 Color;
@@ -45,6 +44,13 @@ float faceCoverage(vec2 logoUV, int face)
     vec2 lo = smoothstep(-w, w, q);
     vec2 hi = vec2(1.0) - smoothstep(vec2(1.0) - w, vec2(1.0) + w, q);
     return clamp(lo.x * lo.y * hi.x * hi.y, 0.0, 1.0);
+}
+
+// `icon.png`'s R sticks out past the cube's right face, which the faces clip while they assemble
+// Faces only share edges, so their coverages add up to the cube's without a seam
+float cubeCoverage(vec2 logoUV)
+{
+    return min(faceCoverage(logoUV, 0) + faceCoverage(logoUV, 1) + faceCoverage(logoUV, 2), 1.0);
 }
 
 vec4 sampleLogo(vec2 uv)
@@ -139,7 +145,7 @@ void main()
     float t = clamp(progress, 0.0, 1.0);
 
     vec4 texel = sampleLogo(logoUV);
-    vec4 original = vec4(texel.rgb * texel.a, texel.a);
+    vec4 original = vec4(texel.rgb * texel.a, texel.a) * cubeCoverage(logoUV);
 
     vec4 logo = original;
     float glow = 0.0;
@@ -162,7 +168,6 @@ void main()
         glow *= glowStrength;
     }
 
-    vec3 rgb = background * (1.0 - logo.a) + logo.rgb;
-    rgb += glow * vec3(0.57, 0.74, 1.0);
-    Color = vec4(rgb, 1.0);
+    // Premultiplied over whatever background is already drawn
+    Color = vec4(logo.rgb + glow * vec3(0.57, 0.74, 1.0), logo.a);
 }

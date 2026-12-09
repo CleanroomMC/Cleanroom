@@ -1,0 +1,12 @@
+--- original/net/minecraft/command/CommandReload.java
++++ modified/net/minecraft/command/CommandReload.java
+@@ -27,8 +27,7 @@
+         if (args.length > 0) {
+             throw new WrongUsageException("commands.reload.usage");
+         } else {
+-            server.reload();
+-            notifyCommandListener(sender, this, "commands.reload.success");
++            com.cleanroommc.cleanroom.strata.StrataLifecycle.reloadCommand(server, sender, this);
+         }
+     }
+ }

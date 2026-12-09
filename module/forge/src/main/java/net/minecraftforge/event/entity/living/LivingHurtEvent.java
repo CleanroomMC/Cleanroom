@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.entity.living;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.common.MinecraftForge;
@@ -46,7 +47,7 @@ import net.minecraft.entity.EntityLivingBase;
  * @see LivingDamageEvent
  **/
 @Cancelable
-public class LivingHurtEvent extends LivingEvent
+public class LivingHurtEvent extends LivingEvent implements Cancellable
 {
     private final DamageSource source;
     private float amount;

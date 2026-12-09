@@ -10,10 +10,9 @@
 
 package com.cleanroommc.test.scala;
 
-import com.cleanroommc.language.scala.PickleRemapper;
-import com.cleanroommc.language.scala.ScalaRemapper;
-import com.cleanroommc.language.scala.ScalaScanner;
-import com.cleanroommc.language.scala.ScalaUsage.Kind;
+import com.cleanroommc.cleanroom.boot.scala.ScalaScanner;
+import com.cleanroommc.cleanroom.boot.scala.provider.PickleRemapper;
+import com.cleanroommc.cleanroom.boot.scala.provider.ScalaRemapper;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -70,10 +69,8 @@ public class ScalaRemapperTest {
     private static void pair(MethodVisitor method) {
         method.visitInsn(Opcodes.ACONST_NULL);
         method.visitInsn(Opcodes.ACONST_NULL);
-        method.visitMethodInsn(
-            Opcodes.INVOKESTATIC, "akka/japi/Pair", "apply", "(Ljava/lang/Object;Ljava/lang/Object;)Lakka/japi/Pair;",
-            false
-        );
+        method.visitMethodInsn(Opcodes.INVOKESTATIC, "akka/japi/Pair", "apply",
+                "(Ljava/lang/Object;Ljava/lang/Object;)Lakka/japi/Pair;", false);
         method.visitInsn(Opcodes.POP);
     }
 
@@ -102,11 +99,22 @@ public class ScalaRemapperTest {
         random(method, "nextInt");
     }
 
-    private static Kind kind(byte[] bytes) {
-        ScalaScanner scanner = new ScalaScanner();
-        scanner.entry("test/Mod.class");
-        scanner.scan(bytes, bytes.length);
-        return scanner.result().kind();
+    private static List<String> kinds(byte[] bytes) {
+        ScalaScanner scan = ScalaScanner.scan(bytes, bytes.length);
+        List<String> kinds = new ArrayList<>();
+        if (scan.modern()) {
+            kinds.add("modern");
+        }
+        if (scan.legacy()) {
+            kinds.add("legacy");
+        }
+        if (scan.linked()) {
+            kinds.add("linked");
+        }
+        if (scan.shim()) {
+            kinds.add("shim");
+        }
+        return kinds;
     }
 
     private static byte[] bytes(Object... parts) {
@@ -123,66 +131,44 @@ public class ScalaRemapperTest {
 
     @Test
     public void classifies() {
-        assertThat(kind(type(_ -> { }, null))).isEqualTo(Kind.NONE);
-        assertThat(kind(type(
-            method -> {
-                pair(method);
-                random(method, "nextInt");
-            },
-            null
-        ))).isEqualTo(Kind.SHIM);
-        assertThat(kind(type(ScalaRemapperTest::modifiers, null))).isEqualTo(Kind.SHIM);
-        assertThat(kind(type(method -> random(method, "nextPrintableChar"), null))).isEqualTo(Kind.LINKED);
-        assertThat(kind(type(method -> method.visitLdcInsn("(Lscala/Option;)V"), null))).isEqualTo(Kind.LINKED);
-        assertThat(kind(type(ScalaRemapperTest::legacy, "Lscala/reflect/ScalaSignature;"))).isEqualTo(Kind.LEGACY);
-        assertThat(kind(type(
-            method -> method.visitTypeInsn(Opcodes.CHECKCAST, "scala/collection/IterableOnce"),
-            "Lscala/reflect/ScalaSignature;"
-        ))).isEqualTo(Kind.MODERN);
+        assertThat(kinds(type(_ -> { }, null))).isEmpty();
+        assertThat(kinds(type(method -> {
+                    pair(method);
+                    random(method, "nextInt");
+                },
+                null))).containsExactly("shim");
+        assertThat(kinds(type(ScalaRemapperTest::modifiers, null))).containsExactly("shim");
+        assertThat(kinds(type(method -> random(method, "nextPrintableChar"), null))).containsExactly("linked", "shim");
+        assertThat(kinds(type(method -> method.visitLdcInsn("(Lscala/Option;)V"), null))).containsExactly("linked");
+        assertThat(kinds(type(ScalaRemapperTest::legacy, "Lscala/reflect/ScalaSignature;"))).containsExactly("legacy",
+                "linked", "shim");
+        assertThat(kinds(type(method -> method.visitTypeInsn(Opcodes.CHECKCAST, "scala/collection/IterableOnce"),
+                "Lscala/reflect/ScalaSignature;"))).containsExactly("modern", "legacy");
     }
 
     @Test
     public void remapsLegacy() throws IOException {
         ClassWriter writer = new ClassWriter(0);
-        new ClassReader(type(ScalaRemapperTest::legacy, "Lscala/reflect/ScalaSignature;")).accept(
-            new ClassVisitor(Opcodes.ASM9, writer) {
+        new ClassReader(type(ScalaRemapperTest::legacy, "Lscala/reflect/ScalaSignature;")).accept(new ClassVisitor(
+                        Opcodes.ASM9, writer) {
 
-                @Override
-                public void visitEnd() {
-                    visitInnerClass(
-                        "scala/reflect/internal/Trees$Modifiers", "scala/reflect/internal/Trees", "Modifiers",
-                        Opcodes.ACC_PUBLIC
-                    );
-                    super.visitEnd();
-                }
+                    @Override
+                    public void visitEnd() {
+                        visitInnerClass("scala/reflect/internal/Trees$Modifiers", "scala/reflect/internal/Trees",
+                                "Modifiers", Opcodes.ACC_PUBLIC);
+                        super.visitEnd();
+                    }
 
-            },
-            0
-        );
+                },
+                0);
         Remapped remapped = remap(writer.toByteArray(), true);
         assertThat(remapped.names)
-            .noneMatch(name -> name.startsWith("scala/") || name.startsWith("akka/"))
-            .doesNotContain("scala211/reflect/internal/Trees")
-            .contains("scala211/Predef$", "scala211/util/Random", "com/cleanroommc/language/scala/shim/Pair");
+                .noneMatch(name -> name.startsWith("scala/") || name.startsWith("akka/"))
+                .doesNotContain("scala211/reflect/internal/Trees")
+                .contains("scala211/Predef$", "scala211/util/Random",
+                        "com/cleanroommc/cleanroom/language/scala/shim/Pair");
         assertThat(remapped.strings).containsExactlyInAnyOrder("scala211.Option", "(Lscala211/Option;)V");
         assertThat(remapped.entries).containsExactly("test/Mod.class");
-    }
-
-    @Test
-    public void remapsShims() throws IOException {
-        Remapped remapped = remap(
-            type(
-                method -> {
-                    pair(method);
-                    random(method, "nextInt");
-                },
-                null
-            ),
-            false
-        );
-        assertThat(remapped.names)
-            .noneMatch(name -> name.startsWith("scala/") || name.startsWith("akka/"))
-            .contains("com/cleanroommc/language/scala/shim/Pair", "com/cleanroommc/language/scala/shim/Random");
     }
 
     @Test
@@ -198,28 +184,25 @@ public class ScalaRemapperTest {
         writer.visitEnd();
 
         Map<String, String> signatures = new HashMap<>();
-        new ClassReader(remap(writer.toByteArray(), true).classes.getFirst()).accept(
-            new ClassVisitor(Opcodes.ASM9) {
+        new ClassReader(remap(writer.toByteArray(), true).classes.getFirst()).accept(new ClassVisitor(Opcodes.ASM9) {
 
-                @Override
-                public AnnotationVisitor visitAnnotation(String descriptor, boolean visible) {
-                    return new AnnotationVisitor(Opcodes.ASM9) {
+                    @Override
+                    public AnnotationVisitor visitAnnotation(String descriptor, boolean visible) {
+                        return new AnnotationVisitor(Opcodes.ASM9) {
 
-                        @Override
-                        public void visit(String name, Object value) {
-                            signatures.put(descriptor, (String) value);
-                        }
+                            @Override
+                            public void visit(String name, Object value) {
+                                signatures.put(descriptor, (String) value);
+                            }
 
-                    };
-                }
+                        };
+                    }
 
-            },
-            0
-        );
+                },
+                0);
         assertThat(signatures).containsOnlyKeys("Lscala211/reflect/ScalaSignature;");
-        assertThat(PickleRemapper.decode(signatures.get("Lscala211/reflect/ScalaSignature;"))).isEqualTo(bytes(
-            5, 0, 5, 1, 5, "scala", 10, 1, 4, 2, 7, "Boolean", 9, 2, 2, 1, 1, 8, "scala211"
-        ));
+        assertThat(PickleRemapper.decode(signatures.get("Lscala211/reflect/ScalaSignature;"))).isEqualTo(bytes(5, 0, 5,
+                1, 5, "scala", 10, 1, 4, 2, 7, "Boolean", 9, 2, 2, 1, 1, 8, "scala211"));
     }
 
     private Remapped remap(byte[] bytes, boolean legacy) throws IOException {

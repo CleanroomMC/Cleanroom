@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.util.Map;
 
 import net.minecraft.nbt.*;
@@ -29,6 +31,7 @@ import net.minecraft.world.storage.*;
  * {@link WorldAccessContainer} interface on the mod wrapper. Usually for essential datas. e.g. ForgeRegistries data
  * for mods, use {@link net.minecraft.world.storage.WorldSavedData}
  */
+@HideFromUserdev
 public interface WorldAccessContainer
 {
     /**

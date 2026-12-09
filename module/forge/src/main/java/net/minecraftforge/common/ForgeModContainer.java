@@ -38,7 +38,6 @@ import org.apache.commons.io.IOUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import net.minecraft.crash.ICrashReportDetail;
 import net.minecraft.item.Item;
 import net.minecraft.item.crafting.Ingredient;
 import net.minecraft.nbt.NBTBase;
@@ -48,9 +47,7 @@ import net.minecraft.world.storage.SaveHandler;
 import net.minecraft.world.storage.WorldInfo;
 import net.minecraftforge.classloading.FMLForgePlugin;
 import net.minecraftforge.client.ForgeClientHandler;
-import net.minecraftforge.common.config.Config;
 import net.minecraftforge.common.config.ConfigCategory;
-import net.minecraftforge.common.config.ConfigManager;
 import net.minecraftforge.common.config.Configuration;
 import net.minecraftforge.common.config.Property;
 import net.minecraftforge.common.model.animation.CapabilityAnimation;
@@ -69,7 +66,6 @@ import net.minecraftforge.oredict.RecipeSorter;
 import net.minecraftforge.server.command.ForgeCommand;
 
 import com.google.common.collect.ImmutableList;
-import com.google.common.collect.Lists;
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
 
@@ -79,13 +75,11 @@ import net.minecraftforge.fml.client.event.ConfigChangedEvent.OnConfigChangedEve
 import net.minecraftforge.fml.common.DummyModContainer;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.FMLLog;
-import net.minecraftforge.fml.common.ICrashCallable;
 import net.minecraftforge.fml.common.LoadController;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.fml.common.ModMetadata;
 import net.minecraftforge.fml.common.WorldAccessContainer;
-import net.minecraftforge.fml.common.discovery.ASMDataTable.ASMData;
 import net.minecraftforge.fml.common.discovery.json.JsonAnnotationLoader;
 import net.minecraftforge.fml.common.event.FMLConstructionEvent;
 import net.minecraftforge.fml.common.event.FMLLoadCompleteEvent;
@@ -493,7 +487,6 @@ public class ForgeModContainer extends DummyModContainer implements WorldAccessC
                     FMLCommonHandler.instance().reloadRenderers();
                 }
             }
-            case "forge_early" -> ConfigManager.sync(ForgeEarlyConfig.class);
             default -> syncConfig(false);
         }
     }
@@ -539,37 +532,8 @@ public class ForgeModContainer extends DummyModContainer implements WorldAccessC
             IOUtils.closeQuietly(is);
         }
 
-        List<String> all = Lists.newArrayList();
-        for (ASMData asm : evt.getASMHarvestedData().getAll(ICrashReportDetail.class))
-            all.add(asm.getClassName());
-        for (ASMData asm : evt.getASMHarvestedData().getAll(ICrashCallable.class))
-            all.add(asm.getClassName());
-        // Add table classes for mod list tabulation
-        all.add("net/minecraftforge/common/util/TextTable");
-        all.add("net/minecraftforge/common/util/TextTable$Column");
-        all.add("net/minecraftforge/common/util/TextTable$Row");
-        all.add("net/minecraftforge/common/util/TextTable$Alignment");
-
-        all.removeIf(cls -> !cls.startsWith("net/minecraft/") && !cls.startsWith("net/minecraftforge/"));
-
-        log.debug("Preloading CrashReport Classes");
-        Collections.sort(all); //Sort it because I like pretty output ;)
-        for (String name : all)
-        {
-            log.debug("\t{}", name);
-            try
-            {
-                Class.forName(name.replace('/', '.'), false, MinecraftForge.class.getClassLoader());
-            }
-            catch (Exception e)
-            {
-                log.error("Could not find class for name '{}'.", name, e);
-            }
-        }
-
         NetworkRegistry.INSTANCE.register(this, this.getClass(), "*", evt.getASMHarvestedData());
         ForgeNetworkHandler.registerChannel(this, evt.getSide());
-        ConfigManager.sync(this.getModId(), Config.Type.INSTANCE);
         MinecraftForge.EVENT_BUS.register(this);
     }
 
@@ -674,7 +638,6 @@ public class ForgeModContainer extends DummyModContainer implements WorldAccessC
         OreDictionary.rebakeMap();
         StatList.reinit();
         Ingredient.invalidateAll();
-        FMLCommonHandler.instance().resetClientRecipeBook();
         FMLCommonHandler.instance().reloadSearchTrees();
         FMLCommonHandler.instance().reloadCreativeSettings();
     }

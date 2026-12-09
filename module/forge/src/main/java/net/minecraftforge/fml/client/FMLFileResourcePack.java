@@ -19,11 +19,16 @@
 
 package net.minecraftforge.fml.client;
 
+import com.cleanroommc.cleanroom.strata.ClientStrataHooks;
+
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
 
 import net.minecraftforge.fml.common.FMLLog;
 import org.apache.logging.log4j.LogManager;
@@ -49,6 +54,30 @@ public class FMLFileResourcePack extends FileResourcePack implements FMLContaine
     {
         return "FMLFileResourcePack:"+container.getName();
     }
+
+    @Override
+    public Set<String> getResourceDomains()
+    {
+        Set<String> namespaces = ClientStrataHooks.resourceDomains(this.resourcePackFile);
+        if (namespaces == null)
+        {
+            return super.getResourceDomains();
+        }
+        Set<String> domains = new HashSet<>();
+        for (String namespace : namespaces)
+        {
+            if (namespace.equals(namespace.toLowerCase(Locale.ROOT)))
+            {
+                domains.add(namespace);
+            }
+            else
+            {
+                this.logNameNotLowercase(namespace);
+            }
+        }
+        return domains;
+    }
+
     @Override
     protected InputStream getInputStreamByName(String resourceName) throws IOException
     {

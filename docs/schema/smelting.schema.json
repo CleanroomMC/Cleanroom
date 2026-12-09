@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cleanroom smelting recipe",
+  "description": "One furnace smelting recipe or removal rule, at data/<namespace>/smelting/<path>.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "For editors. Cleanroom ignores it."
+    },
+    "schema": {
+      "$ref": "mod.schema.json#/$defs/schema"
+    },
+    "conditions": {
+      "$ref": "condition.schema.json#/$defs/list"
+    },
+    "remove": {
+      "const": true,
+      "description": "Alone, drops lower layers' file with this id. With 'input' or 'output', removes matching base smelting recipes."
+    },
+    "input": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/input"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/input"
+          }
+        }
+      ]
+    },
+    "output": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/output"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/output"
+          },
+          "description": "Arrays are allowed only when 'remove' is true."
+        }
+      ]
+    },
+    "xp": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0
+    }
+  },
+  "oneOf": [
+    {
+      "required": [
+        "remove"
+      ],
+      "not": {
+        "required": [
+          "xp"
+        ]
+      }
+    },
+    {
+      "required": [
+        "input",
+        "output"
+      ],
+      "not": {
+        "required": [
+          "remove"
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "input": {
+      "oneOf": [
+        {
+          "type": "string",
+          "description": "An item ('ns:path' for any meta, 'ns:path:meta' for one meta) or a label ('#ns:path')."
+        },
+        {
+          "type": "object",
+          "required": [
+            "item"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "item": {
+              "type": "string"
+            },
+            "data": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 32767,
+              "default": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "label"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "cleanroom:label"
+            },
+            "label": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "output": {
+      "oneOf": [
+        {
+          "type": "string",
+          "description": "An item ('ns:path' for meta 0, 'ns:path:meta' for one meta)."
+        },
+        {
+          "type": "object",
+          "required": [
+            "item"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "item": {
+              "type": "string"
+            },
+            "data": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 32766,
+              "default": 0
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "nbt": {
+              "type": [
+                "object",
+                "string"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

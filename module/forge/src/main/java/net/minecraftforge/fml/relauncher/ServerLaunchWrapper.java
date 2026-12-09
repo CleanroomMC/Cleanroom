@@ -19,11 +19,14 @@
 
 package net.minecraftforge.fml.relauncher;
 
+import com.cleanroommc.cleanroom.util.ExposeToUserdev;
+
 import java.lang.reflect.Method;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.core.LoggerContext;
 
+@ExposeToUserdev
 public class ServerLaunchWrapper {
 
     /**
@@ -49,8 +52,7 @@ public class ServerLaunchWrapper {
         Class<?> launchwrapper = null;
         try
         {
-            launchwrapper = Class.forName("top.outlands.foundation.boot.Foundation",true,getClass().getClassLoader());
-            Class.forName("org.objectweb.asm.Type",true,getClass().getClassLoader());
+            launchwrapper = Class.forName("com.cleanroommc.cleanroom.boot.Main",true,getClass().getClassLoader());
         }
         catch (Exception e)
         {
@@ -65,7 +67,7 @@ public class ServerLaunchWrapper {
             Method main = launchwrapper.getMethod("main", String[].class);
             String[] allArgs = new String[args.length + 2];
             allArgs[0] = "--tweakClass";
-            allArgs[1] = "net.minecraftforge.fml.common.launcher.FMLServerTweaker";
+            allArgs[1] = "com.cleanroommc.cleanroom.bedrock.legacy.BedrockServer";
             System.arraycopy(args, 0, allArgs, 2, args.length);
             main.invoke(null,(Object)allArgs);
         }

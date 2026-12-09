@@ -34,7 +34,7 @@ import com.google.common.base.Preconditions;
 /**
  * Base Event class that all other events are derived from
  */
-public class Event
+public class Event implements com.cleanroommc.cleanroom.event.Event
 {
     @Retention(value = RUNTIME)
     @Target(value = TYPE)
@@ -47,13 +47,17 @@ public class Event
         ALLOW
     }
 
+    private static final com.cleanroommc.cleanroom.event.Event.Result[] RESULTS = com.cleanroommc.cleanroom.event.Event.Result.values();
+    private static final Result[] LEGACY_RESULTS = Result.values();
     private static final EventPriority[] PHASES = EventPriority.values();
 
     private boolean isCanceled;
     private Result result = Result.DEFAULT;
     private final ListenerList listenerList;
     private final byte properties;
-    // Zero represents null. Other values are the enum ordinal plus one.
+
+    // Zero for no phase, else the ordinal plus one. A byte store skips the GC barrier a reference store needs.
+    // CompatibilityHooks converts reflective access from mods that expect an EventPriority.
     private byte phase;
 
     public Event()
@@ -148,6 +152,23 @@ public class Event
     public void setResult(Result value)
     {
         result = value;
+    }
+
+    /**
+     * {@link com.cleanroommc.cleanroom.event.Event.WithResult#result()} for every {@link HasResult} event.
+     */
+    public com.cleanroommc.cleanroom.event.Event.Result result()
+    {
+        return RESULTS[getResult().ordinal()];
+    }
+
+    /**
+     * {@link com.cleanroommc.cleanroom.event.Event.WithResult#result(com.cleanroommc.cleanroom.event.Event.Result)} for every
+     * {@link HasResult} event.
+     */
+    public void result(com.cleanroommc.cleanroom.event.Event.Result value)
+    {
+        setResult(LEGACY_RESULTS[value.ordinal()]);
     }
 
     /**

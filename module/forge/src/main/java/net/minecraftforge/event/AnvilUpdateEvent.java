@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
 import net.minecraftforge.fml.common.eventhandler.Event;
@@ -34,7 +35,7 @@ import javax.annotation.Nonnull;
  * if the output is null, and the event is not canceled, vanilla behavior will execute.
  */
 @Cancelable
-public class AnvilUpdateEvent extends Event
+public class AnvilUpdateEvent extends Event implements Cancellable
 {
     @Nonnull
     private final ItemStack left;  // The left side of the input

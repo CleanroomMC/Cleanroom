@@ -41,7 +41,7 @@
 +
 +            captureDrops = false;
 +            net.minecraftforge.event.entity.player.PlayerDropsEvent event = new net.minecraftforge.event.entity.player.PlayerDropsEvent(this, cause, capturedDrops, recentlyHit > 0);
-+            if (!net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event)) {
++            if (!com.cleanroommc.cleanroom.event.Events.post(event)) {
 +                for (net.minecraft.entity.item.EntityItem item : capturedDrops) {
 +                    this.world.spawnEntity(item);
 +                }
@@ -91,7 +91,7 @@
              this.openContainer = guiOwner.createContainer(this.inventory, this);
              this.openContainer.windowId = this.currentWindowId;
              this.openContainer.addListener(this);
-+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.entity.player.PlayerContainerEvent.Open(this, this.openContainer));
++            com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.entity.player.PlayerContainerEvent.Open(this, this.openContainer));
          }
      }
  
@@ -99,7 +99,7 @@
  
              this.openContainer.windowId = this.currentWindowId;
              this.openContainer.addListener(this);
-+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.entity.player.PlayerContainerEvent.Open(this, this.openContainer));
++            com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.entity.player.PlayerContainerEvent.Open(this, this.openContainer));
          }
      }
  
@@ -107,7 +107,7 @@
          this.openContainer = new ContainerMerchant(this.inventory, villager, this.world);
          this.openContainer.windowId = this.currentWindowId;
          this.openContainer.addListener(this);
-+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.entity.player.PlayerContainerEvent.Open(this, this.openContainer));
++        com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.entity.player.PlayerContainerEvent.Open(this, this.openContainer));
          IInventory iinventory = ((ContainerMerchant)this.openContainer).getMerchantInventory();
          ITextComponent itextcomponent = villager.getDisplayName();
          this.connection.sendPacket(new SPacketOpenWindow(this.currentWindowId, "minecraft:villager", itextcomponent, iinventory.getSizeInventory()));
@@ -115,10 +115,19 @@
      /** Closes the container the player currently has open. */
      public void closeContainer() {
          this.openContainer.onContainerClosed(this);
-+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.entity.player.PlayerContainerEvent.Close(this, this.openContainer));
++        com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.entity.player.PlayerContainerEvent.Close(this, this.openContainer));
          this.openContainer = this.inventoryContainer;
      }
  
+@@ -950,7 +969,7 @@
+ 
+     @Override
+     public void resetRecipes(List<IRecipe> p_192022_1_) {
+-        this.recipeBook.remove(p_192022_1_, this);
++        this.recipeBook.remove(p_192022_1_);
+     }
+ 
+     public void mountEntityAndWakeUp() {
 @@ -1016,6 +1035,21 @@
          this.enteredNetherPosition = that.enteredNetherPosition;
          this.setLeftShoulderEntity(that.getLeftShoulderEntity());
@@ -145,7 +154,7 @@
      /** Send a chat message to the CommandSender */
      @Override
      public void sendMessage(ITextComponent component) {
-+        if (com.cleanroommc.client.chat.suggestion.TabCompleteHooks.isCompleting(this)) return;
++        if (com.cleanroommc.cleanroom.client.chat.suggestion.TabCompleteHooks.isCompleting(this)) return;
          this.connection.sendPacket(new SPacketChat(component));
      }
  

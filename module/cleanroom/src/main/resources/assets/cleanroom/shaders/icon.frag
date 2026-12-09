@@ -12,12 +12,17 @@ uniform vec3 background;
 uniform vec3 glow;
 uniform float time;
 uniform bool enableGlow;
+uniform bool clipCube;
 
 const float INITIAL_SCALE = 0.94;
 const float INITIAL_BLUR = 4.0;
 const float INITIAL_OFFSET_Y = 7.0;
 const float GLOW_SPEED = 0.85;
 const float GLOW_INTENSITY = 0.06;
+
+// The cube's three faces in icon.png, as the logo animation assembles them
+const vec2 CUBE_CENTER = vec2(0.5, 0.548);
+const vec2 CUBE_EDGES[4] = vec2[4](vec2(0.437, 0.226), vec2(-0.437, 0.226), vec2(0.0, -0.548), vec2(0.437, 0.226));
 
 vec3 sampleBackground(vec2 uv)
 {
@@ -50,11 +55,29 @@ vec3 sampleBackground(vec2 uv)
     return color + glow * interiorLight * GLOW_INTENSITY;
 }
 
-vec4 sampleLogo(vec2 uv)
+// `icon.png`'s R sticks out past the cube's right face, which the logo animation clips
+// Faces only share edges, so their coverages add up to the cube's without a seam
+float cubeCoverage(vec2 uv, vec2 pixel)
+{
+    float coverage = 0.0;
+    for (int i = 0; i < 3; i++)
+    {
+        mat2 toFace = inverse(mat2(CUBE_EDGES[i], CUBE_EDGES[i + 1]));
+        vec2 q = toFace * (uv - CUBE_CENTER);
+        vec2 w = max(abs(toFace[0]) * pixel.x + abs(toFace[1]) * pixel.y, vec2(0.001));
+        vec2 lo = smoothstep(-w, w, q);
+        vec2 hi = vec2(1.0) - smoothstep(vec2(1.0) - w, vec2(1.0) + w, q);
+        coverage += lo.x * lo.y * hi.x * hi.y;
+    }
+    return min(coverage, 1.0);
+}
+
+vec4 sampleLogo(vec2 uv, vec2 pixel)
 {
     if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return vec4(0.0);
     vec4 color = texture(logoTexture, vec2(uv.x, 1.0 - uv.y));
-    return vec4(color.rgb * color.a, color.a);
+    float alpha = clipCube ? color.a * cubeCoverage(uv, pixel) : color.a;
+    return vec4(color.rgb * alpha, alpha);
 }
 
 void main()
@@ -66,19 +89,21 @@ void main()
     vec2 scale = logoScale * mix(INITIAL_SCALE, 1.0, eased);
     vec2 center = logoCenter - vec2(0.0, INITIAL_OFFSET_Y / resolution.y) * (1.0 - eased);
     vec2 uv = (ViewportUV - center) / scale + 0.5;
+    // Taken before the early return, past which derivatives are undefined
+    vec2 pixel = fwidth(uv);
     vec2 blurStep = INITIAL_BLUR * (1.0 - eased) / resolution / scale;
     vec2 extent = blurStep * 2.0;
 
     if (opacity == 0.0 || any(lessThan(uv, -extent)) || any(greaterThan(uv, 1.0 + extent)))
     {
-        Color = vec4(backgroundColor, 1.0);
+        Color = enableGlow ? vec4(backgroundColor, 1.0) : vec4(0.0);
         return;
     }
 
     vec4 logo;
     if (t == 1.0)
     {
-        logo = sampleLogo(uv);
+        logo = sampleLogo(uv, pixel);
     }
     else
     {
@@ -88,10 +113,13 @@ void main()
         {
             for (int x = -2; x <= 2; x++)
             {
-                logo += sampleLogo(uv + vec2(x, y) * blurStep) * weights[x + 2] * weights[y + 2] / 256.0;
+                logo += sampleLogo(uv + vec2(x, y) * blurStep, pixel) * weights[x + 2] * weights[y + 2] / 256.0;
             }
         }
     }
 
-    Color = vec4(backgroundColor * (1.0 - logo.a * opacity) + logo.rgb * opacity, 1.0);
+    // Without the glow, the icon blends premultiplied over whatever background is already drawn
+    Color = enableGlow
+        ? vec4(backgroundColor * (1.0 - logo.a * opacity) + logo.rgb * opacity, 1.0)
+        : logo * opacity;
 }

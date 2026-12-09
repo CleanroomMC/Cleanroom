@@ -10,22 +10,24 @@
 
 package com.cleanroommc.test;
 
-import com.cleanroommc.common.CleanroomEnvironment;
+import com.cleanroommc.cleanroom.util.CleanroomEnvironment;
 
 import org.junit.platform.launcher.LauncherSession;
 import org.junit.platform.launcher.LauncherSessionListener;
 
-import net.minecraftforge.fml.relauncher.Side;
-
 /**
- * Tests run without a tweaker, so nothing sets the side.
+ * Tests run without {@code Boot}, so nothing sets up the environment.
  * Anything touching FMLLaunchHandler fails its static init without this.
  */
 public final class TestEnvironmentSetup implements LauncherSessionListener {
 
     @Override
     public void launcherSessionOpened(LauncherSession session) {
-        CleanroomEnvironment.setSide(Side.CLIENT); // Fixme: when server?
+        boolean deobfuscated = CleanroomEnvironment.class
+                        .getClassLoader()
+                        .getResource("net/minecraft/world/World.class")
+                != null;
+        CleanroomEnvironment.setup(true, deobfuscated, deobfuscated); // Fixme: when server?
     }
 
 }

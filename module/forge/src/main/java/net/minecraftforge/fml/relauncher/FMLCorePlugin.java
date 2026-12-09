@@ -19,10 +19,13 @@
 
 package net.minecraftforge.fml.relauncher;
 
+import com.cleanroommc.cleanroom.util.ExposeToUserdev;
+
 import net.minecraft.launchwrapper.Launch;
 
 import java.util.Map;
 
+@ExposeToUserdev
 public class FMLCorePlugin implements IFMLLoadingPlugin
 {
     @Override
@@ -31,7 +34,6 @@ public class FMLCorePlugin implements IFMLLoadingPlugin
         return new String[] {
                 "net.minecraftforge.fml.common.asm.transformers.SideTransformer",
                 "net.minecraftforge.fml.common.asm.transformers.SoundEngineFixTransformer",
-                "net.minecraftforge.fml.common.asm.transformers.LWJGLTransformer",
         };
     }
 

@@ -19,6 +19,7 @@
 
 package net.minecraftforge.fml.common;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
@@ -26,7 +27,6 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -38,7 +38,10 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 
-import com.cleanroommc.common.CleanroomVersion;
+import com.cleanroommc.cleanroom.event.Events;
+import com.cleanroommc.cleanroom.mod.Zones;
+import com.cleanroommc.cleanroom.mod.Mods;
+import com.cleanroommc.cleanroom.profiler.Profiler;
 import net.minecraft.crash.CrashReport;
 import net.minecraft.crash.CrashReportCategory;
 import net.minecraft.entity.item.EntityItem;
@@ -78,6 +81,7 @@ import net.minecraftforge.fml.server.FMLServerHandler;
 import org.apache.commons.io.IOUtils;
 import org.apache.logging.log4j.Logger;
 
+import com.cleanroommc.cleanroom.common.network.CleanroomHandshake;
 import com.google.common.base.Joiner;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableList.Builder;
@@ -124,7 +128,7 @@ public class FMLCommonHandler
         registerCrashCallable(new ICrashCallable() {
             @Override
             public String call() {
-                return com.cleanroommc.common.CleanroomVersion.BUILD_VERSION;
+                return Mods.get("cleanroom").version();
             }
 
             @Override
@@ -160,6 +164,7 @@ public class FMLCommonHandler
      * @return the event bus
      */
     @Deprecated
+    @HideFromUserdev(replacement = "com.cleanroommc.cleanroom.event.Events")
     public EventBus bus()
     {
         return eventBus;
@@ -242,7 +247,7 @@ public class FMLCommonHandler
             Builder<String> brd = ImmutableList.builder();
             brd.add(Loader.instance().getMCVersionString());
             brd.add(Loader.instance().getMCPVersionString());
-            brd.add("Cleanroom " + CleanroomVersion.BUILD_VERSION);
+            brd.add("Cleanroom " + Mods.get("cleanroom").version());
             if (sidedDelegate!=null)
             {
                 brd.addAll(sidedDelegate.getAdditionalBrandingInformation());
@@ -251,7 +256,8 @@ public class FMLCommonHandler
             {
                 brd.add(Loader.instance().getFMLBrandingProperties().get("fmlbranding"));
             }
-            int tModCount = Loader.instance().getModList().size();
+            // the container list holds libraries too
+            int tModCount = Mods.all().size();
             int aModCount = Loader.instance().getActiveModList().size();
             brd.add(String.format("%d mod%s loaded, %d mod%s active", tModCount, tModCount!=1 ? "s" :"", aModCount, aModCount!=1 ? "s" :"" ));
             brandings = brd.build();
@@ -274,7 +280,8 @@ public class FMLCommonHandler
 
     public void onPostServerTick()
     {
-        bus().post(new TickEvent.ServerTickEvent(Phase.END));
+        Events.post(new TickEvent.ServerTickEvent(Phase.END));
+        Profiler.tickEnd();
     }
 
     /**
@@ -282,12 +289,13 @@ public class FMLCommonHandler
      */
     public void onPostWorldTick(World world)
     {
-        bus().post(new TickEvent.WorldTickEvent(Side.SERVER, Phase.END, world));
+        Events.post(new TickEvent.WorldTickEvent(Side.SERVER, Phase.END, world));
     }
 
     public void onPreServerTick()
     {
-        bus().post(new TickEvent.ServerTickEvent(Phase.START));
+        Profiler.tickStart();
+        Events.post(new TickEvent.ServerTickEvent(Phase.START));
     }
 
     /**
@@ -295,7 +303,7 @@ public class FMLCommonHandler
      */
     public void onPreWorldTick(World world)
     {
-        bus().post(new TickEvent.WorldTickEvent(Side.SERVER, Phase.START, world));
+        Events.post(new TickEvent.WorldTickEvent(Side.SERVER, Phase.START, world));
     }
 
     public boolean handleServerAboutToStart(MinecraftServer server)
@@ -352,37 +360,42 @@ public class FMLCommonHandler
 
     public void onPreClientTick()
     {
-        bus().post(new TickEvent.ClientTickEvent(Phase.START));
+        Profiler.clientTickStart();
+        Events.post(new TickEvent.ClientTickEvent(Phase.START));
     }
 
     public void onPostClientTick()
     {
-        bus().post(new TickEvent.ClientTickEvent(Phase.END));
+        Events.post(new TickEvent.ClientTickEvent(Phase.END));
+        Profiler.clientTickEnd();
     }
 
     public void onRenderTickStart(float timer)
     {
+        Profiler.frameStart();
         Animation.setClientPartialTickTime(timer);
-        bus().post(new TickEvent.RenderTickEvent(Phase.START, timer));
+        Events.post(new TickEvent.RenderTickEvent(Phase.START, timer));
     }
 
     public void onRenderTickEnd(float timer)
     {
-        bus().post(new TickEvent.RenderTickEvent(Phase.END, timer));
+        Events.post(new TickEvent.RenderTickEvent(Phase.END, timer));
+        Profiler.frameEnd();
     }
 
     public void onPlayerPreTick(EntityPlayer player)
     {
-        bus().post(new TickEvent.PlayerTickEvent(Phase.START, player));
+        Events.post(new TickEvent.PlayerTickEvent(Phase.START, player));
     }
 
     public void onPlayerPostTick(EntityPlayer player)
     {
-        bus().post(new TickEvent.PlayerTickEvent(Phase.END, player));
+        Events.post(new TickEvent.PlayerTickEvent(Phase.END, player));
     }
 
     public void registerCrashCallable(ICrashCallable callable)
     {
+        Zones.CRASH_CALLABLES.write();
         crashCallables.add(callable);
     }
 
@@ -519,19 +532,29 @@ public class FMLCommonHandler
 
     public void handleServerStopped()
     {
-        sidedDelegate.serverStopped();
-        MinecraftServer server = getMinecraftServerInstance();
-        Loader.instance().serverStopped();
-        // FORCE the internal server to stop: hello optifine workaround!
-        if (server!=null) ObfuscationReflectionHelper.setPrivateValue(MinecraftServer.class, server, false, "field_71316"+"_v");
-
-        // allow any pending exit to continue, clear exitLatch
-        CountDownLatch latch = exitLatch;
-
-        if (latch != null)
+        try
         {
-            latch.countDown();
-            exitLatch = null;
+            sidedDelegate.serverStopped();
+            MinecraftServer server = getMinecraftServerInstance();
+            Loader.instance().serverStopped();
+            // FORCE the internal server to stop: hello optifine workaround!
+            if (server!=null) ObfuscationReflectionHelper.setPrivateValue(MinecraftServer.class, server, false, "field_71316"+"_v");
+        }
+        catch (Throwable t)
+        {
+            // the caller exits the process next, which an exception would skip
+            FMLLog.log.error("A mod failed while the server stopped", t);
+        }
+        finally
+        {
+            // allow any pending exit to continue, clear exitLatch, even when a stop callback threw
+            CountDownLatch latch = exitLatch;
+
+            if (latch != null)
+            {
+                latch.countDown();
+                exitLatch = null;
+            }
         }
     }
 
@@ -540,7 +563,7 @@ public class FMLCommonHandler
         List<String> modNames = Lists.newArrayListWithExpectedSize(3);
         modNames.add("fml");
         modNames.add(ForgeVersion.MOD_ID);
-        modNames.add(CleanroomVersion.MOD_ID);
+        modNames.add("cleanroom");
 
         if (Loader.instance().getFMLBrandingProperties().containsKey("snooperbranding"))
         {
@@ -571,47 +594,47 @@ public class FMLCommonHandler
 
     public void fireMouseInput()
     {
-        bus().post(new InputEvent.MouseInputEvent());
+        Events.post(new InputEvent.MouseInputEvent());
     }
 
     public void fireKeyInput()
     {
-        bus().post(new InputEvent.KeyInputEvent());
+        Events.post(new InputEvent.KeyInputEvent());
     }
 
     public void firePlayerChangedDimensionEvent(EntityPlayer player, int fromDim, int toDim)
     {
-        bus().post(new PlayerEvent.PlayerChangedDimensionEvent(player, fromDim, toDim));
+        Events.post(new PlayerEvent.PlayerChangedDimensionEvent(player, fromDim, toDim));
     }
 
     public void firePlayerLoggedIn(EntityPlayer player)
     {
-        bus().post(new PlayerEvent.PlayerLoggedInEvent(player));
+        Events.post(new PlayerEvent.PlayerLoggedInEvent(player));
     }
 
     public void firePlayerLoggedOut(EntityPlayer player)
     {
-        bus().post(new PlayerEvent.PlayerLoggedOutEvent(player));
+        Events.post(new PlayerEvent.PlayerLoggedOutEvent(player));
     }
 
     public void firePlayerRespawnEvent(EntityPlayer player, boolean endConquered)
     {
-        bus().post(new PlayerEvent.PlayerRespawnEvent(player, endConquered));
+        Events.post(new PlayerEvent.PlayerRespawnEvent(player, endConquered));
     }
 
     public void firePlayerItemPickupEvent(EntityPlayer player, EntityItem item, ItemStack clone)
     {
-        bus().post(new PlayerEvent.ItemPickupEvent(player, item, clone));
+        Events.post(new PlayerEvent.ItemPickupEvent(player, item, clone));
     }
 
     public void firePlayerCraftingEvent(EntityPlayer player, ItemStack crafted, IInventory craftMatrix)
     {
-        bus().post(new PlayerEvent.ItemCraftedEvent(player, crafted, craftMatrix));
+        Events.post(new PlayerEvent.ItemCraftedEvent(player, crafted, craftMatrix));
     }
 
     public void firePlayerSmeltedEvent(EntityPlayer player, ItemStack smelted)
     {
-        bus().post(new PlayerEvent.ItemSmeltedEvent(player, smelted));
+        Events.post(new PlayerEvent.ItemSmeltedEvent(player, smelted));
     }
 
     public INetHandler getClientPlayHandler()
@@ -631,7 +654,7 @@ public class FMLCommonHandler
 
     public void fireServerConnectionEvent(NetworkManager manager)
     {
-        bus().post(new FMLNetworkEvent.ServerConnectionFromClientEvent(manager));
+        Events.post(new FMLNetworkEvent.ServerConnectionFromClientEvent(manager));
     }
 
     /**
@@ -656,12 +679,11 @@ public class FMLCommonHandler
             return false;
         }
 
-        if (packet.getRequestedState() == EnumConnectionState.LOGIN && (!NetworkRegistry.INSTANCE.isVanillaAccepted(Side.CLIENT) && !packet.hasFMLMarker()))
+        if (packet.getRequestedState() == EnumConnectionState.LOGIN && !packet.hasFMLMarker())
         {
             manager.setConnectionState(EnumConnectionState.LOGIN);
-            TextComponentString text = new TextComponentString("This server has mods that require FML/Forge to be installed on the client. Contact your server admin for more details.");
-            Collection<String> modNames = NetworkRegistry.INSTANCE.getRequiredMods(Side.CLIENT);
-            FMLLog.log.info("Disconnecting Player: This server has mods that require FML/Forge to be installed on the client: {}", modNames);
+            TextComponentString text = new TextComponentString(CleanroomHandshake.CLEANROOM_REQUIRED);
+            FMLLog.log.info("Disconnecting Player: client has no FML marker, so it does not run Cleanroom");
             manager.sendPacket(new SPacketDisconnect(text));
             manager.closeChannel(text);
             return false;
@@ -787,6 +809,7 @@ public class FMLCommonHandler
     }
 
     public boolean isDisplayVSyncForced() { return sidedDelegate.isDisplayVSyncForced(); }
+
     public void resetClientRecipeBook() {
         this.sidedDelegate.resetClientRecipeBook();
     }

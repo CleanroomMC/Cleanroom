@@ -15,21 +15,32 @@
          this.basePath = basePathIn;
          this.iconCreator = iconCreatorIn;
      }
-@@ -63,6 +71,7 @@
+@@ -63,36 +71,75 @@
  
      public void loadSprites(IResourceManager resourceManager, ITextureMapPopulator iconCreatorIn) {
          this.mapRegisteredSprites.clear();
-+        net.minecraftforge.client.ForgeHooksClient.onTextureStitchedPre(this);
++        com.cleanroommc.cleanroom.strata.client.AsyncModelLoad.onClient(() -> {
++            net.minecraftforge.client.ForgeHooksClient.onTextureStitchedPre(this);
++            this.deleteGlTexture();
++        });
          iconCreatorIn.registerSprites(this);
          this.initMissingImage();
-         this.deleteGlTexture();
-@@ -76,23 +85,58 @@
+-        this.deleteGlTexture();
+         this.loadTextureAtlas(resourceManager);
+     }
+ 
+     public void loadTextureAtlas(IResourceManager resourceManager) {
+-        int i = Minecraft.getGLMaximumTextureSize();
++        int i = com.cleanroommc.cleanroom.strata.client.AsyncModelLoad.maxTextureSize();
+         Stitcher stitcher = new Stitcher(i, i, 0, this.mipmapLevels);
+         this.mapUploadedSprites.clear();
          this.listAnimatedSprites.clear();
          int j = Integer.MAX_VALUE;
          int k = 1 << this.mipmapLevels;
 +        net.minecraftforge.fml.common.FMLLog.log.info("Max texture size: {}", i);
 +        net.minecraftforge.fml.common.ProgressManager.ProgressBar bar = net.minecraftforge.fml.common.ProgressManager.push("Texture stitching", this.mapRegisteredSprites.size());
 +        loadedSprites.clear();
++        j = com.cleanroommc.cleanroom.strata.client.StrataAtlas.preload(this, resourceManager, stitcher, this.mapRegisteredSprites, this.loadedSprites, j, k);
  
 -        for (Entry<String, TextureAtlasSprite> entry : this.mapRegisteredSprites.entrySet()) {
 -            TextureAtlasSprite textureatlassprite = entry.getValue();
@@ -90,7 +101,7 @@
              } finally {
                  IOUtils.closeQuietly(iresource);
              }
-@@ -100,22 +144,33 @@
+@@ -100,22 +147,33 @@
              j = Math.min(j, Math.min(textureatlassprite.getIconWidth(), textureatlassprite.getIconHeight()));
              int j1 = Math.min(Integer.lowestOneBit(textureatlassprite.getIconWidth()), Integer.lowestOneBit(textureatlassprite.getIconHeight()));
              if (j1 < k) {
@@ -126,7 +137,7 @@
          if (i1 < this.mipmapLevels) {
              LOGGER.warn("{}: dropping miplevel from {} to {}, because of minimum power of two: {}", this.basePath, this.mipmapLevels, i1, l);
              this.mipmapLevels = i1;
-@@ -123,19 +178,25 @@
+@@ -123,24 +181,40 @@
  
          this.missingImage.generateMipmaps(this.mipmapLevels);
          stitcher.addSprite(this.missingImage);
@@ -141,19 +152,35 @@
  
          LOGGER.info("Created: {}x{} {}-atlas", stitcher.getCurrentWidth(), stitcher.getCurrentHeight(), this.basePath);
 +        bar.step("Allocating GL texture");
++        net.minecraftforge.fml.common.ProgressManager.ProgressBar creation = bar;
++        com.cleanroommc.cleanroom.strata.client.AsyncModelLoad.onClient(() -> this.upload(stitcher, creation));
++    }
++
++    private void upload(Stitcher stitcher, net.minecraftforge.fml.common.ProgressManager.ProgressBar bar) {
          TextureUtil.allocateTextureImpl(this.getGlTextureId(), this.mipmapLevels, stitcher.getCurrentWidth(), stitcher.getCurrentHeight());
          Map<String, TextureAtlasSprite> map = Maps.newHashMap(this.mapRegisteredSprites);
  
-+        net.minecraftforge.fml.common.ProgressManager.pop(bar);
-+        bar = net.minecraftforge.fml.common.ProgressManager.push("Texture mipmap and upload", stitcher.getStichSlots().size());
-+
-         for (TextureAtlasSprite textureatlassprite1 : stitcher.getStichSlots()) {
+-        for (TextureAtlasSprite textureatlassprite1 : stitcher.getStichSlots()) {
 -            if (textureatlassprite1 == this.missingImage || this.generateMipmaps(resourceManager, textureatlassprite1)) {
++        net.minecraftforge.fml.common.ProgressManager.pop(bar);
++        java.util.List<TextureAtlasSprite> slots = stitcher.getStichSlots();
++        bar = net.minecraftforge.fml.common.ProgressManager.push("Texture mipmap and upload", slots.size());
++
++        net.minecraft.client.renderer.GlStateManager.bindTexture(this.getGlTextureId());
++        var batched = com.cleanroommc.cleanroom.strata.client.AtlasUpload.upload(slots, stitcher.getCurrentWidth(), stitcher.getCurrentHeight(), this.mipmapLevels);
++        for (TextureAtlasSprite textureatlassprite1 : slots) {
 +            bar.step(textureatlassprite1.getIconName()); {
                  String s = textureatlassprite1.getIconName();
                  map.remove(s);
                  this.mapUploadedSprites.put(s, textureatlassprite1);
-@@ -167,23 +228,27 @@
+ 
++                if (!batched.contains(textureatlassprite1))
+                 try {
++                    net.minecraft.client.renderer.GlStateManager.bindTexture(this.getGlTextureId());
+                     TextureUtil.uploadTextureMipmap(
+                         textureatlassprite1.getFrameTextureData(0),
+                         textureatlassprite1.getIconWidth(),
+@@ -167,12 +241,15 @@
          for (TextureAtlasSprite textureatlassprite2 : map.values()) {
              textureatlassprite2.copyFrom(this.missingImage);
          }
@@ -165,44 +192,55 @@
          ResourceLocation resourcelocation = this.getResourceLocation(texture);
          IResource iresource = null;
  
--        try {
--            iresource = resourceManager.getResource(resourcelocation);
--            texture.loadSpriteFrames(iresource, this.mipmapLevels + 1);
--        } catch (RuntimeException runtimeexception) {
--            LOGGER.error("Unable to parse metadata from {}", resourcelocation, runtimeexception);
--            return false;
--        } catch (IOException ioexception) {
--            LOGGER.error("Using missing texture, unable to load {}", resourcelocation, ioexception);
--            return false;
--        } finally {
--            IOUtils.closeQuietly(iresource);
-+        if (!texture.hasCustomLoader(resourceManager, resourcelocation)) {
-+            try {
-+                iresource = resourceManager.getResource(resourcelocation);
-+                texture.loadSpriteFrames(iresource, this.mipmapLevels + 1);
-+            } catch (RuntimeException runtimeexception) {
-+                LOGGER.error("Unable to parse metadata from {}", resourcelocation, runtimeexception);
-+                return false;
-+            } catch (IOException ioexception) {
-+                LOGGER.error("Using missing texture, unable to load {}", resourcelocation, ioexception);
-+                return false;
-+            } finally {
-+                IOUtils.closeQuietly(iresource);
-+            }
-         }
++        if (!texture.hasCustomLoader(resourceManager, resourcelocation))
+         label62: {
+             boolean flag;
+             try {
+@@ -224,7 +301,13 @@
+         return new ResourceLocation(resourcelocation.getNamespace(), String.format("%s/%s%s", this.basePath, resourcelocation.getPath(), ".png"));
+     }
  
-         try {
-@@ -239,7 +304,7 @@
-             throw new IllegalArgumentException("Location cannot be null!");
-         }
- 
--        TextureAtlasSprite textureatlassprite = this.mapRegisteredSprites.get(location);
-+        TextureAtlasSprite textureatlassprite = this.mapRegisteredSprites.get(location.toString());
++    /** {@link #getResourceLocation}, which mods hook, for Strata's atlas loading */
++    public ResourceLocation getSpriteLocation(TextureAtlasSprite sprite) {
++        return getResourceLocation(sprite);
++    }
++
+     public TextureAtlasSprite getAtlasSprite(String iconName) {
++        com.cleanroommc.cleanroom.strata.client.AsyncModelLoad.read(this, "getAtlasSprite", iconName);
+         TextureAtlasSprite textureatlassprite = this.mapUploadedSprites.get(iconName);
          if (textureatlassprite == null) {
-             textureatlassprite = TextureAtlasSprite.makeAtlasSprite(location);
-             this.mapRegisteredSprites.put(location.toString(), textureatlassprite);
-@@ -260,4 +325,47 @@
+             textureatlassprite = this.missingImage;
+@@ -242,17 +325,17 @@
+     }
+ 
+     public TextureAtlasSprite registerSprite(ResourceLocation location) {
++        com.cleanroommc.cleanroom.strata.client.AsyncModelLoad.read(this, "registerSprite", location);
+         if (location == null) {
+             throw new IllegalArgumentException("Location cannot be null!");
+-        } else {
+-            TextureAtlasSprite textureatlassprite = this.mapRegisteredSprites.get(location);
+-            if (textureatlassprite == null) {
+-                textureatlassprite = TextureAtlasSprite.makeAtlasSprite(location);
+-                this.mapRegisteredSprites.put(location.toString(), textureatlassprite);
+-            }
+-
+-            return textureatlassprite;
+         }
++        TextureAtlasSprite textureatlassprite = this.mapRegisteredSprites.get(location.toString());
++        if (textureatlassprite == null) {
++            textureatlassprite = TextureAtlasSprite.makeAtlasSprite(location);
++            this.mapRegisteredSprites.put(location.toString(), textureatlassprite);
++        }
++
++        return textureatlassprite;
+     }
+ 
+     @Override
+@@ -265,6 +348,52 @@
+     }
+ 
      public TextureAtlasSprite getMissingSprite() {
++        com.cleanroommc.cleanroom.strata.client.AsyncModelLoad.read(this, "getMissingSprite", null);
          return this.missingImage;
      }
 +
@@ -222,6 +260,7 @@
 +     */
 +    @Nullable
 +    public TextureAtlasSprite getTextureExtry(String name) {
++        com.cleanroommc.cleanroom.strata.client.AsyncModelLoad.read(this, "getTextureExtry", name);
 +        return mapRegisteredSprites.get(name);
 +    }
 +
@@ -233,6 +272,7 @@
 +     * @return True if the entry was added to the map, false otherwise.
 +     */
 +    public boolean setTextureEntry(TextureAtlasSprite entry) {
++        com.cleanroommc.cleanroom.strata.client.AsyncModelLoad.read(this, "setTextureEntry", entry.getIconName());
 +        String name = entry.getIconName();
 +        if (!mapRegisteredSprites.containsKey(name)) {
 +            mapRegisteredSprites.put(name, entry);

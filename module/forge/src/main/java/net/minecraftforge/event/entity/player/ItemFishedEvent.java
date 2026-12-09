@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.entity.player;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import com.google.common.base.Preconditions;
 import net.minecraft.entity.projectile.EntityFishHook;
 import net.minecraft.item.ItemStack;
@@ -36,7 +37,7 @@ import java.util.List;
  * The hook will still take the damage specified
  */
 @Cancelable
-public class ItemFishedEvent extends PlayerEvent
+public class ItemFishedEvent extends PlayerEvent implements Cancellable
 {
     private final NonNullList<ItemStack> stacks = NonNullList.create();
     private final EntityFishHook hook;

@@ -19,6 +19,7 @@
 
 package net.minecraftforge.client.event;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import java.util.ArrayList;
 
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
@@ -27,7 +28,7 @@ import net.minecraft.client.gui.BossInfoClient;
 import net.minecraft.client.gui.ScaledResolution;
 
 @Cancelable
-public class RenderGameOverlayEvent extends Event
+public class RenderGameOverlayEvent extends Event implements Cancellable
 {
     public float getPartialTicks()
     {

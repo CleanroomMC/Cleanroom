@@ -16,7 +16,7 @@
                              ((EntityLiving)entity).onInitialSpawn(world.getDifficultyForLocation(new BlockPos(entity)), null);
                          }
  
-@@ -270,4 +272,7 @@
+@@ -271,4 +273,7 @@
      public double getPrevMobRotation() {
          return this.prevMobRotation;
      }

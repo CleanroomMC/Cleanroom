@@ -1,14 +1,8 @@
-cleanroom.gui.no_selection=Нет выбранного мода…
-cleanroom.gui.mod_list=Моды
 cleanroom.gui.search=Поиск
 cleanroom.gui.config=Настройки
 cleanroom.gui.website=Веб-сайт
 cleanroom.gui.submit_bug=Сообщить баг
 cleanroom.gui.open_mods_folder=Открыть папку модов
-cleanroom.gui.licenses=Лицензия(и): %s
-cleanroom.gui.authors=Автор(ы): %s
-cleanroom.gui.credits=Приписание: %s
-cleanroom.gui.version=Версия: %s
 cleanroom.gui.update_available=Обновление: %s
 cleanroom.gui.favourite=Отметить как избранное
 cleanroom.gui.remove_favourite=Удалить из избранного

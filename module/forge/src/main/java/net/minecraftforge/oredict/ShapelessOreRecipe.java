@@ -38,12 +38,15 @@ import net.minecraftforge.registries.IForgeRegistryEntry;
 
 import javax.annotation.Nonnull;
 
+import com.cleanroommc.cleanroom.common.crafting.CraftingPattern;
+import com.cleanroommc.cleanroom.common.crafting.PatternRecipe;
+import com.cleanroommc.cleanroom.label.LabelIngredient;
 import com.google.common.collect.Lists;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 
-public class ShapelessOreRecipe extends IForgeRegistryEntry.Impl<IRecipe> implements IRecipe
+public class ShapelessOreRecipe extends IForgeRegistryEntry.Impl<IRecipe> implements PatternRecipe
 {
     @Nonnull
     protected ItemStack output = ItemStack.EMPTY;
@@ -97,6 +100,7 @@ public class ShapelessOreRecipe extends IForgeRegistryEntry.Impl<IRecipe> implem
     @Override
     public boolean matches(@Nonnull InventoryCrafting inv, @Nonnull World world)
     {
+        boolean simple = this.isSimple && LabelIngredient.allSimple(this.input);
         int ingredientCount = 0;
         RecipeItemHelper recipeItemHelper = new RecipeItemHelper();
         List<ItemStack> items = Lists.newArrayList();
@@ -107,7 +111,7 @@ public class ShapelessOreRecipe extends IForgeRegistryEntry.Impl<IRecipe> implem
             if (!itemstack.isEmpty())
             {
                 ++ingredientCount;
-                if (this.isSimple)
+                if (simple)
                     recipeItemHelper.accountStack(itemstack, 1);
                 else
                     items.add(itemstack);
@@ -117,8 +121,8 @@ public class ShapelessOreRecipe extends IForgeRegistryEntry.Impl<IRecipe> implem
         if (ingredientCount != this.input.size())
             return false;
 
-        if (this.isSimple)
-            return recipeItemHelper.canCraft(this, null);
+        if (simple)
+            return recipeItemHelper.canCraft(this, null) && LabelIngredient.testsPass(inv, this.input, true);
 
         return RecipeMatcher.findMatches(items, this.input) != null;
     }
@@ -128,6 +132,12 @@ public class ShapelessOreRecipe extends IForgeRegistryEntry.Impl<IRecipe> implem
     public NonNullList<Ingredient> getIngredients()
     {
         return this.input;
+    }
+
+    @Override
+    public CraftingPattern pattern()
+    {
+        return new CraftingPattern.Shapeless(input);
     }
 
     @Override

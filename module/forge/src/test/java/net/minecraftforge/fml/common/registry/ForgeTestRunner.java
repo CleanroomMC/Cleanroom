@@ -39,6 +39,9 @@ public class ForgeTestRunner implements BeforeAllCallback
         System.setProperty("forge.disableVanillaGameData", "false");
     }
 
+    /**
+     * Runs the test class in its own JVM, because it changes game state that other tests would see.
+     */
     @Target(ElementType.TYPE)
     @Retention(RetentionPolicy.RUNTIME)
     @Tag(TAG)

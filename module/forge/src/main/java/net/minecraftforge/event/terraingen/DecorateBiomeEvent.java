@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.terraingen;
 
+import com.cleanroommc.cleanroom.event.Event.WithResult;
 import java.util.Random;
 
 import javax.annotation.Nullable;
@@ -137,7 +138,7 @@ public class DecorateBiomeEvent extends Event
      * You can set the result to DENY to prevent the default biome decoration.
      */
     @HasResult
-    public static class Decorate extends DecorateBiomeEvent
+    public static class Decorate extends DecorateBiomeEvent implements WithResult
     {
         /**
          * Use {@link EventType#CUSTOM} to filter custom event types

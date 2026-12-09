@@ -9,3 +9,18 @@
              this.builderTexture = model.getParticleTexture();
              long i = MathHelper.getPositionRandom(pos);
  
+@@ -126,12 +126,12 @@
+         }
+ 
+         public SimpleBakedModel.Builder addFaceQuad(EnumFacing facing, BakedQuad quad) {
+-            this.builderFaceQuads.get(facing).add(quad);
++            this.builderFaceQuads.get(facing).add(com.cleanroommc.cleanroom.strata.client.QuadPool.intern(quad));
+             return this;
+         }
+ 
+         public SimpleBakedModel.Builder addGeneralQuad(BakedQuad quad) {
+-            this.builderGeneralQuads.add(quad);
++            this.builderGeneralQuads.add(com.cleanroommc.cleanroom.strata.client.QuadPool.intern(quad));
+             return this;
+         }
+ 

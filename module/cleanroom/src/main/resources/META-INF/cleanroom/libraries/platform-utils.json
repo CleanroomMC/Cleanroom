@@ -1,0 +1,13 @@
+{
+  "maven": "com.cleanroommc:platform-utils",
+  "name": "PlatformUtils",
+  "summary": "Operating system and architecture detection",
+  "license": "MIT",
+  "authors": [
+    "CleanroomMC"
+  ],
+  "links": {
+    "homepage": "https://github.com/CleanroomMC/PlatformUtils",
+    "issues": "https://github.com/CleanroomMC/PlatformUtils/issues"
+  }
+}

@@ -9,10 +9,11 @@
      }
  
      public void prepare(
-@@ -111,13 +111,16 @@
+@@ -111,13 +111,17 @@
  
      public void render(TileEntity tileentityIn, float partialTicks, int destroyStage) {
          if (tileentityIn.getDistanceSq(this.entityX, this.entityY, this.entityZ) < tileentityIn.getMaxRenderDistanceSquared()) {
++            com.cleanroommc.cleanroom.profiler.Profiler.renderStart(tileentityIn);
 +            if(!drawingBatch || !tileentityIn.hasFastRenderer()) {
              RenderHelper.enableStandardItemLighting();
              int i = this.world.getCombinedLight(tileentityIn.getPos(), 0);
@@ -26,7 +27,15 @@
              this.render(
                  tileentityIn,
                  blockpos.getX() - staticPlayerX,
-@@ -145,6 +148,9 @@
+@@ -127,6 +131,7 @@
+                 destroyStage,
+                 1.0F
+             );
++            com.cleanroommc.cleanroom.profiler.Profiler.renderEnd(tileentityIn);
+         }
+     }
+ 
+@@ -145,6 +150,9 @@
          TileEntitySpecialRenderer<TileEntity> tileentityspecialrenderer = this.getRenderer(tileEntityIn);
          if (tileentityspecialrenderer != null) {
              try {
@@ -36,7 +45,7 @@
                  tileentityspecialrenderer.render(tileEntityIn, x, y, z, partialTicks, destroyStage, p_192854_10_);
              } catch (Throwable throwable) {
                  CrashReport crashreport = CrashReport.makeCrashReport(throwable, "Rendering Block Entity");
-@@ -165,4 +171,47 @@
+@@ -165,4 +173,47 @@
      public FontRenderer getFontRenderer() {
          return this.fontRenderer;
      }

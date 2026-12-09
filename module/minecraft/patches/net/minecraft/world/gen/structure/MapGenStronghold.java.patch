@@ -1,6 +1,6 @@
 --- original/net/minecraft/world/gen/structure/MapGenStronghold.java
 +++ modified/net/minecraft/world/gen/structure/MapGenStronghold.java
-@@ -15,18 +15,24 @@
+@@ -16,18 +16,24 @@
      public final List<Biome> allowedBiomes;
      /** is spawned false and set true once the defined BiomeGenBases were compared with the present ones */
      private boolean ranBiomeCheck;

@@ -19,12 +19,15 @@
 
 package net.minecraftforge.fml.common;
 
+import com.cleanroommc.cleanroom.boot.GameLoader;
+import com.cleanroommc.cleanroom.boot.transform.ByteTransformer;
+import com.cleanroommc.cleanroom.bedrock.legacy.ModApiStep;
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Lists;
 import net.minecraft.launchwrapper.LaunchClassLoader;
 import net.minecraftforge.fml.common.asm.transformers.ModAPITransformer;
 import net.minecraftforge.fml.common.discovery.ASMDataTable;
-import top.outlands.foundation.TransformerDelegate;
 
 import java.io.File;
 import java.net.*;
@@ -40,6 +43,7 @@ import java.util.Set;
  * @author cpw
  *
  */
+@HideFromUserdev
 public class ModClassLoader extends URLClassLoader
 {
     private static final List<String> STANDARD_LIBRARIES = ImmutableList.of("jinput.jar", "lwjgl.jar", "lwjgl_util.jar", "rt.jar");
@@ -55,9 +59,11 @@ public class ModClassLoader extends URLClassLoader
         this.sources = Lists.newArrayList();
     }
 
-    public void addFile(File modFile) throws MalformedURLException
+    /**
+     * The game loader already reads every source Bedrock indexed, so the file is only recorded.
+     */
+    public void addFile(File modFile)
     {
-        mainClassLoader.addURL(modFile.getAbsoluteFile().toURI().toURL());
         this.sources.add(modFile);
     }
 
@@ -171,8 +177,8 @@ public class ModClassLoader extends URLClassLoader
     public ModAPITransformer addModAPITransformer(ASMDataTable dataTable)
     {
         ModAPITransformer modAPI = new ModAPITransformer();
-        TransformerDelegate.registerTransformer(modAPI);
         modAPI.initTable(dataTable);
+        ((GameLoader) mainClassLoader).register(new ModApiStep(modAPI, dataTable), ByteTransformer.Band.LAST, 0);
         return modAPI;
     }
 

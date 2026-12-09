@@ -10,6 +10,10 @@
 
 package com.cleanroommc.cleanroom.compatibility;
 
+import com.google.common.collect.ImmutableList;
+import com.google.gson.Gson;
+import org.apache.commons.io.IOUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.openjdk.jmh.annotations.Benchmark;
 import org.openjdk.jmh.annotations.BenchmarkMode;
 import org.openjdk.jmh.annotations.Fork;
@@ -36,15 +40,13 @@ import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
-import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * Per-class cost of {@link CompatibilityTransformer} over the compiled main classes.
+ * Per-class cost of {@link JavaCompatibilityModule} over Java 8 library classes by default.
  * Each invocation handles one class and the benchmarks cycle through the corpus.
  */
 @State(Scope.Thread)
@@ -56,24 +58,15 @@ import java.util.zip.ZipFile;
 public class CompatibilityBenchmark {
 
     private static final String[] FIXES = {
-        "reflectFields",
-        "classLoaderUrls",
-        "scriptEngine",
-        "malformedUuid",
-        "jakarta",
-        "launchClassLoaderFields",
-        "sunReflection",
-        "oshi",
-        "codeSourceUri",
-        "computeIfAbsent",
-        "futuresAddCallback",
-        "toArrayCast"
+            "reflectFields", "classLoaderUrls", "scriptEngine", "malformedUuid", "jakarta", "sunReflection", "oshi",
+            "codeSourceUri", "computeIfAbsent", "futuresAddCallback", "toArrayCast", "awt", "nashorn",
+            "unsafeClassInit", "fieldModifiers", "threadStop"
     };
 
     /**
-     * A directory of jars to read classes from. The compiled main classes are used when it is empty.
+     * Pass a directory of mod jars, or use {@code main} for the compiled project classes.
      */
-    @Param("") public String corpus;
+    @Param("java8") public String corpus;
 
     private byte[][] classes;
     private byte[][] hits;
@@ -82,44 +75,59 @@ public class CompatibilityBenchmark {
     @Setup
     public void load() throws IOException, URISyntaxException {
         List<byte[]> all = new ArrayList<>();
-        if (this.corpus.isEmpty()) {
+        if (corpus.equals("main")) {
             Path root = Path.of(Block.class.getProtectionDomain().getCodeSource().getLocation().toURI());
             try (Stream<Path> files = Files.walk(root)) {
-                for (Path file : (Iterable<Path>) files.filter(f -> f.toString().endsWith(".class")).sorted()::iterator) {
+                for (Path file : (Iterable<Path>) files.filter(f -> f.toString().endsWith(".class"))
+                        .sorted()::iterator) {
                     all.add(Files.readAllBytes(file));
                 }
             }
         } else {
-            try (Stream<Path> jars = Files.list(Path.of(this.corpus))) {
-                for (Path jar : (Iterable<Path>) jars.filter(f -> f.toString().endsWith(".jar")).sorted()::iterator) {
-                    try (ZipFile zip = new ZipFile(jar.toFile())) {
-                        for (ZipEntry entry : Collections.list(zip.entries())) {
-                            if (entry.getName().endsWith(".class")) {
-                                all.add(zip.getInputStream(entry).readAllBytes());
+            List<Path> jars = new ArrayList<>();
+            if (corpus.equals("java8")) {
+                for (Class<?> library : List.of(ImmutableList.class, Gson.class, IOUtils.class, StringUtils.class)) {
+                    jars.add(Path.of(library.getProtectionDomain().getCodeSource().getLocation().toURI()));
+                }
+            } else {
+                try (Stream<Path> files = Files.list(Path.of(corpus))) {
+                    files.filter(path -> path.toString().endsWith(".jar")).sorted().forEach(jars::add);
+                }
+            }
+            for (Path jar : jars) {
+                try (ZipFile zip = new ZipFile(jar.toFile())) {
+                    for (var entry : zip.stream().filter(e -> e.getName().endsWith(".class")).toList()) {
+                        try (var in = zip.getInputStream(entry)) {
+                            byte[] bytes = in.readAllBytes();
+                            if (!corpus.equals("java8") || Byte.toUnsignedInt(bytes[7]) == ClassFile.JAVA_8_VERSION) {
+                                all.add(bytes);
                             }
                         }
                     }
                 }
             }
         }
+        if (all.isEmpty()) {
+            throw new IllegalArgumentException("No classes in corpus " + corpus);
+        }
 
-        List<byte[]> scanned = new ArrayList<>();
         int[] perFix = new int[FIXES.length];
+        List<byte[]> scanned = new ArrayList<>();
         long bytes = 0;
         int java8 = 0;
         int rewritten = 0;
         for (byte[] b : all) {
             bytes += b.length;
-            if (b[7] <= 52) {
+            if (Byte.toUnsignedInt(b[7]) <= ClassFile.JAVA_8_VERSION) {
                 java8++;
             }
-            int fixes = CompatibilityTransformer.scan(b);
+            int fixes = JavaCompatibilityModule.scan(b);
             if (fixes != 0) {
-                scanned.add(b);
-                for (int i = 0; i < FIXES.length; i++) {
+                for (int i = 0; i < perFix.length; i++) {
                     perFix[i] += fixes >>> i & 1;
                 }
-                if (CompatibilityTransformer.transform("benchmark", b) != b) {
+                scanned.add(b);
+                if (JavaCompatibilityModule.transform("benchmark", b) != b) {
                     rewritten++;
                 }
             }
@@ -127,60 +135,47 @@ public class CompatibilityBenchmark {
         this.classes = all.toArray(new byte[0][]);
         this.hits = scanned.toArray(new byte[0][]);
         System.out.printf(
-            "%d classes, %d at Java 8 or older, %d bytes on average, %d pass the prefilter, %d rewritten%n", all.size(),
-            java8, bytes / all.size(), scanned.size(), rewritten
-        );
-        for (int i = 0; i < FIXES.length; i++) {
-            System.out.printf("  %s %d%n", FIXES[i], perFix[i]);
+                "%d classes, %d at Java 8 or older, %d bytes on average, %d pass the prefilter, %d rewritten%n",
+                all.size(), java8, bytes / all.size(), scanned.size(), rewritten);
+        for (int i = 0; i < perFix.length; i++) {
+            System.out.printf("  %s candidates: %d%n", FIXES[i], perFix[i]);
         }
     }
 
     @Benchmark
     public int prefilter() {
-        return CompatibilityTransformer.scan(next(this.classes));
+        return JavaCompatibilityModule.scan(next(this.classes));
     }
 
     @Benchmark
     public byte[] transform() {
-        return CompatibilityTransformer.transform("benchmark", next(this.classes));
+        return JavaCompatibilityModule.transform("benchmark", next(this.classes));
     }
 
     @Benchmark
     public byte[] transformPrefilterHit() {
-        return CompatibilityTransformer.transform("benchmark", next(this.hits));
+        return JavaCompatibilityModule.transform("benchmark", next(this.hits));
     }
 
     /**
-     * What every class would cost without the prefilter, a read and write through ASM that visits each instruction.
+     * Visits and writes every class through ASM without applying compatibility fixes.
      */
     @Benchmark
     public byte[] asmRewrite() {
         ClassReader reader = new ClassReader(next(this.classes));
         ClassWriter writer = new ClassWriter(reader, 0);
-        reader.accept(
-            new ClassVisitor(Opcodes.ASM9, writer) {
+        reader.accept(new ClassVisitor(Opcodes.ASM9, writer) {
 
-                @Override
-                public MethodVisitor visitMethod(
-                    int access, String name, String descriptor, String signature, String[] exceptions) {
-                    return new MethodVisitor(
-                        Opcodes.ASM9, super.visitMethod(access, name, descriptor, signature, exceptions)) { };
-                }
+                    @Override
+                    public MethodVisitor visitMethod(int access, String name, String descriptor, String signature,
+                            String[] exceptions) {
+                        return new MethodVisitor(Opcodes.ASM9, super.visitMethod(access, name, descriptor, signature,
+                                        exceptions)) { };
+                    }
 
-            },
-            0
-        );
+                },
+                0);
         return writer.toByteArray();
-    }
-
-    @Benchmark
-    public int asmParseHeader() {
-        return new ClassReader(next(this.classes)).getAccess();
-    }
-
-    @Benchmark
-    public int classFileParse() {
-        return ClassFile.of().parse(next(this.classes)).constantPool().size();
     }
 
     private byte[] next(byte[][] from) {

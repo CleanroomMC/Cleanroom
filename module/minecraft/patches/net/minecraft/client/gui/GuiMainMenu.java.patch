@@ -54,7 +54,7 @@
 -        this.realmsButton = this.addButton(
 -            new GuiButton(14, this.width / 2 - 100, p_73969_1_ + p_73969_2_ * 2, I18n.format("menu.online"))
 -        );
-+        this.buttonList.add(this.modButton = new GuiButton(6, this.width / 2 - 100, p_73969_1_ + p_73969_2_ * 2, I18n.format("fml.menu.mods")));
++        this.buttonList.add(this.modButton = new com.cleanroommc.cleanroom.client.strata.StrataMenuButton(6, this.width / 2 - 100, p_73969_1_ + p_73969_2_ * 2, 200, 20, I18n.format("cleanroom.menu.strata")));
      }
  
      /** Adds Demo buttons on Main Menu for players who are playing Demo. */
@@ -93,7 +93,7 @@
 -                    Class<?> oclass = Class.forName("java.awt.Desktop");
 -                    Object object = oclass.getMethod("getDesktop").invoke(null);
 -                    oclass.getMethod("browse", URI.class).invoke(object, new URI(this.openGLWarningLink));
-+                    com.cleanroommc.client.sdl.SDL.desktop().open(new URI(this.openGLWarningLink));
++                    com.cleanroommc.cleanroom.client.sdl.SDL.desktop().open(new URI(this.openGLWarningLink));
                  } catch (Throwable throwable) {
                      LOGGER.error("Couldn't open link", throwable);
                  }

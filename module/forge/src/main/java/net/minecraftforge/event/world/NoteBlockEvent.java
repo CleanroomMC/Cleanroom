@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.world;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -84,7 +85,7 @@ public class NoteBlockEvent extends BlockEvent
      * Canceling this event will stop the note from playing.
      */
     @Cancelable
-    public static class Play extends NoteBlockEvent
+    public static class Play extends NoteBlockEvent implements Cancellable
     {
         private Instrument instrument;
 
@@ -110,7 +111,7 @@ public class NoteBlockEvent extends BlockEvent
      * Canceling this event will not change the note and also stop the Noteblock from playing it's note.
      */
     @Cancelable
-    public static class Change extends NoteBlockEvent
+    public static class Change extends NoteBlockEvent implements Cancellable
     {
         private final Note oldNote;
         private final Octave oldOctave;

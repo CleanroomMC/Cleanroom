@@ -1,0 +1,12 @@
+{
+  "maven": "com.ibm.icu:icu4j",
+  "name": "ICU4J",
+  "summary": "Unicode and localisation support",
+  "license": "Unicode-3.0",
+  "authors": [
+    "Unicode, Inc."
+  ],
+  "links": {
+    "homepage": "https://icu.unicode.org"
+  }
+}

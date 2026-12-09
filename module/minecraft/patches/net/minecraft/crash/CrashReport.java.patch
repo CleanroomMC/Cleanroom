@@ -8,19 +8,32 @@
      }
  
      /** Returns the description of the Crash Report. */
-@@ -171,13 +172,14 @@
-             IOUtils.closeQuietly(printwriter);
-         }
- 
--        return s;
-+        return s + com.cleanroommc.cleanmix.CleanMixHooks.addMixinMetadataToCrashReport(throwable);
-     }
+@@ -176,27 +177,7 @@
  
      /** Gets the complete report with headers, stack trace, and different sections as a string. */
      public String getCompleteReport() {
-         StringBuilder stringbuilder = new StringBuilder();
-         stringbuilder.append("---- Minecraft Crash Report ----\n");
-+        net.minecraftforge.fml.relauncher.CoreModManager.onCrash(stringbuilder);
-         stringbuilder.append("// ");
-         stringbuilder.append(getWittyComment());
-         stringbuilder.append("\n\n");
+-        StringBuilder stringbuilder = new StringBuilder();
+-        stringbuilder.append("---- Minecraft Crash Report ----\n");
+-        stringbuilder.append("// ");
+-        stringbuilder.append(getWittyComment());
+-        stringbuilder.append("\n\n");
+-        stringbuilder.append("Time: ");
+-        stringbuilder.append(new SimpleDateFormat().format(new Date()));
+-        stringbuilder.append("\n");
+-        stringbuilder.append("Description: ");
+-        stringbuilder.append(this.description);
+-        stringbuilder.append("\n\n");
+-        stringbuilder.append(this.getCauseStackTraceOrString());
+-        stringbuilder.append("\n\nA detailed walkthrough of the error, its code path and all known details is as follows:\n");
+-
+-        for (int i = 0; i < 87; i++) {
+-            stringbuilder.append("-");
+-        }
+-
+-        stringbuilder.append("\n\n");
+-        this.getSectionsInStringBuilder(stringbuilder);
+-        return stringbuilder.toString();
++        return com.cleanroommc.cleanroom.crash.CrashReportHooks.write(this, this.crashReportSections);
+     }
+ 
+     /** Gets the file this crash report is saved into. */

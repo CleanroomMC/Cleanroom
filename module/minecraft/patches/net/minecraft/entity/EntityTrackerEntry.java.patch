@@ -39,4 +39,4 @@
 +
          if (this.trackedEntity instanceof EntityPlayerMP) {
              return new SPacketSpawnPlayer((EntityPlayer)this.trackedEntity);
-         }
+         } else if (this.trackedEntity instanceof IAnimals) {

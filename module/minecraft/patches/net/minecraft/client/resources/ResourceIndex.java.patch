@@ -9,3 +9,14 @@
              JsonObject jsonobject1 = JsonUtils.getJsonObject(jsonobject, "objects", null);
              if (jsonobject1 != null) {
                  for (Entry<String, JsonElement> entry : jsonobject1.entrySet()) {
+@@ -64,6 +64,10 @@
+         return this.resourceMap.get(s);
+     }
+ 
++    public java.util.Set<String> getResourceNames() {
++        return this.resourceMap.keySet();
++    }
++
+     public boolean isFileExisting(ResourceLocation location) {
+         File file1 = this.getFile(location);
+         return file1 != null && file1.isFile();

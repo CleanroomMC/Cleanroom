@@ -8,7 +8,7 @@
  * This is visible-source software and is not open-source software.
  */
 
-@HideFromUserdev
+@HideFromUserdev(replacement = "mod.json's mixins")
 package zone.rong.mixinbooter;
 
-import com.cleanroommc.hidefromuserdev.HideFromUserdev;
+import com.cleanroommc.cleanroom.util.HideFromUserdev;

@@ -20,6 +20,7 @@
 package net.minecraftforge.common;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 import javax.annotation.Nonnull;
@@ -32,6 +33,8 @@ import static net.minecraftforge.common.BiomeDictionary.Type.*;
 import net.minecraftforge.fml.common.FMLLog;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
+import com.cleanroommc.cleanroom.label.legacy.BiomeLabels;
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
 
@@ -40,6 +43,7 @@ import com.google.common.collect.ImmutableList;
 * If tags are not specified, you imply an "average" biome 
 * (Think Oak forest, moderate temperature, temperate trees, and moderate humidity)
 */
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.label.Labels")
 public class BiomeDictionary
 {
     private static final boolean DEBUG = false;
@@ -47,7 +51,8 @@ public class BiomeDictionary
     public static final class Type
     {
 
-        private static final Map<String, Type> byName = new HashMap<String, Type>();
+        private static final Map<String, Type> byName = new ConcurrentHashMap<String, Type>();
+
         private static Collection<Type> allTypes = Collections.unmodifiableCollection(byName.values());
 
         /*Temperature-based tags. Specifying neither implies a biome is temperate*/
@@ -103,8 +108,6 @@ public class BiomeDictionary
 
         private final String name;
         private final List<Type> subTypes;
-        private final Set<Biome> biomes = new HashSet<Biome>();
-        private final Set<Biome> biomesUn = Collections.unmodifiableSet(biomes);
 
         private Type(String name, Type... subTypes)
         {
@@ -112,6 +115,7 @@ public class BiomeDictionary
             this.subTypes = ImmutableList.copyOf(subTypes);
 
             byName.put(name, this);
+            BiomeLabels.created(this, this.subTypes);
         }
 
         private boolean hasSubTypes()
@@ -151,11 +155,19 @@ public class BiomeDictionary
          */
         public static Type getType(String name, Type... subTypes)
         {
-            name = name.toUpperCase();
+            name = name.toUpperCase(Locale.ROOT);
             Type t = byName.get(name);
             if (t == null)
             {
-                t = new Type(name, subTypes);
+                // biome labels from data create types off the thread that loads them
+                synchronized (Type.class)
+                {
+                    t = byName.get(name);
+                    if (t == null)
+                    {
+                        t = new Type(name, subTypes);
+                    }
+                }
             }
             return t;
         }
@@ -169,15 +181,6 @@ public class BiomeDictionary
         }
     }
 
-    private static final Map<ResourceLocation, BiomeInfo> biomeInfoMap = new HashMap<ResourceLocation, BiomeInfo>();
-
-    private static class BiomeInfo
-    {
-
-        private final Set<Type> types = new HashSet<Type>();
-        private final Set<Type> typesUn = Collections.unmodifiableSet(this.types);
-
-    }
 
     static
     {
@@ -192,17 +195,7 @@ public class BiomeDictionary
     {
         Preconditions.checkArgument(ForgeRegistries.BIOMES.containsValue(biome), "Cannot add types to unregistered biome %s", biome);
 
-        Collection<Type> supertypes = listSupertypes(types);
-        Collections.addAll(supertypes, types);
-
-        for (Type type : supertypes)
-        {
-            type.biomes.add(biome);
-        }
-
-        BiomeInfo biomeInfo = getBiomeInfo(biome);
-        Collections.addAll(biomeInfo.types, types);
-        biomeInfo.types.addAll(supertypes);
+        BiomeLabels.add(biome, types, listSupertypes(types));
     }
 
     /**
@@ -212,7 +205,7 @@ public class BiomeDictionary
     @Nonnull
     public static Set<Biome> getBiomes(Type type)
     {
-        return type.biomesUn;
+        return BiomeLabels.biomes(type);
     }
 
     /**
@@ -223,7 +216,7 @@ public class BiomeDictionary
     public static Set<Type> getTypes(Biome biome)
     {
         ensureHasTypes(biome);
-        return getBiomeInfo(biome).typesUn;
+        return BiomeLabels.types(biome);
     }
 
     /**
@@ -259,7 +252,7 @@ public class BiomeDictionary
      */
     public static boolean hasAnyType(Biome biome)
     {
-        return !getBiomeInfo(biome).types.isEmpty();
+        return !BiomeLabels.types(biome).isEmpty();
     }
 
     /**
@@ -270,19 +263,20 @@ public class BiomeDictionary
      */
     public static void makeBestGuess(Biome biome)
     {
+        List<Type> guessed = new ArrayList<>();
         if (biome.decorator.treesPerChunk >= 3)
         {
             if (biome.isHighHumidity() && biome.getDefaultTemperature() >= 0.9F)
             {
-                BiomeDictionary.addTypes(biome, JUNGLE);
+                guessed.add(JUNGLE);
             }
             else if (!biome.isHighHumidity())
             {
-                BiomeDictionary.addTypes(biome, FOREST);
+                guessed.add(FOREST);
 
                 if (biome.getDefaultTemperature() <= 0.2f)
                 {
-                    BiomeDictionary.addTypes(biome, CONIFEROUS);
+                    guessed.add(CONIFEROUS);
                 }
             }
         }
@@ -290,105 +284,104 @@ public class BiomeDictionary
         {
             if (!biome.isHighHumidity() || biome.getBaseHeight() >= 0.0F)
             {
-                BiomeDictionary.addTypes(biome, PLAINS);
+                guessed.add(PLAINS);
             }
         }
 
         if (biome.getRainfall() > 0.85f)
         {
-            BiomeDictionary.addTypes(biome, WET);
+            guessed.add(WET);
         }
 
         if (biome.getRainfall() < 0.15f)
         {
-            BiomeDictionary.addTypes(biome, DRY);
+            guessed.add(DRY);
         }
 
         if (biome.getDefaultTemperature() > 0.85f)
         {
-            BiomeDictionary.addTypes(biome, HOT);
+            guessed.add(HOT);
         }
 
         if (biome.getDefaultTemperature() < 0.15f)
         {
-            BiomeDictionary.addTypes(biome, COLD);
+            guessed.add(COLD);
         }
 
         if (biome.decorator.treesPerChunk > 0 && biome.decorator.treesPerChunk < 3)
         {
-            BiomeDictionary.addTypes(biome, SPARSE);
+            guessed.add(SPARSE);
         }
         else if (biome.decorator.treesPerChunk >= 10)
         {
-            BiomeDictionary.addTypes(biome, DENSE);
+            guessed.add(DENSE);
         }
 
         if (biome.isHighHumidity() && biome.getBaseHeight() < 0.0F && (biome.getHeightVariation() <= 0.3F && biome.getHeightVariation() >= 0.0F))
         {
-            BiomeDictionary.addTypes(biome, SWAMP);
+            guessed.add(SWAMP);
         }
 
         if (biome.getBaseHeight() <= -0.5F)
         {
             if (biome.getHeightVariation() == 0.0F)
             {
-                BiomeDictionary.addTypes(biome, RIVER);
+                guessed.add(RIVER);
             }
             else
             {
-                BiomeDictionary.addTypes(biome, OCEAN);
+                guessed.add(OCEAN);
             }
         }
 
         if (biome.getHeightVariation() >= 0.4F && biome.getHeightVariation() < 1.5F)
         {
-            BiomeDictionary.addTypes(biome, HILLS);
+            guessed.add(HILLS);
         }
 
         if (biome.getHeightVariation() >= 1.5F)
         {
-            BiomeDictionary.addTypes(biome, MOUNTAIN);
+            guessed.add(MOUNTAIN);
         }
 
         if (biome.getEnableSnow())
         {
-            BiomeDictionary.addTypes(biome, SNOWY);
+            guessed.add(SNOWY);
         }
 
         if (biome.topBlock.getBlock() != Blocks.SAND && biome.getDefaultTemperature() >= 1.0f && biome.getRainfall() < 0.2f)
         {
-            BiomeDictionary.addTypes(biome, SAVANNA);
+            guessed.add(SAVANNA);
         }
 
         if (biome.topBlock.getBlock() == Blocks.SAND)
         {
-            BiomeDictionary.addTypes(biome, SANDY);
+            guessed.add(SANDY);
         }
         else if (biome.topBlock.getBlock() == Blocks.MYCELIUM)
         {
-            BiomeDictionary.addTypes(biome, MUSHROOM);
+            guessed.add(MUSHROOM);
         }
         if (biome.fillerBlock.getBlock() == Blocks.HARDENED_CLAY)
         {
-            BiomeDictionary.addTypes(biome, MESA);
+            guessed.add(MESA);
+        }
+        if (!guessed.isEmpty())
+        {
+            BiomeDictionary.addTypes(biome, guessed.toArray(new Type[0]));
         }
     }
 
     //Internal implementation
-    private static BiomeInfo getBiomeInfo(Biome biome)
-    {
-        return biomeInfoMap.computeIfAbsent(biome.getRegistryName(), k -> new BiomeInfo());
-    }
-
     /**
      * Ensure that at least one type has been added to the given biome.
      */
     static void ensureHasTypes(Biome biome)
     {
-        if (!hasAnyType(biome))
+        if (BiomeLabels.guesses(biome))
         {
             makeBestGuess(biome);
-            Set<BiomeDictionary.Type> types = getBiomeInfo(biome).types;
+            Set<BiomeDictionary.Type> types = BiomeLabels.types(biome);
             if (types.isEmpty())
             {
                 FMLLog.log.warn("No types have been added to Biome {}, a best-effort guess also yielded no types.", biome.getRegistryName());
@@ -492,7 +485,7 @@ public class BiomeDictionary
             for (Type type : Type.byName.values())
             {
                 StringBuilder buf = new StringBuilder();
-                buf.append("    ").append(type.name).append(": ").append(type.biomes.stream().map(Biome::getBiomeName).collect(Collectors.joining(", ")));
+                buf.append("    ").append(type.name).append(": ").append(getBiomes(type).stream().map(Biome::getBiomeName).collect(Collectors.joining(", ")));
                 FMLLog.log.debug(buf.toString());
             }
         }

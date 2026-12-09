@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.entity.player;
 
+import com.cleanroommc.cleanroom.event.Event.WithResult;
 import net.minecraftforge.fml.common.eventhandler.Event.HasResult;
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
 import net.minecraftforge.common.MinecraftForge;
@@ -39,7 +40,7 @@ import net.minecraft.entity.player.EntityPlayer;
  * This event is fired on the {@link MinecraftForge#EVENT_BUS}.
  **/
 @HasResult
-public class CriticalHitEvent extends PlayerEvent
+public class CriticalHitEvent extends PlayerEvent implements WithResult
 {
     private float damageModifier;
     private final float oldDamageModifier;

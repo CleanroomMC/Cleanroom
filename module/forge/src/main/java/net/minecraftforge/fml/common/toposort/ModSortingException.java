@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common.toposort;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.util.Set;
 
 import net.minecraft.client.gui.GuiScreen;
@@ -29,6 +31,7 @@ import net.minecraftforge.fml.common.ModContainer;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
+@HideFromUserdev
 public class ModSortingException extends EnhancedRuntimeException implements IDisplayableError
 {
     private static final long serialVersionUID = 1L;

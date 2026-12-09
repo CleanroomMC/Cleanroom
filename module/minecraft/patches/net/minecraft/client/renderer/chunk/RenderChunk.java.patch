@@ -36,7 +36,7 @@
              }
  
              for (BlockRenderLayer blockrenderlayer : BlockRenderLayer.values()) {
-@@ -231,9 +235,9 @@
+@@ -234,9 +238,9 @@
  
      private void rebuildWorldView() {
          int i = 1;
@@ -49,7 +49,7 @@
      }
  
      @Nullable
-@@ -353,6 +357,25 @@
+@@ -360,6 +364,25 @@
          return this.needsUpdate && this.needsImmediateUpdate;
      }
  

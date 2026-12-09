@@ -17,8 +17,8 @@
 +
 +        if (this.world.getWorldInfo().getTerrainType().handleSlimeSpawnReduction(rand, world)) {
              return false;
-         }
- 
+         } else {
+             if (this.world.getDifficulty() != EnumDifficulty.PEACEFUL) {
 @@ -327,6 +328,7 @@
      protected void jump() {
          this.motionY = 0.42F;

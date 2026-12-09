@@ -24,7 +24,7 @@
 +
          if (iblockcolor != null) {
              return iblockcolor.colorMultiplier(state, null, null, 0);
-         }
+         } else {
 @@ -173,13 +176,15 @@
      }
  

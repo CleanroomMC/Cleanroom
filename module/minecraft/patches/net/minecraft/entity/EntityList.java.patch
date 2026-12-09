@@ -93,15 +93,15 @@
  
      /**
       * Creates a new entity of the given type in the given world.
-@@ -198,6 +192,8 @@
-         }
- 
-         try {
-+            net.minecraftforge.fml.common.registry.EntityEntry entry = net.minecraftforge.fml.common.registry.EntityRegistry.getEntry(clazz);
-+            if (entry != null) return entry.newInstance(worldIn);
-             return clazz.getConstructor(World.class).newInstance(worldIn);
-         } catch (Exception exception) {
-             exception.printStackTrace();
+@@ -197,6 +191,8 @@
+             return null;
+         } else {
+             try {
++                net.minecraftforge.fml.common.registry.EntityEntry entry = net.minecraftforge.fml.common.registry.EntityRegistry.getEntry(clazz);
++                if (entry != null) return entry.newInstance(worldIn);
+                 return clazz.getConstructor(World.class).newInstance(worldIn);
+             } catch (Exception exception) {
+                 exception.printStackTrace();
 @@ -213,7 +209,8 @@
      @Nullable
      @SideOnly(Side.CLIENT)
@@ -145,7 +145,7 @@
      }
  
      /**
-@@ -418,7 +422,7 @@
+@@ -420,7 +424,7 @@
          addSpawnInfo("zombie_horse", 3232308, 9945732);
          addSpawnInfo("zombie_pigman", 15373203, 5009705);
          addSpawnInfo("zombie_villager", 5651507, 7969893);
@@ -154,19 +154,20 @@
      }
  
      private static void register(int id, String name, Class<? extends Entity> clazz, String oldName) {
-@@ -433,19 +437,15 @@
+@@ -434,20 +438,16 @@
+             throw new RuntimeException("Invalid abstract class " + clazz);
+         } else {
+             ResourceLocation resourcelocation = new ResourceLocation(name);
+-            REGISTRY.register(id, resourcelocation, clazz);
+-            KNOWN_TYPES.add(resourcelocation);
+-
+-            while (OLD_NAMES.size() <= id) {
+-                OLD_NAMES.add(null);
+-            }
+-
+-            OLD_NAMES.set(id, oldName);
++            net.minecraftforge.registries.GameData.registerEntity(id, resourcelocation, clazz, oldName);
          }
- 
-         ResourceLocation resourcelocation = new ResourceLocation(name);
--        REGISTRY.register(id, resourcelocation, clazz);
--        KNOWN_TYPES.add(resourcelocation);
--
--        while (OLD_NAMES.size() <= id) {
--            OLD_NAMES.add(null);
--        }
--
--        OLD_NAMES.set(id, oldName);
-+        net.minecraftforge.registries.GameData.registerEntity(id, resourcelocation, clazz, oldName);
      }
  
      protected static EntityList.EntityEggInfo addSpawnInfo(String id, int primaryColor, int secondaryColor) {
@@ -179,7 +180,7 @@
      }
  
      public static class EntityEggInfo {
-@@ -465,5 +465,15 @@
+@@ -467,5 +467,15 @@
              this.killEntityStat = StatList.getStatKillEntity(this);
              this.entityKilledByStat = StatList.getStatEntityKilledBy(this);
          }

@@ -130,9 +130,20 @@ public class RegistryManager
 
     public Map<ResourceLocation, Snapshot> takeSnapshot(boolean savingToDisc)
     {
+        return takeSnapshot(savingToDisc, null);
+    }
+
+    /**
+     * Skips {@code excluded} without reading it, for a registry another thread may be rebuilding.
+     */
+    public Map<ResourceLocation, Snapshot> takeSnapshot(boolean savingToDisc, @Nullable ResourceLocation excluded)
+    {
         Map<ResourceLocation, Snapshot> ret = Maps.newHashMap();
         Set<ResourceLocation> keys = savingToDisc ? this.persisted : this.registries.keySet();
-        keys.forEach(name -> ret.put(name, getRegistry(name).makeSnapshot()));
+        keys.forEach(name -> {
+            if (!name.equals(excluded))
+                ret.put(name, getRegistry(name).makeSnapshot());
+        });
         return ret;
     }
 

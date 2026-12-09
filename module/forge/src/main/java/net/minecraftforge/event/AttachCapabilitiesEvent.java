@@ -38,8 +38,10 @@ import net.minecraftforge.fml.common.eventhandler.GenericEvent;
 public class AttachCapabilitiesEvent<T> extends GenericEvent<T>
 {
     private final T obj;
-    private final Map<ResourceLocation, ICapabilityProvider> caps = Maps.newLinkedHashMap();
-    private final Map<ResourceLocation, ICapabilityProvider> view = Collections.unmodifiableMap(caps);
+
+    // Built on the first capability, since most posts attach none
+    private Map<ResourceLocation, ICapabilityProvider> caps;
+    private Map<ResourceLocation, ICapabilityProvider> view = Collections.emptyMap();
 
     public AttachCapabilitiesEvent(Class<T> type, T obj)
     {
@@ -66,13 +68,19 @@ public class AttachCapabilitiesEvent<T> extends GenericEvent<T>
      */
     public void addCapability(ResourceLocation key, ICapabilityProvider cap)
     {
-        if (caps.containsKey(key))
+        if (caps == null)
+        {
+            caps = Maps.newLinkedHashMap();
+            view = Collections.unmodifiableMap(caps);
+        }
+        else if (caps.containsKey(key))
             throw new IllegalStateException("Duplicate Capability Key: " + key  + " " + cap);
         this.caps.put(key, cap);
     }
 
     /**
-     * An unmodifiable view of the capabilities that will be attached to this object.
+     * An unmodifiable view of the capabilities that will be attached to this object. Before the first
+     * {@link #addCapability} it is an empty map that won't show later additions.
      */
     public Map<ResourceLocation, ICapabilityProvider> getCapabilities()
     {

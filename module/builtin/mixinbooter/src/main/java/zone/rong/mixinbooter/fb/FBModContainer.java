@@ -1,5 +1,7 @@
 package zone.rong.mixinbooter.fb;
 
+import com.cleanroommc.cleanroom.util.ExposeToUserdev;
+
 import com.google.common.eventbus.EventBus;
 import net.minecraftforge.fml.common.DummyModContainer;
 import net.minecraftforge.fml.common.LoadController;
@@ -9,6 +11,7 @@ import zone.rong.mixinbooter.Tags;
 
 import java.io.File;
 
+@ExposeToUserdev
 public class FBModContainer extends DummyModContainer {
 
     private static ModMetadata metadata() {

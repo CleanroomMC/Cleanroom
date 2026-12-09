@@ -19,6 +19,7 @@
 
 package net.minecraftforge.fml.client.event;
 
+import com.cleanroommc.cleanroom.event.Event.WithResult;
 import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraftforge.fml.common.eventhandler.Event.HasResult;
 
@@ -36,7 +37,7 @@ import javax.annotation.Nullable;
  * @author bspkrs
  */
 @HasResult
-public class ConfigChangedEvent extends Event
+public class ConfigChangedEvent extends Event implements WithResult
 {
     private final String  modID;
     private final boolean isWorldRunning;

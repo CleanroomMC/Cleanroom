@@ -1,6 +1,11 @@
 --- original/net/minecraft/block/state/BlockStateContainer.java
 +++ modified/net/minecraft/block/state/BlockStateContainer.java
-@@ -54,6 +54,16 @@
+@@ -52,10 +52,20 @@
+         }
+     };
+     private final Block block;
+-    private final ImmutableSortedMap<String, IProperty<?>> properties;
++    private final com.google.common.collect.Grid<IProperty<?>, Comparable<?>, BlockStateContainer.StateImplementation> states;
      private final ImmutableList<IBlockState> validStates;
  
      public BlockStateContainer(Block blockIn, IProperty<?>... properties) {
@@ -17,32 +22,140 @@
          this.block = blockIn;
          Map<String, IProperty<?>> map = Maps.newHashMap();
  
-@@ -68,9 +78,7 @@
+@@ -64,23 +74,9 @@
+             map.put(iproperty.getName(), iproperty);
+         }
  
-         for (List<Comparable<?>> list : Cartesian.cartesianProduct(this.getAllowedValues())) {
-             Map<IProperty<?>, Comparable<?>> map1 = MapPopulator.createMap(this.properties.values(), list);
+-        this.properties = ImmutableSortedMap.copyOf(map);
+-        Map<Map<IProperty<?>, Comparable<?>>, BlockStateContainer.StateImplementation> map2 = Maps.newLinkedHashMap();
+-        List<BlockStateContainer.StateImplementation> list1 = Lists.newArrayList();
+-
+-        for (List<Comparable<?>> list : Cartesian.cartesianProduct(this.getAllowedValues())) {
+-            Map<IProperty<?>, Comparable<?>> map1 = MapPopulator.createMap(this.properties.values(), list);
 -            BlockStateContainer.StateImplementation blockstatecontainer$stateimplementation = new BlockStateContainer.StateImplementation(
 -                blockIn, ImmutableMap.copyOf(map1)
 -            );
-+            BlockStateContainer.StateImplementation blockstatecontainer$stateimplementation = createState(blockIn, ImmutableMap.copyOf(map1), unlistedProperties);
-             map2.put(map1, blockstatecontainer$stateimplementation);
-             list1.add(blockstatecontainer$stateimplementation);
-         }
-@@ -148,6 +156,13 @@
-             this.block = blockIn;
+-            map2.put(map1, blockstatecontainer$stateimplementation);
+-            list1.add(blockstatecontainer$stateimplementation);
+-        }
+-
+-        for (BlockStateContainer.StateImplementation blockstatecontainer$stateimplementation1 : list1) {
+-            blockstatecontainer$stateimplementation1.buildPropertyValueTable(map2);
+-        }
+-
++        this.states = new com.google.common.collect.Grid<>(ImmutableSortedMap.copyOf(map).values(), IProperty::getAllowedValues);
++        ImmutableList<BlockStateContainer.StateImplementation> list1 = this.states.fill(values -> createState(blockIn, values, unlistedProperties));
++        com.cleanroommc.cleanroom.common.block.LegacyStates.buildTables(list1);
+         this.validStates = ImmutableList.copyOf(list1);
+     }
+ 
+@@ -104,19 +100,6 @@
+         return this.validStates;
+     }
+ 
+-    private List<Iterable<Comparable<?>>> getAllowedValues() {
+-        List<Iterable<Comparable<?>>> list = Lists.<Iterable<Comparable<?>>>newArrayList();
+-        ImmutableCollection<IProperty<?>> immutablecollection = this.properties.values();
+-        UnmodifiableIterator unmodifiableiterator = immutablecollection.iterator();
+-
+-        while (unmodifiableiterator.hasNext()) {
+-            IProperty<?> iproperty = (IProperty)unmodifiableiterator.next();
+-            list.add(((IProperty)iproperty).getAllowedValues());
+-        }
+-
+-        return list;
+-    }
+-
+     public IBlockState getBaseState() {
+         return this.validStates.get(0);
+     }
+@@ -126,20 +109,26 @@
+     }
+ 
+     public Collection<IProperty<?>> getProperties() {
+-        return this.properties.values();
++        return this.states.keys();
+     }
+ 
+     @Override
+     public String toString() {
+         return MoreObjects.toStringHelper(this)
+             .add("block", Block.REGISTRY.getNameForObject(this.block))
+-            .add("properties", Iterables.transform(this.properties.values(), GET_NAME_FUNC))
++            .add("properties", Iterables.transform(this.getProperties(), GET_NAME_FUNC))
+             .toString();
+     }
+ 
+     @Nullable
+     public IProperty<?> getProperty(String propertyName) {
+-        return this.properties.get(propertyName);
++        for (IProperty<?> iproperty : this.getProperties()) {
++            if (iproperty.getName().equals(propertyName)) {
++                return iproperty;
++            }
++        }
++
++        return null;
+     }
+ 
+     public static class StateImplementation extends BlockStateBase {
+@@ -154,6 +143,18 @@
              this.properties = propertiesIn;
          }
-+            
+ 
 +        protected StateImplementation(Block blockIn, ImmutableMap<IProperty<?>, Comparable<?>> propertiesIn, ImmutableTable<IProperty<?>, Comparable<?>, IBlockState> propertyValueTable)
 +        {
 +            this.block = blockIn;
 +            this.properties = propertiesIn;
 +            this.propertyValueTable = propertyValueTable;
 +        }
- 
++
++        protected StateImplementation(Block blockIn, ImmutableMap<IProperty<?>, Comparable<?>> propertiesIn, StateImplementation neighboursOf)
++        {
++            this(blockIn, propertiesIn, neighboursOf.propertyValueTable);
++        }
++
          /** Get the names of all properties defined for this BlockState */
          @Override
-@@ -458,5 +473,92 @@
+         public Collection<IProperty<?>> getPropertyKeys() {
+@@ -165,10 +166,10 @@
+         public <T extends Comparable<T>> T getValue(IProperty<T> property) {
+             Comparable<?> comparable = this.properties.get(property);
+             if (comparable == null) {
+-                throw new IllegalArgumentException("Cannot get property " + property + " as it does not exist in " + this.block.getBlockState());
+-            } else {
+-                return property.getValueClass().cast(comparable);
++                comparable = com.cleanroommc.cleanroom.common.block.MissingProperties.value(this, property);
+             }
++
++            return property.getValueClass().cast(comparable);
+         }
+ 
+         /** Get a version of this BlockState with the given Property now set to the given value */
+@@ -176,11 +177,11 @@
+         public <T extends Comparable<T>, V extends T> IBlockState withProperty(IProperty<T> property, V value) {
+             Comparable<?> comparable = this.properties.get(property);
+             if (comparable == null) {
+-                throw new IllegalArgumentException("Cannot set property " + property + " as it does not exist in " + this.block.getBlockState());
++                return com.cleanroommc.cleanroom.common.block.MissingProperties.unchanged(this, property);
+             } else if (comparable == value) {
+                 return this;
+             } else {
+-                IBlockState iblockstate = (IBlockState)this.propertyValueTable.get(property, value);
++                IBlockState iblockstate = this.propertyValueTable == null && (Object)this.properties instanceof com.google.common.collect.Grid.Position<?, ?> position ? (IBlockState)position.with(property, value) : this.propertyValueTable.get(property, value);
+                 if (iblockstate == null) {
+                     throw new IllegalArgumentException(
+                         "Cannot set property "
+@@ -215,7 +216,7 @@
+ 
+         @Override
+         public int hashCode() {
+-            return this.properties.hashCode();
++            return System.identityHashCode(this);
+         }
+ 
+         public void buildPropertyValueTable(Map<Map<IProperty<?>, Comparable<?>>, BlockStateContainer.StateImplementation> map) {
+@@ -463,5 +464,103 @@
          public BlockFaceShape getBlockFaceShape(IBlockAccess worldIn, BlockPos pos, EnumFacing facing) {
              return this.block.getBlockFaceShape(worldIn, this, pos, facing);
          }
@@ -50,6 +163,17 @@
 +        @Override
 +        public ImmutableTable<IProperty<?>, Comparable<?>, IBlockState> getPropertyValueTable()
 +        {
++            if (this.propertyValueTable == null && (Object)this.properties instanceof com.google.common.collect.Grid.Position<?, ?> position) {
++                ImmutableTable.Builder<IProperty<?>, Comparable<?>, IBlockState> builder = ImmutableTable.builder();
++                this.properties.forEach((property, value) -> {
++                    for (Comparable<?> comparable : property.getAllowedValues()) {
++                        if (!comparable.equals(value)) {
++                            builder.put(property, comparable, (IBlockState)position.with(property, comparable));
++                        }
++                    }
++                });
++                this.propertyValueTable = builder.build();
++            }
 +            return propertyValueTable;
 +        }
 +

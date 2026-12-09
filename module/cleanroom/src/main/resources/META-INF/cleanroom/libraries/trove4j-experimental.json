@@ -1,0 +1,12 @@
+{
+  "maven": "net.sf.trove4j:experimental",
+  "name": "Trove Experimental",
+  "summary": "Trove's experimental collections",
+  "license": "LGPL-2.1-or-later",
+  "links": {
+    "homepage": "https://bitbucket.org/trove4j/trove"
+  },
+  "requiredBy": [
+    "forge"
+  ]
+}

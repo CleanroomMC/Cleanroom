@@ -1,6 +1,6 @@
 --- original/net/minecraft/world/gen/feature/WorldGenTaiga2.java
 +++ modified/net/minecraft/world/gen/feature/WorldGenTaiga2.java
-@@ -32,7 +32,8 @@
+@@ -32,9 +32,11 @@
          int k = i - j;
          int l = 2 + rand.nextInt(2);
          boolean flag = true;
@@ -9,8 +9,11 @@
 +        if (position.getY() >= 1 && position.getY() + i + 1 <= worldIn.getHeight()) {
              for (int i1 = position.getY(); i1 <= position.getY() + 1 + i && flag; i1++) {
                  int j1;
++
                  if (i1 - position.getY() < j) {
-@@ -45,9 +46,10 @@
+                     j1 = 0;
+                 } else {
+@@ -45,9 +47,10 @@
  
                  for (int k1 = position.getX() - j1; k1 <= position.getX() + j1 && flag; k1++) {
                      for (int l1 = position.getZ() - j1; l1 <= position.getZ() + j1 && flag; l1++) {
@@ -24,41 +27,61 @@
                                  flag = false;
                              }
                          } else {
-@@ -61,10 +63,12 @@
+@@ -60,10 +63,11 @@
+             if (!flag) {
                  return false;
-             }
+             } else {
+-                Block block = worldIn.getBlockState(position.down()).getBlock();
+-                if ((block == Blocks.GRASS || block == Blocks.DIRT || block == Blocks.FARMLAND)
+-                    && position.getY() < 256 - i - 1) {
+-                    this.setDirtAt(worldIn, position.down());
++                BlockPos down = position.down();
++                IBlockState state = worldIn.getBlockState(down);
++
++                if (state.getBlock().canSustainPlant(state, worldIn, down, net.minecraft.util.EnumFacing.UP, (net.minecraft.block.BlockSapling)Blocks.SAPLING) && position.getY() < worldIn.getHeight() - i - 1) {
++                    state.getBlock().onPlantGrow(state, worldIn, down, position);
+                     int i3 = rand.nextInt(2);
+                     int j3 = 1;
+                     int k3 = 0;
+@@ -76,9 +80,12 @@
  
--            Block block = worldIn.getBlockState(position.down()).getBlock();
--            if ((block == Blocks.GRASS || block == Blocks.DIRT || block == Blocks.FARMLAND)
--                && position.getY() < 256 - i - 1) {
--                this.setDirtAt(worldIn, position.down());
-+            BlockPos down = position.down();
-+            IBlockState state = worldIn.getBlockState(down);
-+            boolean isSoil = state.getBlock().canSustainPlant(state, worldIn, down, net.minecraft.util.EnumFacing.UP, (net.minecraft.block.BlockSapling)Blocks.SAPLING);
-+            if (isSoil
-+                && position.getY() < worldIn.getHeight() - i - 1) {
-+                state.getBlock().onPlantGrow(state, worldIn, down, position);
-                 int i3 = rand.nextInt(2);
-                 int j3 = 1;
-                 int k3 = 0;
-@@ -79,7 +83,8 @@
-                             int l2 = k2 - position.getZ();
-                             if (Math.abs(j2) != i3 || Math.abs(l2) != i3 || i3 <= 0) {
-                                 BlockPos blockpos = new BlockPos(i2, j4, k2);
--                                if (!worldIn.getBlockState(blockpos).isFullBlock()) {
-+                                state = worldIn.getBlockState(blockpos);
-+                                if (state.getBlock().canBeReplacedByLeaves(state, worldIn, blockpos)) {
-                                     this.setBlockAndNotifyAdequately(worldIn, blockpos, LEAF);
+                             for (int k2 = position.getZ() - i3; k2 <= position.getZ() + i3; k2++) {
+                                 int l2 = k2 - position.getZ();
++
+                                 if (Math.abs(j2) != i3 || Math.abs(l2) != i3 || i3 <= 0) {
+                                     BlockPos blockpos = new BlockPos(i2, j4, k2);
+-                                    if (!worldIn.getBlockState(blockpos).isFullBlock()) {
++                                    state = worldIn.getBlockState(blockpos);
++
++                                    if (state.getBlock().canBeReplacedByLeaves(state, worldIn, blockpos)) {
+                                         this.setBlockAndNotifyAdequately(worldIn, blockpos, LEAF);
+                                     }
                                  }
+@@ -88,19 +95,23 @@
+                         if (i3 >= j3) {
+                             i3 = k3;
+                             k3 = 1;
+-                            if (++j3 > l) {
++                            ++j3;
++
++                            if (j3 > l) {
+                                 j3 = l;
                              }
-@@ -100,8 +105,8 @@
-                 int i4 = rand.nextInt(3);
- 
-                 for (int k4 = 0; k4 < i - i4; k4++) {
--                    Material material1 = worldIn.getBlockState(position.up(k4)).getMaterial();
--                    if (material1 == Material.AIR || material1 == Material.LEAVES) {
-+                    BlockPos upN = position.up(k4); state = worldIn.getBlockState(upN);
-+                    if (state.getBlock().isAir(state, worldIn, upN) || state.getBlock().isLeaves(state, worldIn, upN)) {
-                         this.setBlockAndNotifyAdequately(worldIn, position.up(k4), TRUNK);
+                         } else {
+-                            i3++;
++                            ++i3;
+                         }
                      }
-                 }
+ 
+                     int i4 = rand.nextInt(3);
+ 
+                     for (int k4 = 0; k4 < i - i4; k4++) {
+-                        Material material1 = worldIn.getBlockState(position.up(k4)).getMaterial();
+-                        if (material1 == Material.AIR || material1 == Material.LEAVES) {
++                        BlockPos upN = position.up(k4);
++                        state = worldIn.getBlockState(upN);
++
++                        if (state.getBlock().isAir(state, worldIn, upN) || state.getBlock().isLeaves(state, worldIn, upN)) {
+                             this.setBlockAndNotifyAdequately(worldIn, position.up(k4), TRUNK);
+                         }
+                     }

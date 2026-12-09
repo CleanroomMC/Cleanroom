@@ -37,6 +37,9 @@ import net.minecraftforge.registries.GameData;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import com.cleanroommc.cleanroom.common.registry.EntitySpawn;
+import com.cleanroommc.cleanroom.mod.Zones;
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
 import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.BiMap;
 import com.google.common.collect.HashBiMap;
@@ -60,6 +63,7 @@ public class EntityRegistry
         private boolean sendsVelocityUpdates;
         private Function<EntitySpawnMessage, Entity> customSpawnCallback;
         private boolean usesVanillaSpawning;
+        @Nullable Function<EntitySpawn, ? extends Entity> spawnFactory;
 
         @Deprecated //1.13
         public EntityRegistration(ModContainer mc, ResourceLocation registryName, Class<? extends Entity> entityClass, String entityName, int id, int trackingRange, int updateFrequency, boolean sendsVelocityUpdates)
@@ -98,6 +102,10 @@ public class EntityRegistry
         {
             return this.factory.apply(world);
         }
+        public Entity newInstance(EntitySpawn spawn)
+        {
+            return this.spawnFactory != null ? this.spawnFactory.apply(spawn) : this.newInstance(spawn.world());
+        }
         public ModContainer getContainer()
         {
             return container;
@@ -135,6 +143,7 @@ public class EntityRegistry
         {
             return customSpawnCallback.apply(spawnMsg);
         }
+        @HideFromUserdev(replacement = "net.minecraftforge.fml.common.registry.EntityEntryBuilder.spawnFactory or vanillaSpawning")
         public void setCustomSpawning(Function<EntitySpawnMessage, Entity> callable, boolean usesVanillaSpawning)
         {
             this.customSpawnCallback = callable;
@@ -173,6 +182,7 @@ public class EntityRegistry
     @Deprecated
     public static void registerModEntity(ResourceLocation registryName, Class<? extends Entity> entityClass, String entityName, int id, Object mod, int trackingRange, int updateFrequency, boolean sendsVelocityUpdates)
     {
+        Zones.ENTITIES.write();
         instance().doModEntityRegistration(registryName, entityClass, entityName, id, mod, trackingRange, updateFrequency, sendsVelocityUpdates);
     }
 
@@ -195,6 +205,7 @@ public class EntityRegistry
     @Deprecated
     public static void registerModEntity(ResourceLocation registryName, Class<? extends Entity> entityClass, String entityName, int id, Object mod, int trackingRange, int updateFrequency, boolean sendsVelocityUpdates, int eggPrimary, int eggSecondary)
     {
+        Zones.ENTITIES.write();
         instance().doModEntityRegistration(registryName, entityClass, entityName, id, mod, trackingRange, updateFrequency, sendsVelocityUpdates);
         EntityRegistry.registerEgg(registryName, eggPrimary, eggSecondary);
     }

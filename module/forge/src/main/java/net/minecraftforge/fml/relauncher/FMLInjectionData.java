@@ -19,52 +19,25 @@
 
 package net.minecraftforge.fml.relauncher;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.cleanroommc.cleanroom.modpatch.ModPatchTransformer;
-import com.cleanroommc.client.modlist.ModListConfig;
-import com.cleanroommc.cleanroom.compatibility.CompatibilityConfig;
-import com.cleanroommc.cleanroom.compatibility.CompatibilityTransformer;
-import net.minecraft.launchwrapper.LaunchClassLoader;
-import net.minecraftforge.common.ForgeEarlyConfig;
+import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.common.ForgeVersion;
-import net.minecraftforge.common.config.ConfigManager;
 
 public class FMLInjectionData
 {
-    static File minecraftHome;
-    static String major;
-    static String minor;
-    static String rev;
-    static String build;
-    static String mccversion;
-    static String mcpversion;
+    static String major = String.valueOf(ForgeVersion.majorVersion);
+    static String minor = String.valueOf(ForgeVersion.minorVersion);
+    static String rev = String.valueOf(ForgeVersion.revisionVersion);
+    static String build = String.valueOf(ForgeVersion.buildVersion);
+    static String mccversion = ForgeVersion.mcVersion;
+    static String mcpversion = ForgeVersion.mcpVersion;
 
     public static final List<String> containers = new ArrayList<>();
 
-    static void build(File mcHome, LaunchClassLoader classLoader)
-    {
-        minecraftHome = mcHome;
-        major = String.valueOf(ForgeVersion.majorVersion);
-        minor = String.valueOf(ForgeVersion.minorVersion);
-        rev = String.valueOf(ForgeVersion.revisionVersion);
-        build = String.valueOf(ForgeVersion.buildVersion);
-        mccversion = ForgeVersion.mcVersion;
-        mcpversion = ForgeVersion.mcpVersion;
-        ConfigManager.register(ForgeEarlyConfig.class);
-        ConfigManager.register(ModListConfig.class);
-        ConfigManager.register(CompatibilityConfig.class);
-        CompatibilityTransformer.install();
-    }
-
-    static String debfuscationDataName()
-    {
-        return "/deobf_data-"+mccversion+".tsrg";
-    }
     public static Object[] data()
     {
-        return new Object[] { major, minor, rev, build, mccversion, mcpversion, minecraftHome, containers };
+        return new Object[] { major, minor, rev, build, mccversion, mcpversion, Launch.minecraftHome, containers };
     }
 }

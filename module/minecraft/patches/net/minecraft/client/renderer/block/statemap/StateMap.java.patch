@@ -1,6 +1,19 @@
 --- original/net/minecraft/client/renderer/block/statemap/StateMap.java
 +++ modified/net/minecraft/client/renderer/block/statemap/StateMap.java
-@@ -32,7 +32,7 @@
+@@ -26,13 +26,20 @@
+     }
+ 
+     @Override
++    public Map<IBlockState, ModelResourceLocation> putStateModelLocations(Block blockIn) {
++        return this.getClass() == StateMap.class && com.cleanroommc.cleanroom.strata.client.StateVariants.stateMap(blockIn, this.name, this.suffix, this.ignored, this.mapStateModelLocations)
++            ? this.mapStateModelLocations
++            : super.putStateModelLocations(blockIn);
++    }
++
++    @Override
+     protected ModelResourceLocation getModelResourceLocation(IBlockState state) {
+         Map<IProperty<?>, Comparable<?>> map = Maps.newLinkedHashMap(state.getProperties());
+         String s;
          if (this.name == null) {
              s = Block.REGISTRY.getNameForObject(state.getBlock()).toString();
          } else {

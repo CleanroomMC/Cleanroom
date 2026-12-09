@@ -45,6 +45,7 @@ import net.minecraftforge.registries.RegistryManager;
 
 import org.apache.logging.log4j.LogManager;
 
+import com.cleanroommc.cleanroom.mod.ModHooks;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Multimap;
 import com.google.common.eventbus.EventBus;
@@ -154,6 +155,8 @@ public final class FMLContainer extends DummyModContainer implements WorldAccess
             }
         }
 
+        ModHooks.checkSaves(tag);
+
         Multimap<ResourceLocation, ResourceLocation> failedElements = null;
 
         if (tag.hasKey("ModItemData") || tag.hasKey("ItemData")) // Pre 1.7
@@ -167,6 +170,9 @@ public final class FMLContainer extends DummyModContainer implements WorldAccess
             NBTTagCompound regs = tag.getCompoundTag("Registries");
             for (String key : regs.getKeySet())
             {
+                // recipes aren't a saved registry, and worlds from before Forge stopped saving them still list them
+                if (key.equals(GameData.RECIPES.toString()))
+                    continue;
                 snapshot.put(new ResourceLocation(key), ForgeRegistry.Snapshot.read(regs.getCompoundTag(key)));
             }
             failedElements = GameData.injectSnapshot(snapshot, true, true);
@@ -189,7 +195,6 @@ public final class FMLContainer extends DummyModContainer implements WorldAccess
             StartupQuery.abort();
         }
     }
-
 
     @Override
     @Nullable

@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.entity.player;
 
+import com.cleanroommc.cleanroom.event.Event.WithResult;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -34,7 +35,7 @@ import net.minecraftforge.fml.common.eventhandler.Event.HasResult;
  * setResult(DEFAULT) causes game to check !{@link World#isDaytime()} instead.
  */
 @HasResult
-public class SleepingTimeCheckEvent extends PlayerEvent
+public class SleepingTimeCheckEvent extends PlayerEvent implements WithResult
 {
     private final BlockPos sleepingLocation;
 

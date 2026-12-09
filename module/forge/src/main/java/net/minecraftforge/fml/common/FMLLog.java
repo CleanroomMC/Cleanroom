@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.relauncher.FMLRelaunchLog;
 
@@ -30,6 +32,7 @@ import org.apache.logging.log4j.Logger;
  * FMLs logging class. <b>Internal use only, NOT FOR MOD LOGGING!</b> Mods use your own log, see {@link FMLPreInitializationEvent#getModLog()}.
  * TODO 1.13 remove all the deprecated methods
  */
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.mod.ModSetup.logger()")
 public class FMLLog
 {
 

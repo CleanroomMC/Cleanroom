@@ -42,6 +42,7 @@ import javax.vecmath.Vector4f;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.FaceBakery;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms.TransformType;
 import net.minecraft.client.renderer.block.model.ItemOverrideList;
@@ -860,8 +861,9 @@ public class OBJModel implements IModel
                     vertices[i].setNormal(new Normal(normal));
                 }
 
+                // Cleanroom: the default goes on the baked vertex, since every face and retexture shares v
                 if (v.hasTextureCoordinate()) vertices[i].setTextureCoordinate(v.getTextureCoordinate());
-                else v.setTextureCoordinate(TextureCoordinate.getDefaultUVs()[i]);
+                else vertices[i].setTextureCoordinate(TextureCoordinate.getDefaultUVs()[i]);
 
                 //texCoords TODO
 //                if (t != null) textureCoords[i] = t;
@@ -1398,7 +1400,7 @@ public class OBJModel implements IModel
                 putVertexData(builder, f.verts[1], faceNormal, TextureCoordinate.getDefaultUVs()[1], sprite);
                 putVertexData(builder, f.verts[2], faceNormal, TextureCoordinate.getDefaultUVs()[2], sprite);
                 putVertexData(builder, f.verts[3], faceNormal, TextureCoordinate.getDefaultUVs()[3], sprite);
-                quads.add(builder.build());
+                quads.add(FaceBakery.plainQuad(builder.build()));
             }
             return ImmutableList.copyOf(quads);
         }

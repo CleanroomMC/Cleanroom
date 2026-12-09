@@ -1,0 +1,17 @@
+{
+  "maven": "com.cleanroommc:vectra",
+  "name": "Vectra",
+  "summary": "Primitive and object collections",
+  "description": "Primitive and object collections. Primitive methods and cursors avoid boxing, and asMap, asList and asSet give live JDK views. Cleanroom ships the whole library, so mods can use it.",
+  "license": "LGPL-3.0-only",
+  "authors": [
+    "CleanroomMC"
+  ],
+  "links": {
+    "homepage": "https://github.com/CleanroomMC/Vectra",
+    "issues": "https://github.com/CleanroomMC/Vectra/issues"
+  },
+  "art": {
+    "icon": "META-INF/cleanroom/libraries/vectra.png"
+  }
+}

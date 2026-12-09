@@ -23,14 +23,20 @@ import javax.annotation.Nullable;
 
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.Ingredient;
+import net.minecraftforge.oredict.OreDictionary;
 
 public class IngredientNBT extends Ingredient
 {
     private final ItemStack stack;
-    protected IngredientNBT(ItemStack stack)
+    public IngredientNBT(ItemStack stack)
     {
         super(stack);
         this.stack = stack;
+    }
+
+    public ItemStack getStack()
+    {
+        return stack.copy();
     }
 
     @Override
@@ -46,5 +52,13 @@ public class IngredientNBT extends Ingredient
     public boolean isSimple()
     {
         return false;
+    }
+
+    @Override
+    public boolean keys(Keys keys)
+    {
+        // apply compares getItemDamage, which an item may report apart from getMetadata
+        keys.accept(this.stack.getItem(), OreDictionary.WILDCARD_VALUE);
+        return true;
     }
 }

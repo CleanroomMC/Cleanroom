@@ -12,9 +12,8 @@
          PlayerProfileCache profileCacheIn
      ) {
          super(anvilFileIn, Proxy.NO_PROXY, dataFixerIn, authServiceIn, sessionServiceIn, profileRepoIn, profileCacheIn);
--        new Thread("Server Infinisleeper") {
-+        if (!org.apache.commons.lang3.SystemUtils.IS_OS_WINDOWS) return;
-+        Thread thread = new Thread("Server Infinisleeper") {
++        if (!com.cleanroommc.platformutils.Platform.current().isWindows()) return;
+         Thread thread = new Thread("Server Infinisleeper") {
              {
                  this.setDaemon(true);
 +                this.setPriority(Thread.MIN_PRIORITY);
@@ -38,32 +37,32 @@
          LOGGER.info("Loading properties");
          this.settings = new PropertyManager(new File("server.properties"));
          this.eula = new ServerEula(new File("eula.txt"));
-@@ -188,6 +194,7 @@
-             return false;
-         }
+@@ -186,6 +192,7 @@
+             if (!PreYggdrasilConverter.tryConvert(this.settings)) {
+                 return false;
+             } else {
++                net.minecraftforge.fml.common.FMLCommonHandler.instance().onServerStarted();
+                 this.setPlayerList(new DedicatedPlayerList(this));
+                 long j = System.nanoTime();
+                 if (this.getFolderName() == null) {
+@@ -223,6 +230,7 @@
+                 TileEntitySkull.setProfileCache(this.getPlayerProfileCache());
+                 TileEntitySkull.setSessionService(this.getMinecraftSessionService());
+                 PlayerProfileCache.setOnlineMode(this.isServerInOnlineMode());
++                if (!net.minecraftforge.fml.common.FMLCommonHandler.instance().handleServerAboutToStart(this)) return false;
+                 LOGGER.info("Preparing level \"{}\"", this.getFolderName());
+                 this.loadAllWorlds(this.getFolderName(), this.getFolderName(), k, worldtype, s2);
+                 long i1 = System.nanoTime() - j;
+@@ -256,7 +264,8 @@
+                 }
  
-+        net.minecraftforge.fml.common.FMLCommonHandler.instance().onServerStarted();
-         this.setPlayerList(new DedicatedPlayerList(this));
-         long j = System.nanoTime();
-         if (this.getFolderName() == null) {
-@@ -225,6 +232,7 @@
-         TileEntitySkull.setProfileCache(this.getPlayerProfileCache());
-         TileEntitySkull.setSessionService(this.getMinecraftSessionService());
-         PlayerProfileCache.setOnlineMode(this.isServerInOnlineMode());
-+        if (!net.minecraftforge.fml.common.FMLCommonHandler.instance().handleServerAboutToStart(this)) return false;
-         LOGGER.info("Preparing level \"{}\"", this.getFolderName());
-         this.loadAllWorlds(this.getFolderName(), this.getFolderName(), k, worldtype, s2);
-         long i1 = System.nanoTime() - j;
-@@ -258,7 +266,8 @@
+                 Items.AIR.getSubItems(CreativeTabs.SEARCH, NonNullList.create());
+-                return true;
++                // <3 you Grum for this, saves us ~30 patch files! --^
++                return net.minecraftforge.fml.common.FMLCommonHandler.instance().handleServerStarting(this);
+             }
          }
- 
-         Items.AIR.getSubItems(CreativeTabs.SEARCH, NonNullList.create());
--        return true;
-+        // <3 you Grum for this, saves us ~30 patch files! --^
-+        return net.minecraftforge.fml.common.FMLCommonHandler.instance().handleServerStarting(this);
      }
- 
-     public String loadResourcePackSHA() {
 @@ -478,7 +487,7 @@
  
      @Override
@@ -71,9 +70,9 @@
 -        if (worldIn.provider.getDimensionType().getId() != 0) {
 +        if (worldIn.provider.getDimension() != 0) {
              return false;
-         }
- 
-@@ -543,6 +552,9 @@
+         } else if (this.getPlayerList().getOppedPlayers().isEmpty()) {
+             return false;
+@@ -537,6 +546,9 @@
          return this.settings.getIntProperty("network-compression-threshold", super.getNetworkCompressionThreshold());
      }
  

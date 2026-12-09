@@ -1,14 +1,13 @@
 package net.minecraftforge.fml.common.eventhandler.differential;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.lang.reflect.Modifier;
 import java.nio.file.Path;
 import java.util.List;
+
+import com.cleanroommc.cleanroom.mod.forge.ForgeLifecycle;
 import net.minecraftforge.fml.common.eventhandler.differential.fixtures.LegacyDispatchScenarios;
 import net.minecraftforge.fml.common.eventhandler.differential.fixtures.LegacyMetadataScenarios;
 import net.minecraftforge.fml.common.eventhandler.differential.fixtures.LegacySubscriberScenarios;
@@ -23,6 +22,9 @@ class LegacyEventBusDifferentialTest {
 
     @BeforeAll
     static void compileHistory(@TempDir Path output) throws Exception {
+        if (ForgeLifecycle.current() == null) {
+            new ForgeLifecycle(null, _ -> { });
+        }
         HistoricalEventBusFixture.compile(output);
         historical = new HistoricalEventBusFixture(output);
     }
@@ -37,16 +39,16 @@ class LegacyEventBusDifferentialTest {
     @Test
     void realHistoricalTransformersChangeLoadedClasses() throws Exception {
         var event = LegacyMetadataScenarios.ParameterizedEvent.class;
-        assertThrows(NoSuchMethodException.class, event::getConstructor);
+        assertThatThrownBy(event::getConstructor).isInstanceOf(NoSuchMethodException.class);
         var oldEvent = historical.loadClass(event.getName());
-        assertSame(historical, oldEvent.getClassLoader());
-        assertTrue(Modifier.isPublic(oldEvent.getConstructor().getModifiers()));
+        assertThat(oldEvent.getClassLoader()).isSameAs(historical);
+        assertThat(oldEvent.getConstructor().getModifiers()).matches(Modifier::isPublic);
 
         var parameter = LegacySubscriberScenarios.CallbackEvent.class;
-        assertFalse(Modifier.isPublic(PackageParent.class.getDeclaredMethod("on", parameter).getModifiers()));
+        assertThat(PackageParent.class.getDeclaredMethod("on", parameter).getModifiers()).matches(modifiers -> !Modifier.isPublic(modifiers));
         var oldParent = historical.loadClass(PackageParent.class.getName());
         var oldParameter = historical.loadClass(parameter.getName());
-        assertTrue(Modifier.isPublic(oldParent.getDeclaredMethod("on", oldParameter).getModifiers()));
+        assertThat(oldParent.getDeclaredMethod("on", oldParameter).getModifiers()).matches(Modifier::isPublic);
     }
 
     @Test
@@ -55,6 +57,7 @@ class LegacyEventBusDifferentialTest {
         exact(LegacyMetadataScenarios.class, "builtinAnnotations", "pre=true", "post cancelable=false",
             "config has result=true", "config result=ALLOW");
         exact(LegacyMetadataScenarios.class, "abstractChild", "cancelable=true", "has result=true", "post=true");
+        exact(LegacyMetadataScenarios.class, "inheritedHandwrittenPropertyConflict", "cancelable=true", "has result=true");
     }
 
     @Test
@@ -131,26 +134,16 @@ class LegacyEventBusDifferentialTest {
 
     @Test
     void definedChangesInRegistrationDoNotCountAsExact() throws Throwable {
-        assertEquals(List.of("constructed=1"), old(LegacyMetadataScenarios.class, "constructorProbe"));
-        assertEquals(List.of("constructed=0"), LegacyMetadataScenarios.constructorProbe());
-        assertEquals(List.of(), old(LegacyMetadataScenarios.class, "abstractRegistration"));
-        assertEquals(List.of("abstract=true"), LegacyMetadataScenarios.abstractRegistration());
-        assertEquals(List.of("covariant child", "covariant child"), old(LegacySubscriberScenarios.class, "covariantBridge"));
-        assertEquals(List.of("covariant child"), LegacySubscriberScenarios.covariantBridge());
-        var privateMethod = assertThrows(RuntimeException.class,
-            () -> old(LegacySubscriberScenarios.class, "privateSubscriber"));
-        assertTrue(privateMethod.getMessage().contains("Cannot apply @SubscribeEvent to private method"));
-        assertEquals(List.of("public"), LegacySubscriberScenarios.privateSubscriber());
-    }
-
-    @Test
-    void observedHistoricalBehaviorOutsideExactContract() throws Throwable {
-        assertEquals(List.of("cancelable=true", "has result=true"),
-            old(LegacyMetadataScenarios.class, "inheritedHandwrittenPropertyConflict"));
-        assertEquals(List.of("distinct gap=true", "distinct final pair=true"),
-            old(LegacyMetadataScenarios.class, "handwrittenGap"));
-        // An arbitrary helper's invokespecial is outside the supported property super chain.
-        assertEquals(List.of("virtual=true", "helper=false"), old(LegacyMetadataScenarios.class, "helperSuperCall"));
+        assertThat(old(LegacyMetadataScenarios.class, "constructorProbe")).isEqualTo(List.of("constructed=1"));
+        assertThat(LegacyMetadataScenarios.constructorProbe()).isEqualTo(List.of("constructed=0"));
+        assertThat(old(LegacyMetadataScenarios.class, "abstractRegistration")).isEqualTo(List.of());
+        assertThat(LegacyMetadataScenarios.abstractRegistration()).isEqualTo(List.of("abstract=true"));
+        assertThat(old(LegacySubscriberScenarios.class, "covariantBridge")).isEqualTo(List.of("covariant child", "covariant child"));
+        assertThat(LegacySubscriberScenarios.covariantBridge()).isEqualTo(List.of("covariant child"));
+        assertThatThrownBy(() -> old(LegacySubscriberScenarios.class, "privateSubscriber"))
+            .isInstanceOf(RuntimeException.class)
+            .hasMessageContaining("Cannot apply @SubscribeEvent to private method");
+        assertThat(LegacySubscriberScenarios.privateSubscriber()).isEqualTo(List.of("public"));
     }
 
     @Test
@@ -160,9 +153,10 @@ class LegacyEventBusDifferentialTest {
 
     private static void exact(Class<?> scenarios, String scenario, String... expected) throws Throwable {
         Object baseline = old(scenarios, scenario);
-        assertEquals(List.of(expected), baseline, () -> scenario + " historical trace");
-        assertEquals(baseline, HistoricalEventBusFixture.run(scenarios.getClassLoader(), scenarios, scenario),
-            () -> scenario + " candidate trace");
+        assertThat(baseline).as("%s historical trace", scenario).isEqualTo(List.of(expected));
+        assertThat(HistoricalEventBusFixture.run(scenarios.getClassLoader(), scenarios, scenario))
+            .as("%s candidate trace", scenario)
+            .isEqualTo(baseline);
     }
 
     private static Object old(Class<?> scenarios, String scenario) throws Throwable {

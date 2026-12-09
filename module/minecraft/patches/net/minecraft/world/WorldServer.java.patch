@@ -169,16 +169,16 @@
              if (this.updateEntityTick++ >= 300) {
                  return;
              }
-@@ -600,6 +621,9 @@
-         while (iterator.hasNext()) {
-             NextTickListEntry nextticklistentry1 = iterator.next();
-             iterator.remove();
-+            //Keeping here as a note for future when it may be restored.
-+            //boolean isForced = getPersistentChunks().containsKey(new ChunkPos(nextticklistentry.xCoord >> 4, nextticklistentry.zCoord >> 4));
-+            //byte b0 = isForced ? 0 : 8;
-             int k = 0;
-             if (this.isAreaLoaded(nextticklistentry1.position.add(0, 0, 0), nextticklistentry1.position.add(0, 0, 0))) {
-                 IBlockState iblockstate = this.getBlockState(nextticklistentry1.position);
+@@ -598,6 +619,9 @@
+                 while (iterator.hasNext()) {
+                     NextTickListEntry nextticklistentry1 = iterator.next();
+                     iterator.remove();
++                    //Keeping here as a note for future when it may be restored.
++                    //boolean isForced = getPersistentChunks().containsKey(new ChunkPos(nextticklistentry.xCoord >> 4, nextticklistentry.zCoord >> 4));
++                    //byte b0 = isForced ? 0 : 8;
+                     int k = 0;
+                     if (this.isAreaLoaded(nextticklistentry1.position.add(0, 0, 0), nextticklistentry1.position.add(0, 0, 0))) {
+                         IBlockState iblockstate = this.getBlockState(nextticklistentry1.position);
 @@ -706,6 +730,9 @@
  
      @Override
@@ -201,7 +201,7 @@
              }
  
              chunkproviderserver.saveChunks(all);
-+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.world.WorldEvent.Save(this));
++            com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.world.WorldEvent.Save(this));
  
              for (Chunk chunk : Lists.newArrayList(chunkproviderserver.getLoadedChunks())) {
                  if (chunk != null && !this.playerChunkMap.contains(chunk.x, chunk.z)) {
@@ -218,7 +218,7 @@
      public void loadEntities(Collection<Entity> entityCollection) {
          for (Entity entity : Lists.newArrayList(entityCollection)) {
 -            if (this.canAddEntity(entity)) {
-+            if (this.canAddEntity(entity) && !net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.entity.EntityJoinWorldEvent(entity, this))) {
++            if (this.canAddEntity(entity) && !com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.entity.EntityJoinWorldEvent(entity, this))) {
                  this.loadedEntityList.add(entity);
                  this.onEntityAdded(entity);
              }

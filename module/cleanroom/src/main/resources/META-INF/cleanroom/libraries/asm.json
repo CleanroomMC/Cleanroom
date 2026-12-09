@@ -1,0 +1,16 @@
+{
+  "maven": "org.ow2.asm:asm",
+  "name": "ASM",
+  "summary": "Java bytecode reading and writing",
+  "license": "BSD-3-Clause",
+  "authors": [
+    "OW2"
+  ],
+  "links": {
+    "homepage": "https://asm.ow2.io"
+  },
+  "requiredBy": [
+    "forge",
+    "cleanroom"
+  ]
+}

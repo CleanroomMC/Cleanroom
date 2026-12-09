@@ -1,6 +1,6 @@
 --- original/net/minecraft/entity/monster/EntityIllusionIllager.java
 +++ modified/net/minecraft/entity/monster/EntityIllusionIllager.java
-@@ -218,6 +218,8 @@
+@@ -204,6 +204,8 @@
      @Override
      public void attackEntityWithRangedAttack(EntityLivingBase target, float distanceFactor) {
          EntityArrow entityarrow = this.createArrowEntity(distanceFactor);

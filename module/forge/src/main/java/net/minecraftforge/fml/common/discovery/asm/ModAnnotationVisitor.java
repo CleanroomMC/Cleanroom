@@ -19,9 +19,12 @@
 
 package net.minecraftforge.fml.common.discovery.asm;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import org.objectweb.asm.AnnotationVisitor;
 import org.objectweb.asm.Opcodes;
 
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.boot.bedrock.SourceIndex")
 public class ModAnnotationVisitor extends AnnotationVisitor
 {
     private ASMModParser discoverer;

@@ -8,6 +8,15 @@
      }
  
      public MinecraftServerGui(DedicatedServer serverIn) {
+@@ -127,7 +128,7 @@
+             @Override
+             public void run() {
+                 String s;
+-                while ((s = QueueLogAppender.getNextLogEvent("ServerGuiConsole")) != null) {
++                while ((s = com.cleanroommc.cleanroom.boot.console.ServerGuiAppender.next()) != null) {
+                     MinecraftServerGui.this.appendLine(jtextarea, jscrollpane, s);
+                 }
+             }
 @@ -137,7 +138,11 @@
          return jpanel;
      }

@@ -33,7 +33,7 @@
          }
  
 +        net.minecraftforge.event.terraingen.ChunkGeneratorEvent.InitNoiseField event = new net.minecraftforge.event.terraingen.ChunkGeneratorEvent.InitNoiseField(this, p_185938_1_, p_185938_2_, p_185938_3_, p_185938_4_, p_185938_5_, p_185938_6_, p_185938_7_);
-+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
++        com.cleanroommc.cleanroom.event.Events.post(event);
 +        if (event.getResult() == net.minecraftforge.fml.common.eventhandler.Event.Result.DENY) return event.getNoisefield();
 +
          double d0 = 684.412;
@@ -78,7 +78,7 @@
 +        }//Forge: End doGLowstone
 +
 +        net.minecraftforge.event.ForgeEventFactory.onChunkPopulate(false, this, this.world, this.rand, x, z, false);
-+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.terraingen.DecorateBiomeEvent.Pre(this.world, this.rand, chunkpos));
++        com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.terraingen.DecorateBiomeEvent.Pre(this.world, this.rand, chunkpos));
 +
 +        if (net.minecraftforge.event.terraingen.TerrainGen.decorate(this.world, this.rand, chunkpos, net.minecraftforge.event.terraingen.DecorateBiomeEvent.Decorate.EventType.SHROOM)) {
          if (this.rand.nextBoolean()) {
@@ -123,7 +123,7 @@
  
          biome.decorate(this.world, this.rand, new BlockPos(i, 0, j));
 +
-+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.terraingen.DecorateBiomeEvent.Post(this.world, this.rand, blockpos));
++        com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.terraingen.DecorateBiomeEvent.Post(this.world, this.rand, blockpos));
 +
          BlockFalling.fallInstantly = false;
      }

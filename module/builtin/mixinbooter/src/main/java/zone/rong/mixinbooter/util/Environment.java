@@ -1,6 +1,6 @@
 package zone.rong.mixinbooter.util;
 
-import com.cleanroommc.common.CleanroomEnvironment;
+import com.cleanroommc.cleanroom.util.CleanroomEnvironment;
 
 /**
  * @deprecated use {@link CleanroomEnvironment}
@@ -13,7 +13,7 @@ public class Environment {
     }
 
     public static boolean inDev() {
-        return CleanroomEnvironment.isDev();
+        return CleanroomEnvironment.isDevelopment();
     }
 
     public static String side() {

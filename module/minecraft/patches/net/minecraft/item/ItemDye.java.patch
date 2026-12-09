@@ -1,23 +1,23 @@
 --- original/net/minecraft/item/ItemDye.java
 +++ modified/net/minecraft/item/ItemDye.java
-@@ -58,7 +58,7 @@
- 
-         EnumDyeColor enumdyecolor = EnumDyeColor.byDyeDamage(itemstack.getMetadata());
-         if (enumdyecolor == EnumDyeColor.WHITE) {
--            if (applyBonemeal(itemstack, worldIn, pos)) {
-+            if (applyBonemeal(itemstack, worldIn, pos, player, hand)) {
-                 if (!worldIn.isRemote) {
-                     worldIn.playEvent(2005, pos, 0);
-                 }
-@@ -76,7 +76,7 @@
-                 pos = pos.offset(facing);
-                 if (worldIn.isAirBlock(pos)) {
-                     IBlockState iblockstate1 = Blocks.COCOA
--                        .getStateForPlacement(worldIn, pos, facing, hitX, hitY, hitZ, 0, player);
-+                        .getStateForPlacement(worldIn, pos, facing, hitX, hitY, hitZ, 0, player, hand);
-                     worldIn.setBlockState(pos, iblockstate1, 10);
-                     if (!player.capabilities.isCreativeMode) {
-                         itemstack.shrink(1);
+@@ -57,7 +57,7 @@
+         } else {
+             EnumDyeColor enumdyecolor = EnumDyeColor.byDyeDamage(itemstack.getMetadata());
+             if (enumdyecolor == EnumDyeColor.WHITE) {
+-                if (applyBonemeal(itemstack, worldIn, pos)) {
++                if (applyBonemeal(itemstack, worldIn, pos, player, hand)) {
+                     if (!worldIn.isRemote) {
+                         worldIn.playEvent(2005, pos, 0);
+                     }
+@@ -75,7 +75,7 @@
+                     pos = pos.offset(facing);
+                     if (worldIn.isAirBlock(pos)) {
+                         IBlockState iblockstate1 = Blocks.COCOA
+-                            .getStateForPlacement(worldIn, pos, facing, hitX, hitY, hitZ, 0, player);
++                            .getStateForPlacement(worldIn, pos, facing, hitX, hitY, hitZ, 0, player, hand);
+                         worldIn.setBlockState(pos, iblockstate1, 10);
+                         if (!player.capabilities.isCreativeMode) {
+                             itemstack.shrink(1);
 @@ -93,7 +93,17 @@
      }
  

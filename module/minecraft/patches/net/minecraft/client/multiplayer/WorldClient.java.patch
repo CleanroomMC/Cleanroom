@@ -16,7 +16,7 @@
          this.calculateInitialSkylight();
          this.calculateInitialWeather();
 +        this.initCapabilities();
-+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.world.WorldEvent.Load(this));
++        com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.world.WorldEvent.Load(this));
      }
  
      /** Runs a single tick for the world */

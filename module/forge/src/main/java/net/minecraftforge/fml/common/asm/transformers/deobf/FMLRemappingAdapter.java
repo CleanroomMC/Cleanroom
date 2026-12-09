@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common.asm.transformers.deobf;
 
+import com.cleanroommc.cleanroom.util.ExposeToUserdev;
+
 import org.objectweb.asm.*;
 import org.objectweb.asm.commons.ClassRemapper;
 import org.objectweb.asm.commons.MethodRemapper;
@@ -27,6 +29,7 @@ import org.objectweb.asm.commons.Remapper;
 import java.util.Arrays;
 import java.util.List;
 
+@ExposeToUserdev
 public class FMLRemappingAdapter extends ClassRemapper {
     public FMLRemappingAdapter(ClassVisitor cv)
     {

@@ -33,9 +33,9 @@ import com.google.common.base.Preconditions;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 
-import net.minecraftforge.common.util.EnumHelper;
 import net.minecraftforge.fml.common.FMLLog;
 import net.minecraftforge.fml.common.discovery.ASMDataTable;
+import zone.rong.imaginebreaker.Index;
 
 public enum CapabilityManager
 {
@@ -165,7 +165,7 @@ public enum CapabilityManager
                                 FMLLog.log.warn("Unable to inject capability {} at {}.{} (Non-Static)", capabilityName, targetClass, targetName);
                                 return null;
                             }
-                            EnumHelper.setFailsafeFieldValue(field, null, input);
+                            Index.get().set(null, field, input);
                         }
                         catch (Exception e)
                         {

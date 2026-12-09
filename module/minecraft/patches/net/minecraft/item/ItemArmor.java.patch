@@ -1,6 +1,6 @@
 --- original/net/minecraft/item/ItemArmor.java
 +++ modified/net/minecraft/item/ItemArmor.java
-@@ -182,7 +182,9 @@
+@@ -184,7 +184,9 @@
       */
      @Override
      public boolean getIsRepairable(ItemStack toRepair, ItemStack repair) {
@@ -11,7 +11,7 @@
      }
  
      /** Called when the equipped item is right clicked. */
-@@ -217,6 +219,18 @@
+@@ -219,6 +221,18 @@
  
          return multimap;
      }
@@ -30,7 +30,7 @@
  
      public enum ArmorMaterial {
          LEATHER("leather", 5, new int[]{1, 2, 3, 1}, 15, SoundEvents.ITEM_ARMOR_EQUIP_LEATHER, 0.0F),
-@@ -234,6 +248,8 @@
+@@ -236,6 +250,8 @@
          private final int enchantability;
          private final SoundEvent soundEvent;
          private final float toughness;
@@ -39,7 +39,7 @@
  
          ArmorMaterial(String nameIn, int maxDamageFactorIn, int[] damageReductionAmountArrayIn, int enchantabilityIn, SoundEvent soundEventIn, float toughnessIn) {
              this.name = nameIn;
-@@ -262,6 +278,7 @@
+@@ -264,6 +280,7 @@
          public SoundEvent getSoundEvent() {
              return this.soundEvent;
          }
@@ -47,7 +47,19 @@
  
          /** Get a main crafting component of this Armor Material (example is Items.iron_ingot) */
          public Item getRepairItem() {
-@@ -286,5 +303,20 @@
+@@ -275,10 +292,8 @@
+                 return Items.GOLD_INGOT;
+             } else if (this == IRON) {
+                 return Items.IRON_INGOT;
+-            } else if (this == DIAMOND) {
+-                return Items.DIAMOND;
+             } else {
+-                return null;
++                return this == DIAMOND ? Items.DIAMOND : null;
+             }
+         }
+ 
+@@ -290,5 +305,20 @@
          public float getToughness() {
              return this.toughness;
          }

@@ -43,6 +43,8 @@ import java.util.Map.Entry;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
+import com.cleanroommc.cleanroom.common.crafting.CraftingPattern;
+import com.cleanroommc.cleanroom.common.crafting.PatternRecipe;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import com.google.gson.JsonArray;
@@ -50,7 +52,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSyntaxException;
 
-public class ShapedOreRecipe extends IForgeRegistryEntry.Impl<IRecipe> implements IShapedRecipe
+public class ShapedOreRecipe extends IForgeRegistryEntry.Impl<IRecipe> implements IShapedRecipe, PatternRecipe
 {
     @Deprecated
     public static final int MAX_CRAFT_GRID_WIDTH = 3;
@@ -143,10 +145,22 @@ public class ShapedOreRecipe extends IForgeRegistryEntry.Impl<IRecipe> implement
         return true;
     }
 
+    @Override
+    public CraftingPattern pattern()
+    {
+        // setMirrored and subclasses change the flag after indexing, so both orientations are filed and matches decides
+        return new CraftingPattern.Shaped(width, height, input, true);
+    }
+
     public ShapedOreRecipe setMirrored(boolean mirror)
     {
         mirrored = mirror;
         return this;
+    }
+
+    public boolean isMirrored()
+    {
+        return mirrored;
     }
 
     @Override

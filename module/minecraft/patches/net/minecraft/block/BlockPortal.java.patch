@@ -1,6 +1,6 @@
 --- original/net/minecraft/block/BlockPortal.java
 +++ modified/net/minecraft/block/BlockPortal.java
-@@ -108,12 +108,14 @@
+@@ -110,12 +110,14 @@
  
      public boolean trySpawnPortal(World worldIn, BlockPos pos) {
          BlockPortal.Size blockportal$size = new BlockPortal.Size(worldIn, pos, EnumFacing.Axis.X);

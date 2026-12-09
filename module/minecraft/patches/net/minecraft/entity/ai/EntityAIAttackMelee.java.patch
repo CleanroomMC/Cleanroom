@@ -9,27 +9,27 @@
  
      public EntityAIAttackMelee(EntityCreature creature, double speedIn, boolean useLongMemory) {
          this.attacker = creature;
-@@ -45,6 +47,19 @@
+@@ -42,6 +44,19 @@
+         } else if (!entitylivingbase.isEntityAlive()) {
              return false;
-         }
- 
-+        if (canPenalize)
-+        {
-+            if (--this.delayCounter <= 0)
+         } else {
++            if (canPenalize)
 +            {
-+                this.path = this.attacker.getNavigator().getPathToEntityLiving(entitylivingbase);
-+                this.delayCounter = 4 + this.attacker.getRNG().nextInt(7);
-+                return this.path != null;
++                if (--this.delayCounter <= 0)
++                {
++                    this.path = this.attacker.getNavigator().getPathToEntityLiving(entitylivingbase);
++                    this.delayCounter = 4 + this.attacker.getRNG().nextInt(7);
++                    return this.path != null;
++                }
++                else
++                {
++                    return true;
++                }
 +            }
-+            else
-+            {
-+                return true;
-+            }
-+        }
-         this.path = this.attacker.getNavigator().getPathToEntityLiving(entitylivingbase);
-         return this.path != null
-             ? true
-@@ -110,6 +125,22 @@
+             this.path = this.attacker.getNavigator().getPathToEntityLiving(entitylivingbase);
+             return this.path != null
+                 ? true
+@@ -108,6 +123,22 @@
              this.targetY = entitylivingbase.getEntityBoundingBox().minY;
              this.targetZ = entitylivingbase.posZ;
              this.delayCounter = 4 + this.attacker.getRNG().nextInt(7);

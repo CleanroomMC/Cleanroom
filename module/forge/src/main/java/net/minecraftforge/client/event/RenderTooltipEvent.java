@@ -19,6 +19,7 @@
 
 package net.minecraftforge.client.event;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import java.util.Collections;
 import java.util.List;
 
@@ -111,7 +112,7 @@ public abstract class RenderTooltipEvent extends Event
      * This event is {@link Cancelable}.
      */
     @Cancelable
-    public static class Pre extends RenderTooltipEvent
+    public static class Pre extends RenderTooltipEvent implements Cancellable
     {
         private int screenWidth;
         private int screenHeight;

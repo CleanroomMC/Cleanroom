@@ -18,12 +18,12 @@
              }
          }
      }
-@@ -148,7 +148,7 @@
-         this.secretKey = packetIn.getSecretKey(privatekey);
-         this.currentLoginState = NetHandlerLoginServer.LoginState.AUTHENTICATING;
-         this.networkManager.enableEncryption(this.secretKey);
--        (new Thread("User Authenticator #" + AUTHENTICATOR_THREAD_ID.incrementAndGet()) {
-+        (new Thread(net.minecraftforge.fml.common.thread.SidedThreadGroups.SERVER, "User Authenticator #" + AUTHENTICATOR_THREAD_ID.incrementAndGet()) {
-                 @Override
-                 public void run() {
-                     GameProfile gameprofile = NetHandlerLoginServer.this.loginGameProfile;
+@@ -147,7 +147,7 @@
+             this.secretKey = packetIn.getSecretKey(privatekey);
+             this.currentLoginState = NetHandlerLoginServer.LoginState.AUTHENTICATING;
+             this.networkManager.enableEncryption(this.secretKey);
+-            (new Thread("User Authenticator #" + AUTHENTICATOR_THREAD_ID.incrementAndGet()) {
++            (new Thread(net.minecraftforge.fml.common.thread.SidedThreadGroups.SERVER, "User Authenticator #" + AUTHENTICATOR_THREAD_ID.incrementAndGet()) {
+                     @Override
+                     public void run() {
+                         GameProfile gameprofile = NetHandlerLoginServer.this.loginGameProfile;

@@ -27,6 +27,7 @@ import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystem;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
@@ -38,6 +39,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
@@ -46,9 +48,14 @@ import java.util.function.Function;
 import javax.annotation.Nonnull;
 
 import net.minecraft.launchwrapper.Launch;
-import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
 
+import com.cleanroommc.cleanroom.boot.bedrock.SourceIndex;
+import com.cleanroommc.cleanroom.boot.bedrock.SourceScan;
+import com.cleanroommc.cleanroom.label.LabelIngredient;
+import com.cleanroommc.cleanroom.mod.Mods;
+import com.cleanroommc.cleanroom.strata.VanillaRecipes;
+import com.cleanroommc.cleanroom.strata.condition.LegacyConditions;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
@@ -74,7 +81,6 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.JsonUtils;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.FMLLog;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ModContainer;
@@ -91,9 +97,9 @@ public class CraftingHelper {
 
     private static final boolean DEBUG_LOAD_MINECRAFT = false;
     public static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
-    private static final Map<ResourceLocation, IConditionFactory> conditions = Maps.newHashMap();
-    private static final Map<ResourceLocation, IIngredientFactory> ingredients = Maps.newHashMap();
-    private static final Map<ResourceLocation, IRecipeFactory> recipes = Maps.newHashMap();
+    private static final Map<ResourceLocation, IConditionFactory> conditions = new ConcurrentHashMap<>();
+    private static final Map<ResourceLocation, IIngredientFactory> ingredients = new ConcurrentHashMap<>();
+    private static final Map<ResourceLocation, IRecipeFactory> recipes = new ConcurrentHashMap<>();
 
     static {
         init();
@@ -104,6 +110,7 @@ public class CraftingHelper {
         if (conditions.containsKey(key))
             throw new IllegalStateException("Duplicate recipe condition factory: " + key);
         conditions.put(key, factory);
+        LegacyConditions.register(key, factory);
     }
     public static void register(ResourceLocation key, IRecipeFactory factory)
     {
@@ -394,9 +401,11 @@ public class CraftingHelper {
     public static BooleanSupplier getCondition(JsonObject json, JsonContext context)
     {
         ResourceLocation type = new ResourceLocation(context.appendModId(JsonUtils.getString(json, "type")));
-        IConditionFactory factory = conditions.get(type);
+        IConditionFactory factory = LegacyConditions.lookup(type);
         if (factory == null)
-            throw new JsonSyntaxException("Unknown condition type: " + type.toString());
+            factory = conditions.get(type);
+        if (factory == null)
+            return LegacyConditions.resolve(type, json, context);
         return factory.parse(context, json);
     }
 
@@ -547,6 +556,7 @@ public class CraftingHelper {
         registerI("minecraft:empty", (context, json) -> Ingredient.EMPTY);
         registerI("minecraft:item_nbt", (context, json) -> new IngredientNBT(CraftingHelper.getItemStack(json, context)));
         registerI("forge:ore_dict", (context, json) -> new OreIngredient(JsonUtils.getString(json, "ore")));
+        registerI("cleanroom:label", (context, json) -> LabelIngredient.of(JsonUtils.getString(json, "label")));
     }
 
     private static void registerC(String name, IConditionFactory fac) {
@@ -577,7 +587,7 @@ public class CraftingHelper {
     public static final FactoryLoader<IRecipeFactory> RECIPES = new FactoryLoader<>("recipes", IRecipeFactory.class, CraftingHelper::register);
     public static final FactoryLoader<IConditionFactory> CONDITIONS = new FactoryLoader<>("conditions", IConditionFactory.class, CraftingHelper::register);
 
-    private static void loadFactories(JsonObject json, JsonContext context, FactoryLoader<?>... loaders)
+    static void loadFactories(JsonObject json, JsonContext context, FactoryLoader<?>... loaders)
     {
         for (FactoryLoader<?> loader : loaders)
         {
@@ -591,9 +601,16 @@ public class CraftingHelper {
         {
             for (Entry<String, JsonElement> entry : JsonUtils.getJsonObject(json, loader.name).entrySet())
             {
-                ResourceLocation key = new ResourceLocation(context.getModId(), entry.getKey());
-                String clsName = JsonUtils.getString(entry.getValue(), loader.name + "[" + entry.getValue() + "]");
-                loader.consumer.accept(key, getClassInstance(clsName, loader.type));
+                try
+                {
+                    ResourceLocation key = new ResourceLocation(context.getModId(), entry.getKey());
+                    String clsName = JsonUtils.getString(entry.getValue(), loader.name + "[" + entry.getValue() + "]");
+                    loader.consumer.accept(key, getClassInstance(clsName, loader.type));
+                }
+                catch (RuntimeException | LinkageError e)
+                {
+                    FMLLog.log.error("Skipping {} '{}' in the _factories.json of {}: ", loader.name, entry.getKey(), context.getModId(), e);
+                }
             }
         }
     }
@@ -629,17 +646,18 @@ public class CraftingHelper {
         if (DEBUG_LOAD_MINECRAFT)
             reg.clear();
         else if (revertFrozen)
+        {
             GameData.revert(RegistryManager.FROZEN, GameData.RECIPES, false);
+        }
         //ModContainer old = Loader.instance().activeModContainer();
         Loader.instance().setActiveModContainer(null);
         Loader.instance().getActiveModList().forEach(CraftingHelper::loadFactories);
-        Loader.instance().getActiveModList().forEach(CraftingHelper::loadRecipes);
+        VanillaRecipes.load();
         Loader.instance().setActiveModContainer(null);
 
         GameData.fireRegistryEvents(rl -> rl.equals(GameData.RECIPES));
 
         //reg.freeze();
-        FMLCommonHandler.instance().resetClientRecipeBook();
     }
 
     private static void loadFactories(ModContainer mod)
@@ -654,6 +672,19 @@ public class CraftingHelper {
         {
             Path fPath = null;
             JsonContext ctx = new JsonContext(mod.getModId());
+
+            // the index lists every file a scanned mod holds, so only jars that ship the file get read
+            SourceScan scan = Mods.source(mod.getModId());
+            if (scan != null)
+            {
+                String name = base + "/_factories.json";
+                if (scan.has(name))
+                {
+                    byte[] bytes = SourceIndex.current().files(scan).read(name);
+                    loadFactories(JsonUtils.gsonDeserialize(GSON, new String(bytes, StandardCharsets.UTF_8), JsonObject.class), ctx, loaders);
+                }
+                return;
+            }
 
             if (mod.getResource().isFile())
             {
@@ -682,64 +713,6 @@ public class CraftingHelper {
         {
             IOUtils.closeQuietly(fs);
         }
-    }
-
-    private static boolean loadRecipes(ModContainer mod)
-    {
-        JsonContext ctx = new JsonContext(mod.getModId());
-
-        return findFiles(mod, "assets/" + mod.getModId() + "/recipes",
-            root ->
-            {
-                Path fPath = root.resolve("_constants.json");
-                if (fPath != null && Files.exists(fPath))
-                {
-                    try(BufferedReader reader = Files.newBufferedReader(fPath))
-                    {
-                        JsonObject[] json = JsonUtils.fromJson(GSON, reader, JsonObject[].class);
-                        ctx.loadConstants(json);
-                    }
-                    catch (JsonParseException | IOException e)
-                    {
-                        FMLLog.log.error("Error loading _constants.json: ", e);
-                        return false;
-                    }
-                }
-                return true;
-            },
-            (root, file) ->
-            {
-                Loader.instance().setActiveModContainer(mod);
-
-                String relative = root.relativize(file).toString();
-                if (!"json".equals(FilenameUtils.getExtension(file.toString())) || relative.startsWith("_"))
-                    return true;
-
-                String name = FilenameUtils.removeExtension(relative).replaceAll("\\\\", "/");
-                ResourceLocation key = new ResourceLocation(ctx.getModId(), name);
-
-                try(BufferedReader reader = Files.newBufferedReader(file))
-                {
-                    JsonObject json = JsonUtils.fromJson(GSON, reader, JsonObject.class);
-                    if (!processConditions(json, "conditions", ctx))
-                        return true;
-                    IRecipe recipe = CraftingHelper.getRecipe(json, ctx);
-                    ForgeRegistries.RECIPES.register(recipe.setRegistryName(key));
-                }
-                catch (JsonParseException e)
-                {
-                    FMLLog.log.error("Parsing error loading recipe {}", key, e);
-                    return false;
-                }
-                catch (IOException e)
-                {
-                    FMLLog.log.error("Couldn't read recipe {} from {}", key, file, e);
-                    return false;
-                }
-                return true;
-            },
-            true, true
-        );
     }
 
     /**

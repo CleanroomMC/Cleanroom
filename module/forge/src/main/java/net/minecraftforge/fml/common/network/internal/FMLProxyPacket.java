@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common.network.internal;
 
+import com.cleanroommc.cleanroom.strata.sync.SyncMessage;
+
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -148,15 +150,15 @@ public class FMLProxyPacket implements Packet<INetHandler> {
     public List<Packet<INetHandlerPlayClient>> toS3FPackets() throws IOException
     {
         List<Packet<INetHandlerPlayClient>> ret = Lists.newArrayList();
-        byte[] data = payload.array();
+        int size = payload.readableBytes();
 
-        if (data.length < PART_SIZE)
+        if (size < PART_SIZE)
         {
             ret.add(new SPacketCustomPayload(channel, new PacketBuffer(payload.duplicate())));
         }
         else
         {
-            int parts = (int)Math.ceil(data.length / (double)(PART_SIZE - 1)); //We add a byte header so -1
+            int parts = (int)Math.ceil(size / (double)(PART_SIZE - 1)); //We add a byte header so -1
             if (parts > 255)
             {
                 throw new IllegalArgumentException("Payload may not be larger than " + MAX_LENGTH + " bytes");
@@ -164,16 +166,22 @@ public class FMLProxyPacket implements Packet<INetHandler> {
             PacketBuffer preamble = new PacketBuffer(Unpooled.buffer());
             preamble.writeString(channel);
             preamble.writeByte(parts);
-            preamble.writeInt(data.length);
+            preamble.writeInt(size);
             ret.add(new SPacketCustomPayload("FML|MP", preamble));
 
             int offset = 0;
             for (int x = 0; x < parts; x++)
             {
-                int length = Math.min(PART_SIZE, data.length - offset + 1);
+                int length = Math.min(PART_SIZE, size - offset + 1);
+                if (payload instanceof SyncMessage.Payload shared && size == payload.capacity())
+                {
+                    ret.add(new SPacketCustomPayload("FML|MP", shared.fragment(x, offset, length)));
+                    offset += length - 1;
+                    continue;
+                }
                 byte[] tmp = new byte[length];
                 tmp[0] = (byte)(x & 0xFF);
-                System.arraycopy(data, offset, tmp, 1, tmp.length - 1);
+                payload.getBytes(payload.readerIndex() + offset, tmp, 1, tmp.length - 1);
                 offset += tmp.length - 1;
                 ret.add(new SPacketCustomPayload("FML|MP", new PacketBuffer(Unpooled.wrappedBuffer(tmp))));
             }

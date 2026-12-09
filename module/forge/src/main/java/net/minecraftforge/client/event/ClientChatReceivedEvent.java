@@ -19,6 +19,7 @@
 
 package net.minecraftforge.client.event;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraft.util.text.ChatType;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
@@ -41,7 +42,7 @@ import net.minecraftforge.fml.common.eventhandler.Event;
  * This event is fired on the {@link net.minecraftforge.common.MinecraftForge#EVENT_BUS}.
  **/
 @Cancelable
-public class ClientChatReceivedEvent extends Event
+public class ClientChatReceivedEvent extends Event implements Cancellable
 {
     private ITextComponent message;
     private final ChatType type;

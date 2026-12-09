@@ -19,6 +19,7 @@
 
 package net.minecraftforge.fml.common.network;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
 import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelHandlerContext;
 
@@ -108,6 +109,7 @@ public class FMLEventChannel {
      *
      * @param object
      */
+    @HideFromUserdev(replacement = "com.cleanroommc.cleanroom.event.Events")
     public void register(Object object)
     {
         this.eventBus.register(object);
@@ -117,6 +119,7 @@ public class FMLEventChannel {
      * Unregister an event listener from the bus.
      * @param object
      */
+    @HideFromUserdev(replacement = "com.cleanroommc.cleanroom.event.Events")
     public void unregister(Object object)
     {
         this.eventBus.unregister(object);

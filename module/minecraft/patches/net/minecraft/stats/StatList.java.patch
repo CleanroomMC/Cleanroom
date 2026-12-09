@@ -1,6 +1,15 @@
 --- original/net/minecraft/stats/StatList.java
 +++ modified/net/minecraft/stats/StatList.java
-@@ -205,7 +205,7 @@
+@@ -197,15 +197,13 @@
+                 int i = Item.getIdFromItem(item);
+                 String s = getItemName(item);
+                 if (s != null) {
+-                    CRAFTS_STATS[i] = new StatCrafting(
+-                            "stat.craftItem.", s, new TextComponentTranslation("stat.craftItem", new ItemStack(item).getTextComponent()), item
+-                        )
++                    CRAFTS_STATS[i] = new StatCrafting("stat.craftItem.", s, "stat.craftItem", item)
+                         .registerStat();
+                 }
              }
          }
  
@@ -9,7 +18,17 @@
      }
  
      private static void initMiningStats() {
-@@ -224,7 +224,7 @@
+@@ -215,16 +213,14 @@
+                 int i = Block.getIdFromBlock(block);
+                 String s = getItemName(item);
+                 if (s != null && block.getEnableStats()) {
+-                    BLOCKS_STATS[i] = new StatCrafting(
+-                            "stat.mineBlock.", s, new TextComponentTranslation("stat.mineBlock", new ItemStack(block).getTextComponent()), item
+-                        )
++                    BLOCKS_STATS[i] = new StatCrafting("stat.mineBlock.", s, "stat.mineBlock", item)
+                         .registerStat();
+                     MINE_BLOCK_STATS.add((StatCrafting)BLOCKS_STATS[i]);
+                 }
              }
          }
  
@@ -18,7 +37,18 @@
      }
  
      private static void initStats() {
-@@ -244,7 +244,7 @@
+@@ -233,9 +229,7 @@
+                 int i = Item.getIdFromItem(item);
+                 String s = getItemName(item);
+                 if (s != null) {
+-                    OBJECT_USE_STATS[i] = new StatCrafting(
+-                            "stat.useItem.", s, new TextComponentTranslation("stat.useItem", new ItemStack(item).getTextComponent()), item
+-                        )
++                    OBJECT_USE_STATS[i] = new StatCrafting("stat.useItem.", s, "stat.useItem", item)
+                         .registerStat();
+                     if (!(item instanceof ItemBlock)) {
+                         USE_ITEM_STATS.add((StatCrafting)OBJECT_USE_STATS[i]);
+@@ -244,7 +238,7 @@
              }
          }
  
@@ -27,7 +57,16 @@
      }
  
      private static void initItemDepleteStats() {
-@@ -261,7 +261,7 @@
+@@ -253,15 +247,13 @@
+                 int i = Item.getIdFromItem(item);
+                 String s = getItemName(item);
+                 if (s != null && item.isDamageable()) {
+-                    OBJECT_BREAK_STATS[i] = new StatCrafting(
+-                            "stat.breakItem.", s, new TextComponentTranslation("stat.breakItem", new ItemStack(item).getTextComponent()), item
+-                        )
++                    OBJECT_BREAK_STATS[i] = new StatCrafting("stat.breakItem.", s, "stat.breakItem", item)
+                         .registerStat();
+                 }
              }
          }
  
@@ -36,7 +75,19 @@
      }
  
      private static void initPickedUpAndDroppedStats() {
-@@ -280,7 +280,7 @@
+@@ -270,17 +262,15 @@
+                 int i = Item.getIdFromItem(item);
+                 String s = getItemName(item);
+                 if (s != null) {
+-                    OBJECTS_PICKED_UP_STATS[i] = new StatCrafting(
+-                            "stat.pickup.", s, new TextComponentTranslation("stat.pickup", new ItemStack(item).getTextComponent()), item
+-                        )
++                    OBJECTS_PICKED_UP_STATS[i] = new StatCrafting("stat.pickup.", s, "stat.pickup", item)
+                         .registerStat();
+-                    OBJECTS_DROPPED_STATS[i] = new StatCrafting("stat.drop.", s, new TextComponentTranslation("stat.drop", new ItemStack(item).getTextComponent()), item)
++                    OBJECTS_DROPPED_STATS[i] = new StatCrafting("stat.drop.", s, "stat.drop", item)
+                         .registerStat();
+                 }
              }
          }
  
@@ -45,7 +96,7 @@
      }
  
      private static String getItemName(Item itemIn) {
-@@ -288,28 +288,34 @@
+@@ -288,28 +278,34 @@
          return resourcelocation != null ? resourcelocation.toString().replace(':', '.') : null;
      }
  
@@ -100,7 +151,7 @@
          if (statBaseIn[i] != null && statBaseIn[j] == null) {
              statBaseIn[j] = statBaseIn[i];
          } else {
-@@ -342,4 +348,32 @@
+@@ -342,4 +338,32 @@
      public static StatBase getOneShotStat(String statName) {
          return ID_TO_STAT_MAP.get(statName);
      }

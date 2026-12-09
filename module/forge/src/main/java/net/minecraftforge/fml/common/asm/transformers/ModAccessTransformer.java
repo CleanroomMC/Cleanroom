@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common.asm.transformers;
 
+import com.cleanroommc.cleanroom.util.ExposeToUserdev;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Field;
@@ -37,6 +39,7 @@ import com.google.common.io.ByteSource;
 import com.google.common.io.CharSource;
 import org.jspecify.annotations.NonNull;
 
+@ExposeToUserdev
 public class ModAccessTransformer extends AccessTransformer
 {
     public static final Attributes.Name FMLAT = new Attributes.Name("FMLAT");

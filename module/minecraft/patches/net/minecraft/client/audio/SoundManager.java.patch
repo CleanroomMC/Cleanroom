@@ -4,7 +4,7 @@
          try {
              SoundSystemConfig.addLibrary(LibraryLWJGLOpenAL.class);
              SoundSystemConfig.setCodec("ogg", CodecJOrbis.class);
-+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.sound.SoundSetupEvent(this));
++            com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.client.event.sound.SoundSetupEvent(this));
          } catch (SoundSystemException soundsystemexception) {
              LOGGER.error(LOG_MARKER, "Error linking with the LibraryJavaSound plug-in", soundsystemexception);
          }
@@ -12,7 +12,7 @@
  
          this.unloadSoundSystem();
          this.loadSoundSystem();
-+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.sound.SoundLoadEvent(this));
++        com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.client.event.sound.SoundLoadEvent(this));
      }
  
      /** Tries to add the paulscode library and the relevant codecs. If it fails, the master volume  will be set to zero. */
@@ -24,7 +24,7 @@
              this.playingSounds.clear();
              this.delayedSounds.clear();
              this.tickableSounds.clear();
-@@ -278,6 +281,9 @@
+@@ -280,6 +283,9 @@
  
      public void playSound(ISound p_sound) {
          if (this.loaded) {
@@ -34,7 +34,7 @@
              SoundEventAccessor soundeventaccessor = p_sound.createAccessor(this.sndHandler);
              ResourceLocation resourcelocation = p_sound.getSoundLocation();
              if (soundeventaccessor == null) {
-@@ -317,32 +323,34 @@
+@@ -319,32 +325,34 @@
                              ResourceLocation resourcelocation1 = sound.getSoundAsOggLocation();
                              if (sound.isStreaming()) {
                                  this.sndSystem
@@ -62,7 +62,7 @@
 +                                    p_sound.getAttenuationType().getTypeInt(),
 +                                    f
 +                                );
-+                                net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.sound.PlayStreamingSourceEvent(this, p_sound, s));
++                                com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.client.event.sound.PlayStreamingSourceEvent(this, p_sound, s));
                              } else {
                                  this.sndSystem
 -                                    .newSource(
@@ -89,11 +89,11 @@
 +                                    p_sound.getAttenuationType().getTypeInt(),
 +                                    f
 +                                );
-+                                net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.sound.PlaySoundSourceEvent(this, p_sound, s));
++                                com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.client.event.sound.PlaySoundSourceEvent(this, p_sound, s));
                              }
  
                              LOGGER.debug(LOG_MARKER, "Playing sound {} for event {} as channel {}", sound.getSoundLocation(), resourcelocation, s);
-@@ -425,6 +433,10 @@
+@@ -427,6 +435,10 @@
  
      /** Sets the listener of sounds */
      public void setListener(EntityPlayer player, float p_148615_2_) {

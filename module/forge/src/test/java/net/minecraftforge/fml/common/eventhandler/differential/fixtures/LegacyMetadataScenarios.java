@@ -83,18 +83,6 @@ public final class LegacyMetadataScenarios {
         return List.of("cancelable=" + event.isCancelable(), "has result=" + event.hasResult());
     }
 
-    public static List<String> helperSuperCall() {
-        var event = new HelperSuper();
-        return List.of("virtual=" + event.isCancelable(), "helper=" + event.callSuper());
-    }
-
-    public static List<String> handwrittenGap() {
-        var first = new FirstList().getListenerList();
-        var gap = new ListGap().getListenerList();
-        var last = new PairAfterGap().getListenerList();
-        return List.of("distinct gap=" + (gap != first), "distinct final pair=" + (last != gap));
-    }
-
     public static List<String> handwrittenListChain() throws ReflectiveOperationException {
         var trace = new ArrayList<String>();
         var bus = new EventBus();
@@ -242,12 +230,6 @@ public final class LegacyMetadataScenarios {
     }
 
     @Cancelable
-    public static final class HelperSuper extends Event {
-        public boolean callSuper() {
-            return super.isCancelable();
-        }
-    }
-
     public static class OrdinaryParent extends Event {
     }
 

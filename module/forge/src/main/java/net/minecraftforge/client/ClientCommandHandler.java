@@ -19,6 +19,8 @@
 
 package net.minecraftforge.client;
 
+import com.cleanroommc.cleanroom.event.Events;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -37,7 +39,6 @@ import net.minecraft.command.ICommandSender;
 import net.minecraft.command.WrongUsageException;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.CommandEvent;
 import net.minecraftforge.fml.client.FMLClientHandler;
 import net.minecraft.util.text.TextComponentTranslation;
@@ -91,7 +92,7 @@ public class ClientCommandHandler extends CommandHandler
             if (icommand.checkPermission(this.getServer(), sender))
             {
                 CommandEvent event = new CommandEvent(icommand, sender, args);
-                if (MinecraftForge.EVENT_BUS.post(event))
+                if (Events.post(event))
                 {
                     if (event.getException() != null)
                     {

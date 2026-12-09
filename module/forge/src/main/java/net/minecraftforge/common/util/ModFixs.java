@@ -49,6 +49,11 @@ public class ModFixs
         return this.fixes.computeIfAbsent(type, k -> Lists.newArrayList());
     }
 
+    boolean hasFixes()
+    {
+        return this.fixes.values().stream().anyMatch(list -> !list.isEmpty());
+    }
+
     public void registerFix(IFixType type, IFixableData fixer)
     {
         List<IFixableData> list = getFixes(type);
