@@ -145,8 +145,9 @@ public final class GuiControlsHooks {
     }
 
     public static String translateLayoutAwareness() {
-        return I18n.format("cleanroom.layout_awareness",
-            org.lwjgl.input.Keyboard.isLayoutAwarenessEnabled() ? "OS" : "LWJGL2");
+        return I18n.format(
+            "cleanroom.layout_awareness", org.lwjgl.input.Keyboard.isLayoutAwarenessEnabled() ? "OS" : "LWJGL2"
+        );
     }
 
     public static String translateSort() {
