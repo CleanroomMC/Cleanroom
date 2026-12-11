@@ -42,7 +42,7 @@
      }
  
      public String getKeyCategory() {
-@@ -123,22 +121,181 @@
+@@ -123,22 +121,184 @@
      }
  
      public int compareTo(KeyBinding p_compareTo_1_) {
@@ -104,7 +104,7 @@
 +        this.keyConflictContext = keyConflictContext;
 +        this.keyModifiersMaskDefault = keyModifiersMask;
 +        this.keyModifiersMask = net.minecraftforge.client.settings.KeyModifier.filterMask(keyModifiersMask, keyCode);
-+        this.keyModName = modName != null && modName.isEmpty() ? modName : tryGetModName() ;
++        this.keyModName = tryGetModName(modName) ;
 +        KEYBIND_ARRAY.put(description, this);
 +        HASH.addKey(keyCode, this);
 +        KEYBIND_SET.add(category);
@@ -203,7 +203,10 @@
 +        return keyModName;
 +    }
 +
-+    private static String tryGetModName() {
++    private static String tryGetModName(String modName) {
++        if (modName != null && !modName.isEmpty()) {
++            return modName;
++        }
 +        return java.util.Optional.ofNullable(net.minecraftforge.fml.common.Loader.instance().activeModContainer()).map(c -> c.getName()).orElse("Other");
 +    }
 +    /****************** Forge End *****************************/
