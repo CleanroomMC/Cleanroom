@@ -1,6 +1,6 @@
 --- original/net/minecraft/client/gui/GuiKeyBindingList.java
 +++ modified/net/minecraft/client/gui/GuiKeyBindingList.java
-@@ -14,55 +14,38 @@
+@@ -14,49 +14,32 @@
  public class GuiKeyBindingList extends GuiListExtended {
      private final GuiControls controlsScreen;
      private final Minecraft mc;
@@ -57,14 +57,7 @@
      }
  
      /** Gets the width of the list */
-     @Override
-     public int getListWidth() {
--        return super.getListWidth() + 32;
-+        return super.getListWidth() + 102;
-     }
- 
-     @SideOnly(Side.CLIENT)
-@@ -119,13 +102,14 @@
+@@ -119,13 +102,13 @@
          private final KeyBinding keybinding;
          /** The localized key description for this KeyEntry */
          private final String keyDesc;
@@ -76,17 +69,16 @@
              this.keybinding = name;
              this.keyDesc = I18n.format(name.getKeyDescription());
 -            this.btnChangeKeyBinding = new GuiButton(0, 0, 0, 75, 20, I18n.format(name.getKeyDescription()));
-+            this.btnChangeKeyBinding = new net.minecraftforge.fml.client.config.GuiButtonExt(0, 0, 0, 80, 20, I18n.format(name.getKeyDescription()))
-+                .setAffixes(TextFormatting.WHITE + "> ", TextFormatting.WHITE + " <");
++            this.btnChangeKeyBinding = new net.minecraftforge.fml.client.config.GuiButtonExt(0, 0, 0, 95, 20, I18n.format(name.getKeyDescription())).setAffixes(TextFormatting.WHITE + "> ", TextFormatting.WHITE + " <");
              this.btnReset = new GuiButton(0, 0, 0, 50, 20, I18n.format("controls.reset"));
          }
  
-@@ -150,32 +134,32 @@
+@@ -150,32 +133,31 @@
                      y + slotHeight / 2 - GuiKeyBindingList.this.mc.fontRenderer.FONT_HEIGHT / 2,
                      16777215
                  );
 -            this.btnReset.x = x + 190;
-+            this.btnReset.x = x + 280;
++            this.btnReset.x = x + 210;
              this.btnReset.y = y;
 -            this.btnReset.enabled = this.keybinding.getKeyCode() != this.keybinding.getKeyCodeDefault();
 +            this.btnReset.enabled = !this.keybinding.isSetToDefaultValue();
@@ -110,7 +102,6 @@
              }
  
 +            this.btnChangeKeyBinding.setClicked(flag);
-+
              if (flag) {
 -                this.btnChangeKeyBinding.displayString = TextFormatting.WHITE
 -                    + "> "
@@ -126,7 +117,7 @@
              }
  
              this.btnChangeKeyBinding.drawButton(GuiKeyBindingList.this.mc, mouseX, mouseY, partialTicks);
-@@ -188,6 +172,7 @@
+@@ -188,6 +170,7 @@
                  GuiKeyBindingList.this.controlsScreen.buttonId = this.keybinding;
                  return true;
              } else if (this.btnReset.mousePressed(GuiKeyBindingList.this.mc, mouseX, mouseY)) {
@@ -134,7 +125,7 @@
                  GuiKeyBindingList.this.mc.gameSettings.setOptionKeyBinding(this.keybinding, this.keybinding.getKeyCodeDefault());
                  KeyBinding.resetKeyBindingArrayAndHash();
                  return true;
-@@ -207,4 +192,20 @@
+@@ -207,4 +190,20 @@
          public void updatePosition(int slotIndex, int x, int y, float partialTicks) {
          }
      }
