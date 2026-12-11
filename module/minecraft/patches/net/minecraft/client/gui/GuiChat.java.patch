@@ -16,7 +16,7 @@
      }
  
      /** Called when the screen is unloaded. Used to disable keyboard repeat events */
-@@ -67,6 +69,7 @@
+@@ -67,13 +69,14 @@
      @Override
      protected void keyTyped(char typedChar, int keyCode) throws IOException {
          this.tabCompleter.resetRequested();
@@ -24,6 +24,14 @@
          if (keyCode == 15) {
              this.tabCompleter.complete();
          } else {
+             this.tabCompleter.resetDidComplete();
+         }
+ 
+-        if (keyCode == 1) {
++        if (this.mc.gameSettings.keyBindReturn.isActiveAndMatches(keyCode)) {
+             this.mc.displayGuiScreen(null);
+         } else if (keyCode == 28 || keyCode == 156) {
+             String s = this.inputField.getText().trim();
 @@ -92,6 +95,7 @@
              this.mc.ingameGUI.getChatGUI().scroll(-this.mc.ingameGUI.getChatGUI().getLineCount() + 1);
          } else {

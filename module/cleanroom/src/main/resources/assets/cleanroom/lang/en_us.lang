@@ -41,6 +41,34 @@ cleanroom.gui.website=Website
 cleanroom.gui.submit_bug=Submit Bug
 cleanroom.gui.mod_id=Mod ID: %s
 
+key.categories.debug=Debug
+key.narrator=Narrator
+key.return=Quit
+key.hide_gui=Hide GUI
+key.show_debug=Debug Screen
+key.debug_menu.profiler_chart=Debug Screen with profiler chart
+key.debug_menu.lagometer=Debug Screen with Lag-o-Meter
+
+
+cleanroom.gui.controls.resetAll.confirm=§cThis will reset all keys and cannot be reversed!
+cleanroom.gui.controls.sort=Sort: %s
+cleanroom.gui.controls.filter=Filter: %s
+cleanroom.gui.controls.group=Group: %s
+cleanroom.gui.controls.layout=Toggle layout
+cleanroom.gui.controls.mode.category=Category
+cleanroom.gui.controls.mode.name=Name
+cleanroom.gui.controls.mode.mod=Mod
+cleanroom.gui.controls.mode.key=Key
+cleanroom.gui.controls.mode.none=None
+cleanroom.gui.controls.mode.conflict=Conflict
+cleanroom.gui.controls.mode.free=Free
+cleanroom.gui.controls.mode.used=Used
+cleanroom.gui.controls.layout.free=§aFree (Unbound)
+cleanroom.gui.controls.layout.conflict=§cConflicts (%s):
+cleanroom.gui.controls.layout.conflict_with=§4   ! Conflicts with %s (%s)
+cleanroom.gui.controls.layout.used=§bUsed by (%s):
+cleanroom.gui.controls.layout.other_modifiers=§e+%s bindings with other modifiers
+
 cleanroom.config.enable=Enable
 cleanroom.config.enable.tooltip=Whether to enable Cleanroom's mod list. \nDisabling it stops Cleanroom from redirecting Forge's mod list calls.
 cleanroom.config.library_list=Library List

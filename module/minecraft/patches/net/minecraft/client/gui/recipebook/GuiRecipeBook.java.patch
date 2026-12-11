@@ -21,6 +21,15 @@
          }
  
          this.sendUpdateSettings();
+@@ -344,7 +351,7 @@
+             return false;
+         }
+ 
+-        if (keycode == 1 && !this.isOffsetNextToMainGUI()) {
++        if (this.mc.gameSettings.keyBindReturn.isActiveAndMatches(keycode) && !this.isOffsetNextToMainGUI()) {
+             this.setVisible(false);
+             return true;
+         }
 @@ -380,7 +387,7 @@
  
              languagemanager.setCurrentLanguage(language);
