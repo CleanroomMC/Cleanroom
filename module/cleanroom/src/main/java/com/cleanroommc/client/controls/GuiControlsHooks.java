@@ -186,7 +186,7 @@ public final class GuiControlsHooks {
         int c1 = categoryOrder.getInt(cat1);
         int c2 = categoryOrder.getInt(cat2);
         if (c1 != c2) {
-            return Integer.compare(c2, c1);
+            return Integer.compare(c1, c2);
         }
         return I18n.format(cat1).compareTo(I18n.format(cat2));
     }
