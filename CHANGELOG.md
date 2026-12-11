@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.20-alpha - 2026-12-11
+
+### Bug Fix
+
+- **client**: Apply the taskbar progress debounce in LoadingTracker *[PR by [@geyesborg](https://github.com/geyesborg) in [#763](https://github.com/CleanroomMC/Cleanroom/pull/763)]*
+
+**Full Changelog**: https://github.com/CleanroomMC/Cleanroom/compare/0.7.19-alpha...0.7.20-alpha
+
 ## 0.7.19-alpha - 2026-12-07
 
 ### Build and Dependencies
