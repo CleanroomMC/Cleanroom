@@ -12,6 +12,7 @@ package com.cleanroommc.client.controls;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
+import org.apache.commons.lang3.Strings;
 
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.settings.KeyBinding;
@@ -50,7 +51,7 @@ public enum KeyInfo implements Comparable<KeyInfo> {
     }
 
     public boolean contains(KeyBinding keyBinding, String searchQuery) {
-        return stringsGetter.apply(keyBinding).toLowerCase().contains(searchQuery.toLowerCase());
+        return Strings.CI.contains(removeChatFormatting(stringsGetter.apply(keyBinding)), searchQuery);
     }
 
 }
