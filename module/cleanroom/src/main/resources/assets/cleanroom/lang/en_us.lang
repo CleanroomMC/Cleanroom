@@ -41,6 +41,7 @@ cleanroom.gui.website=Website
 cleanroom.gui.submit_bug=Submit Bug
 cleanroom.gui.mod_id=Mod ID: %s
 
+cleanroom.gui.controls.resetAll.confirm=§cThis will reset all keys and cannot be reversed!
 cleanroom.gui.controls.sort=Sort: %s
 cleanroom.gui.controls.filter=Filter: %s
 cleanroom.gui.controls.group=Group: %s

@@ -35,16 +35,17 @@
      }
  
      /** Called by the controls from the buttonList when activated. (Mouse pressed for buttons) */
-@@ -79,7 +88,7 @@
+@@ -78,25 +87,25 @@
+         if (button.id == 200) {
              this.mc.displayGuiScreen(this.parentScreen);
          } else if (button.id == 201) {
-             for (KeyBinding keybinding : this.mc.gameSettings.keyBindings) {
+-            for (KeyBinding keybinding : this.mc.gameSettings.keyBindings) {
 -                keybinding.setKeyCode(keybinding.getKeyCodeDefault());
-+                keybinding.setToDefault();
-             }
- 
-             KeyBinding.resetKeyBindingArrayAndHash();
-@@ -87,16 +96,20 @@
+-            }
+-
+-            KeyBinding.resetKeyBindingArrayAndHash();
++            this.mc.displayGuiScreen(new GuiYesNo(this, I18n.format("controls.resetAll"), I18n.format("cleanroom.gui.controls.resetAll.confirm"), button.id));
+         } else if (button.id < 100 && button instanceof GuiOptionButton) {
              this.options.setOptionValue(((GuiOptionButton)button).getOption(), 1);
              button.displayString = this.options.getKeyBinding(GameSettings.Options.byOrdinal(button.id));
          }
@@ -66,7 +67,7 @@
              super.mouseClicked(mouseX, mouseY, mouseButton);
          }
      }
-@@ -114,16 +127,22 @@
+@@ -114,16 +123,22 @@
      protected void keyTyped(char typedChar, int keyCode) throws IOException {
          if (this.buttonId != null) {
              if (keyCode == 1) {
@@ -89,7 +90,7 @@
          } else {
              super.keyTyped(typedChar, keyCode);
          }
-@@ -133,12 +152,15 @@
+@@ -133,12 +148,15 @@
      @Override
      public void drawScreen(int mouseX, int mouseY, float partialTicks) {
          this.drawDefaultBackground();
@@ -106,7 +107,7 @@
                  flag = true;
                  break;
              }
-@@ -147,4 +169,45 @@
+@@ -147,4 +165,56 @@
          this.buttonReset.enabled = flag;
          super.drawScreen(mouseX, mouseY, partialTicks);
      }
@@ -125,6 +126,17 @@
 +
 +    public String currentSearch() {
 +        return this.currentSearch;
++    }
++
++    @Override
++    public void confirmClicked(boolean result, int id) {
++        if (id == 201 && result) {
++            for (KeyBinding keybinding : this.mc.gameSettings.keyBindings) {
++                keybinding.setToDefault();
++            }
++            KeyBinding.resetKeyBindingArrayAndHash();
++        }
++        this.mc.displayGuiScreen(this);
 +    }
 +
 +    private void updateQuery(String searchQuery) {
