@@ -33,15 +33,7 @@
              if (keybinding != null) {
                  keybinding.pressed = pressed;
              }
-@@ -77,6 +75,7 @@
-         this.keyCode = keyCode;
-         this.keyCodeDefault = keyCode;
-         this.keyCategory = category;
-+        this.keyModName = tryGetModName();
-         KEYBIND_ARRAY.put(description, this);
-         HASH.addKey(keyCode, this);
-         KEYBIND_SET.add(category);
-@@ -84,7 +83,7 @@
+@@ -84,7 +82,7 @@
  
      /** Returns true if the key is pressed (used for continuous querying). Should be used in tickers. */
      public boolean isKeyDown() {
@@ -50,7 +42,7 @@
      }
  
      public String getKeyCategory() {
-@@ -123,22 +122,180 @@
+@@ -123,22 +121,181 @@
      }
  
      public int compareTo(KeyBinding p_compareTo_1_) {
@@ -61,7 +53,7 @@
      }
  
 +    /****************** Forge Start *****************************/
-+    private final String keyModName;
++    private String keyModName = "Minecraft";
 +    private net.minecraftforge.client.settings.KeyModifier keyModifierDefault = net.minecraftforge.client.settings.KeyModifier.NONE;
 +    private net.minecraftforge.client.settings.KeyModifier keyModifier = net.minecraftforge.client.settings.KeyModifier.NONE;
 +    private int keyModifiersMaskDefault = 0;
@@ -72,7 +64,7 @@
 +     * Deprecated!
 +     * Constructor for creating KeyBindings with keyConflictContext set.
 +     */
-+    @Deprecated
++    @Deprecated(since = "0.8")
 +    public KeyBinding(String description, net.minecraftforge.client.settings.IKeyConflictContext keyConflictContext, int keyCode, String category) {
 +        this(description, keyConflictContext, net.minecraftforge.client.settings.KeyModifier.NONE, keyCode, category);
 +    }
@@ -81,28 +73,30 @@
 +     * Deprecated!
 +     * Constructor for creating KeyBindings with keyConflictContext and keyModifier set.
 +     */
-+    @Deprecated
++    @Deprecated(since = "0.8")
 +    public KeyBinding(String description, net.minecraftforge.client.settings.IKeyConflictContext keyConflictContext, net.minecraftforge.client.settings.KeyModifier keyModifier, int keyCode, String category) {
-+        this(category, description, keyCode,net.minecraftforge.client.settings.KeyModifier.toMask(keyModifier), keyConflictContext);
-+        this.keyModifierDefault = keyModifier;
++        this(category, description, null, keyCode,net.minecraftforge.client.settings.KeyModifier.toMask(keyModifier), keyConflictContext);
 +        if (!keyModifier.matches(keyCode)) {
++            this.keyModifierDefault = keyModifier;
 +            this.keyModifier = keyModifier;
 +        }
 +    }
 +
 +    /**
 +     * Cleanroom
-+     * Convenience constructor for creating KeyBindings with keyConflictContext.
++     * Constructor for creating KeyBindings with keyConflictContext.
++     * For convenience, use {@link com.cleanroommc.client.controls.KeyBindingBuilder#builder()} instead
 +     */
-+    public KeyBinding(String description, String category, int keyCode, net.minecraftforge.client.settings.IKeyConflictContext keyConflictContext) {
-+        this(description, category, keyCode, net.minecraftforge.client.settings.KeyModifier.MASK_NONE, keyConflictContext);
++    public KeyBinding(String description, String category, String modName, int keyCode, net.minecraftforge.client.settings.IKeyConflictContext keyConflictContext) {
++        this(description, category, modName, keyCode, net.minecraftforge.client.settings.KeyModifier.MASK_NONE, keyConflictContext);
 +    }
 +
 +    /**
 +     * Cleanroom
-+     * Convenience constructor for creating KeyBindings with keyConflictContext and keyModifier mask.
++     * Constructor for creating KeyBindings with keyConflictContext and keyModifier mask.
++     * For convenience, use {@link com.cleanroommc.client.controls.KeyBindingBuilder#builder()} instead
 +     */
-+    public KeyBinding(String description, String category, int keyCode, int keyModifiersMask, net.minecraftforge.client.settings.IKeyConflictContext keyConflictContext) {
++    public KeyBinding(String description, String category, String modName, int keyCode, int keyModifiersMask, net.minecraftforge.client.settings.IKeyConflictContext keyConflictContext) {
 +        this.keyCategory = category;
 +        this.keyDescription = description;
 +        this.keyCodeDefault = keyCode;
@@ -110,7 +104,7 @@
 +        this.keyConflictContext = keyConflictContext;
 +        this.keyModifiersMaskDefault = keyModifiersMask;
 +        this.keyModifiersMask = net.minecraftforge.client.settings.KeyModifier.filterMask(keyModifiersMask, keyCode);
-+        this.keyModName = tryGetModName();
++        this.keyModName = modName != null && modName.isEmpty() ? modName : tryGetModName() ;
 +        KEYBIND_ARRAY.put(description, this);
 +        HASH.addKey(keyCode, this);
 +        KEYBIND_SET.add(category);
@@ -131,14 +125,19 @@
 +        return keyConflictContext;
 +    }
 +
-+    @Deprecated
++    @Deprecated(since = "0.8")
 +    public net.minecraftforge.client.settings.KeyModifier getKeyModifierDefault() {
 +        return keyModifierDefault;
 +    }
 +
-+    @Deprecated
++    @Deprecated(since = "0.8")
 +    public net.minecraftforge.client.settings.KeyModifier getKeyModifier() {
 +        return keyModifier;
++    }
++
++    @Deprecated(since = "0.8")
++    public void setKeyModifierAndCode(net.minecraftforge.client.settings.KeyModifier keyModifier, int keyCode) {
++        setKeyModifiersMaskAndCode(net.minecraftforge.client.settings.KeyModifier.toMask(keyModifier), keyCode);
 +    }
 +
 +    public int getKeyModifiersMaskDefault() {
@@ -147,11 +146,6 @@
 +
 +    public int getKeyModifiersMask() {
 +        return keyModifiersMask;
-+    }
-+
-+    @Deprecated
-+    public void setKeyModifierAndCode(net.minecraftforge.client.settings.KeyModifier keyModifier, int keyCode) {
-+        setKeyModifiersMaskAndCode(net.minecraftforge.client.settings.KeyModifier.toMask(keyModifier), keyCode);
 +    }
 +
 +    public void setKeyModifiersMaskAndCode(int mask, int keyCode) {
@@ -210,8 +204,7 @@
 +    }
 +
 +    private static String tryGetModName() {
-+        return java.util.Optional.ofNullable(net.minecraftforge.fml.common.Loader.instance().activeModContainer())
-+            .map(c -> c.getName()).orElse("Minecraft");
++        return java.util.Optional.ofNullable(net.minecraftforge.fml.common.Loader.instance().activeModContainer()).map(c -> c.getName()).orElse("Other");
 +    }
 +    /****************** Forge End *****************************/
 +
