@@ -207,20 +207,21 @@ public enum KeyModifier {
         return NONE;
     }
 
-    public static int toMask(KeyModifier modifier)
+    public static int toMask(KeyModifier... modifiers)
     {
-        return switch (modifier)
-        {
-            case CONTROL    -> MASK_CONTROL;
-            case ALT        -> MASK_ALT;
-            case SHIFT      -> MASK_SHIFT;
-            default         -> MASK_NONE;
-        };
+        if (modifiers == null) {
+            return 0;
+        }
+        int mask = 0;
+        for (KeyModifier modifier: modifiers) {
+            mask |= modifier.mask();
+        }
+        return mask;
     }
 
     public static int filterMask(int mask, int keyCode)
     {
-        return mask == MASK_NONE ? MASK_NONE : mask & ~toMask(getKeyModifier(keyCode));
+        return mask == MASK_NONE ? MASK_NONE : mask & ~getKeyModifier(keyCode).mask();
     }
 
     public static boolean isActive(int mask, @Nullable IKeyConflictContext conflictContext)
@@ -313,11 +314,17 @@ public enum KeyModifier {
 
     public int mask()
     {
-        return KeyModifier.toMask(this);
+        return switch (this)
+        {
+            case CONTROL    -> MASK_CONTROL;
+            case ALT        -> MASK_ALT;
+            case SHIFT      -> MASK_SHIFT;
+            default         -> MASK_NONE;
+        };
     }
 
     public boolean has(int mask)
     {
-        return (mask & toMask(this)) != MASK_NONE;
+        return (mask & this.mask()) != MASK_NONE;
     }
 }

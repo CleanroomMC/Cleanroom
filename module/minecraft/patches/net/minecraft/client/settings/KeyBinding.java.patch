@@ -75,7 +75,7 @@
 +     */
 +    @Deprecated(since = "0.8")
 +    public KeyBinding(String description, net.minecraftforge.client.settings.IKeyConflictContext keyConflictContext, net.minecraftforge.client.settings.KeyModifier keyModifier, int keyCode, String category) {
-+        this(category, description, null, keyCode,net.minecraftforge.client.settings.KeyModifier.toMask(keyModifier), keyConflictContext);
++        this(category, description, null, keyCode, keyModifier.mask(), keyConflictContext);
 +        if (!keyModifier.matches(keyCode)) {
 +            this.keyModifierDefault = keyModifier;
 +            this.keyModifier = keyModifier;
@@ -137,7 +137,7 @@
 +
 +    @Deprecated(since = "0.8")
 +    public void setKeyModifierAndCode(net.minecraftforge.client.settings.KeyModifier keyModifier, int keyCode) {
-+        setKeyModifiersMaskAndCode(net.minecraftforge.client.settings.KeyModifier.toMask(keyModifier), keyCode);
++        setKeyModifiersMaskAndCode(keyModifier.mask(), keyCode);
 +    }
 +
 +    public int getKeyModifiersMaskDefault() {

@@ -47,10 +47,7 @@ public final class KeyBindingBuilder {
     }
 
     public KeyBindingBuilder modifiers(KeyModifier... modifiers) {
-        Preconditions.checkArgument(modifiers != null, "Modifiers can't be null");
-        for (KeyModifier modifier : modifiers) {
-            this.modifiers |= modifier.mask();
-        }
+        this.modifiers = KeyModifier.toMask(modifiers);
         return this;
     }
 

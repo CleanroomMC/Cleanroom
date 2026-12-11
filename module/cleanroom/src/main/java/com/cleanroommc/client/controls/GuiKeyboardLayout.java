@@ -163,7 +163,7 @@ public class GuiKeyboardLayout extends Gui {
         if (modifier == null || modifier == KeyModifier.NONE) {
             setActiveModifiersMask(KeyModifier.MASK_NONE);
         } else {
-            setActiveModifiersMask(this.activeModifiersMask ^ KeyModifier.toMask(modifier));
+            setActiveModifiersMask(this.activeModifiersMask ^ modifier.mask());
         }
     }
 
