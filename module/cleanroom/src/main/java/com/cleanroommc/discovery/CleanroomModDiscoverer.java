@@ -25,6 +25,8 @@ import com.cleanroommc.language.scala.ScalarContainer;
 import com.cleanroommc.util.CleanroomLog;
 import top.outlands.foundation.boot.ActualClassLoader;
 import zone.rong.mixinbooter.MixinBooterModContainer;
+import zone.rong.mixinbooter.fb.FBMod;
+import zone.rong.mixinbooter.fb.FBModContainer;
 
 import com.google.common.base.Strings;
 import com.google.common.collect.HashMultimap;
@@ -45,6 +47,7 @@ import net.minecraft.launchwrapper.LaunchClassLoader;
 import net.minecraftforge.classloading.FMLForgePlugin;
 import net.minecraftforge.common.ForgeEarlyConfig;
 import net.minecraftforge.common.ForgeVersion;
+import net.minecraftforge.fml.common.DuplicateModsFoundException;
 import net.minecraftforge.fml.common.InjectedModContainer;
 import net.minecraftforge.fml.common.LoaderException;
 import net.minecraftforge.fml.common.MetadataCollection;
@@ -150,7 +153,6 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
     private static final String FORCE_LOAD_AS_MOD = "ForceLoadAsMod";
     private static final String COREMOD_CONTAINS_FML_MOD = "FMLCorePluginContainsFMLMod";
     private static final String FML_CORE_PLUGIN = "FMLCorePlugin";
-    private static final String FERMIUM_PLUGIN = "fermiumbooter.FermiumPlugin";
     private static final String FILE_DIRECTOR = "net.jan.moddirector.core.ModDirector";
     private static final String FILE_DIRECTOR_TWEAKER = "net.jan.moddirector.launchwrapper.ModDirectorTweaker";
     private static final String SCALAR_PLUGIN = "com.cleanroommc.scalar.ScalarLoadingPlugin";
@@ -158,10 +160,13 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
     private final List<ModContainer> builtInMods = List.of(
         new MixinBooterModContainer(), new ConfigAnytimeContainer(), new ScalarContainer()
     );
-    private final List<String> builtInModIds = builtInMods.stream().map(ModContainer::getModId).toList();
+    private final List<String> builtInModIds = Stream
+        .concat(builtInMods.stream().map(ModContainer::getModId), Stream.of(FBMod.ID))
+        .toList();
     private final SetMultimap<String, File> modIdToFiles = HashMultimap.create();
     private final SetMultimap<File, String> fileToModIds = LinkedHashMultimap.create();
     private final Map<File, DiscoveredMod> discoveredFiles = new LinkedHashMap<>();
+    private final Set<File> fbJars = new LinkedHashSet<>();
     private final ASMDataTable asmDataTable = new ASMDataTable();
 
     private List<File> nonModLibs = List.of();
@@ -331,11 +336,13 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
     }
 
     public boolean isModPresent(String modId) {
-        return modIdToFiles.containsKey(modId);
+        return modIdToFiles.containsKey(modId) || builtInMod(modId) != null;
     }
 
     public Set<String> presentMods() {
-        return Collections.unmodifiableSet(modIdToFiles.keySet());
+        Set<String> mods = new LinkedHashSet<>(modIdToFiles.keySet());
+        builtInMods.forEach(mod -> mods.add(mod.getModId()));
+        return Collections.unmodifiableSet(mods);
     }
 
     public Set<File> modSources(String modId) {
@@ -352,6 +359,10 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
     }
 
     public String modName(String modId) {
+        ModContainer builtIn = builtInMod(modId);
+        if (builtIn != null) {
+            return builtIn.getName();
+        }
         return discoveredFiles.values()
             .stream()
             .map(mod -> mod.modNames().get(modId))
@@ -389,6 +400,10 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
     }
 
     public String modVersion(String modId) {
+        ModContainer builtIn = builtInMod(modId);
+        if (builtIn != null) {
+            return builtIn.getVersion();
+        }
         return discoveredFiles.values()
             .stream()
             .map(mod -> mod.modVersions().get(modId))
@@ -466,7 +481,6 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
     }
 
     public void discoverCoreMods(File minecraftDirectory, LaunchClassLoader classLoader, FMLTweaker tweaker) {
-        // The built-in fermiumbooter API is on the classpath, it has to reach the same FBMod as Cleanroom
         ActualClassLoader.classLoaderInclusions.add("fermiumbooter.");
         File modsDir = setupCoreModDir(minecraftDirectory);
         findDerpMods(modsDir);
@@ -494,6 +508,9 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
 
     public IdentifiedMods identifyMods(
         ModClassLoader modClassLoader, List<String> injectedContainers, List<ModContainer> builtInMods) {
+        if (!fbJars.isEmpty()) {
+            FBDuplicates.report(fbJars);
+        }
         List<ModCandidate> modCandidates = new ArrayList<>();
         List<File> nonModLibs = new ArrayList<>();
 
@@ -547,12 +564,7 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
                 continue;
             }
             String coremod = discovered.coremod();
-            // The built-in fermiumbooter support supersedes the standalone mod, whose coremod must not run before
-            // Forge reports both as duplicate mods
-            if (coremod == null ||
-                FERMIUM_PLUGIN.equals(coremod) ||
-                isCorePluginBlacklisted(coremod) ||
-                CoreModManager.isCoreModLoaded(coremod)) {
+            if (coremod == null || isCorePluginBlacklisted(coremod) || CoreModManager.isCoreModLoaded(coremod)) {
                 continue;
             }
             if (CoreModManager.loadCoreModFromDiscoveredJar(Launch.classLoader, coremod, discovered.file())) {
@@ -574,6 +586,15 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
                     );
             }
         }
+    }
+
+    private ModContainer builtInMod(String modId) {
+        for (ModContainer mod : builtInMods) {
+            if (mod.getModId().equals(modId)) {
+                return mod;
+            }
+        }
+        return null;
     }
 
     /**
@@ -662,6 +683,10 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
             }
             for (String modId : mod.modIds()) {
                 if (recordMod(modId, mod.file())) {
+                    if (FBMod.ID.equals(modId)) {
+                        fbJars.add(mod.file());
+                    }
+                    CleanroomLog.get().warn("Skipping {} as Cleanroom has {} built in.", mod.file().getName(), modId);
                     continue mods;
                 }
             }
@@ -1133,6 +1158,21 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
     private static final class Holder {
 
         private static final CleanroomModDiscoverer INSTANCE = new CleanroomModDiscoverer();
+
+    }
+
+    // The discoverer links before the deobfuscation transformer is registered.
+    // A throw in its own methods would load DuplicateModsFoundException unmapped and break its GUI.
+    private static final class FBDuplicates {
+
+        private static void report(Set<File> fbJars) {
+            ModContainer fb = new FBModContainer();
+            SetMultimap<ModContainer, File> duplicates = LinkedHashMultimap.create();
+            duplicates.put(fb, fb.getSource());
+            duplicates.putAll(fb, fbJars);
+            CleanroomLog.get().error("Found a duplicate mod {} at {}", FBMod.ID, duplicates.values());
+            throw new DuplicateModsFoundException(duplicates);
+        }
 
     }
 

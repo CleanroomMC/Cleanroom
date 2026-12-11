@@ -38,6 +38,8 @@ import org.lwjgl.sdl.SDLError;
 import org.lwjgl.sdl.SDLHints;
 import org.lwjgl.sdl.SDLInit;
 import org.lwjgl.sdl.SDLLog;
+import org.lwjgl.sdl.SDLMain;
+import org.lwjgl.sdl.SDLPlatform;
 import org.lwjgl.sdl.SDLStdinc;
 import org.lwjgl.sdl.SDLVideo;
 import org.lwjgl.sdl.SDL_LogOutputFunction;
@@ -47,8 +49,11 @@ import org.lwjgl.system.Platform;
 import org.lwjgl.system.linux.DynamicLinkLoader;
 
 import java.awt.image.BufferedImage;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * The way into SDL. Every device, subsystem and lifecycle call is exposed through here.
@@ -56,6 +61,14 @@ import java.nio.file.Path;
 public final class SDL {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("SDL3");
+    private static final Path NVIDIA_SYS_VERSION_FILE = Path.of("/sys/module/nvidia/version");
+    private static final Path NVIDIA_PROC_VERSION_FILE = Path.of("/proc/driver/nvidia/version");
+    private static final Pattern NVIDIA_SYS_VERSION_PATTERN = Pattern.compile("^(\\d{1,4}\\.\\d+(?:\\.\\d+)*)");
+    private static final Pattern NVIDIA_PROC_VERSION_PATTERN = Pattern.compile(
+        "^NVRM version:.*?\\s(\\d{1,4}\\.\\d+(?:\\.\\d+)*)", Pattern.MULTILINE
+    );
+    private static final String NVIDIA_UNKNOWN_VERSION = "unknown";
+    private static final int NVIDIA_WORKAROUND_MAX_MAJOR_EXCLUSIVE = 600;
     /**
      * Every {@code com.cleanroommc.client.sdl.events} event is posted here, not on Forge's bus.
      * */
@@ -264,15 +277,25 @@ public final class SDL {
     }
 
     /*
-     * On Wayland with PRIME render offload, NVIDIA's driver rejects the first eglSwapBuffers with
-     * EGL_BAD_DISPLAY once Threaded Optimizations are on, even though the EGLDisplay is valid. The
-     * driver reads the knob while it initializes the EGL display inside SDL_CreateWindow, so it has
-     * to be in the environment before any window exists. The optimization is off by default, but the
-     * driver's application profile turns it on for anything that loads liblwjgl*.so before EGL is
-     * initialized, which is why this is needed here at all.
-     *
-     * <p>Only runs when PRIME offload was requested, so other Wayland and NVIDIA setups are left
-     * alone. Opt out with {@code -Dcleanroom.sdl.nvidiaWaylandWorkaround=false}.
+     * SDL_InitSubSystem refuses to run on Android until SDL_SetMainReady() has been called.
+     */
+    static boolean isAndroid() {
+        return "Android".equals(SDLPlatform.SDL_GetPlatform());
+    }
+
+    /**
+     * On Wayland with PRIME render offload, NVIDIA's driver rejects the first {@code  eglSwapBuffers}
+     * with {@code EGL_BAD_DISPLAY} once Threaded Optimizations are on, even when the EGLDisplay is valid.
+     * <p>
+     * The driver's application profile turns it on for anything that loads {@code liblwjgl*.so}
+     * before EGL is initialized.
+     * <p>
+     * Only runs on Wayland with PRIME offload, a loaded NVIDIA kernel module, and drivers below 600.
+     * <p>
+     * An unreadable driver version keeps the workaround.
+     * The cutoff is a heuristic: 570.x-595.x are affected, 620.x was reportedly unaffected.
+     * <p>
+     * Opt out with {@code -Dcleanroom.sdl.nvidiaWaylandWorkaround=false}.
      */
     private static synchronized void applyNvidiaWaylandWorkaround() {
         if (nvidiaWaylandWorkaroundChecked) {
@@ -288,10 +311,15 @@ public final class SDL {
         if (!"wayland".equals(SDLVideo.SDL_GetCurrentVideoDriver())) {
             return;
         }
-        if (!Files.isRegularFile(Path.of("/proc/driver/nvidia/version"))) {
+        if (!nvidiaOffloadRequested()) {
             return;
         }
-        if (!nvidiaOffloadRequested()) {
+        String driver = nvidiaDriverVersion();
+        if (driver == null) {
+            return;
+        }
+        if (!NVIDIA_UNKNOWN_VERSION.equals(driver) &&
+            Integer.parseInt(driver.substring(0, driver.indexOf('.'))) >= NVIDIA_WORKAROUND_MAX_MAJOR_EXCLUSIVE) {
             return;
         }
         String threaded = System.getenv("__GL_THREADED_OPTIMIZATIONS");
@@ -304,12 +332,12 @@ public final class SDL {
         }
         if (threaded != null) {
             LOGGER.warn(
-                "Overriding __GL_THREADED_OPTIMIZATIONS={} because it breaks EGL on Wayland with PRIME offload; " +
+                "Overriding __GL_THREADED_OPTIMIZATIONS={} because it breaks EGL on Wayland with PRIME offload (driver {}); " +
                     "set -Dcleanroom.sdl.nvidiaWaylandWorkaround=false to keep it",
-                threaded
+                threaded, driver
             );
         } else {
-            LOGGER.info("Disabled NVIDIA Threaded Optimizations for the SDL Wayland window");
+            LOGGER.info("Disabled NVIDIA Threaded Optimizations for the SDL Wayland window (driver {})", driver);
         }
     }
 
@@ -320,6 +348,26 @@ public final class SDL {
         }
         String vendor = System.getenv("__GLX_VENDOR_LIBRARY_NAME");
         return vendor != null && "nvidia".equalsIgnoreCase(vendor.trim());
+    }
+
+    private static String nvidiaDriverVersion() {
+        String version = readNvidiaVersion(NVIDIA_SYS_VERSION_FILE, NVIDIA_SYS_VERSION_PATTERN);
+        if (version == null) {
+            version = readNvidiaVersion(NVIDIA_PROC_VERSION_FILE, NVIDIA_PROC_VERSION_PATTERN);
+        }
+        if (version == null && (Files.exists(NVIDIA_SYS_VERSION_FILE) || Files.exists(NVIDIA_PROC_VERSION_FILE))) {
+            return NVIDIA_UNKNOWN_VERSION;
+        }
+        return version;
+    }
+
+    private static String readNvidiaVersion(Path file, Pattern pattern) {
+        try {
+            Matcher matcher = pattern.matcher(Files.readString(file));
+            return matcher.find() ? matcher.group(1) : null;
+        } catch (IOException ignored) {
+            return null;
+        }
     }
 
     /**
@@ -341,6 +389,9 @@ public final class SDL {
      * Hints that must be set before a subsystem comes up, plus app metadata for the video path.
      */
     private static void prepare(int missing) {
+        if (isAndroid()) {
+            SDLMain.SDL_SetMainReady();
+        }
         if ((missing & SDLInit.SDL_INIT_VIDEO) != 0) {
             Text.implementIME(true, true);
             check(
