@@ -24,14 +24,18 @@
          if (keyCode == 15) {
              this.tabCompleter.complete();
          } else {
-@@ -159,6 +162,7 @@
+@@ -159,9 +162,10 @@
  
          this.commandTextField.textboxKeyTyped(typedChar, keyCode);
          this.previousOutputTextField.textboxKeyTyped(typedChar, keyCode);
 +        this.suggestions.refresh();
          if (keyCode == 28 || keyCode == 156) {
              this.actionPerformed(this.doneBtn);
-         } else if (keyCode == 1) {
+-        } else if (keyCode == 1) {
++        } else if (this.mc.gameSettings.keyBindReturn.isActiveAndMatches(keyCode)) {
+             this.actionPerformed(this.cancelBtn);
+         }
+     }
 @@ -169,18 +173,26 @@
      /** Called when the mouse is clicked. Args : mouseX, mouseY, clickedButton */
      @Override

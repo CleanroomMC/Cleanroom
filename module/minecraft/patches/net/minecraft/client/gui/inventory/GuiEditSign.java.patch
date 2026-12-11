@@ -8,6 +8,15 @@
  import net.minecraft.util.text.TextComponentString;
  import net.minecraftforge.fml.relauncher.Side;
  import net.minecraftforge.fml.relauncher.SideOnly;
+@@ -91,7 +92,7 @@
+         }
+ 
+         this.tileSign.signText[this.editLine] = new TextComponentString(s);
+-        if (keyCode == 1) {
++        if (this.mc.gameSettings.keyBindReturn.isActiveAndMatches(keyCode)) {
+             this.actionPerformed(this.doneBtn);
+         }
+     }
 @@ -135,7 +136,9 @@
              this.tileSign.lineBeingEdited = this.editLine;
          }

@@ -14,6 +14,7 @@ import com.google.common.base.Preconditions;
 
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraftforge.client.settings.IKeyConflictContext;
+import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.client.settings.KeyModifier;
 
 public final class KeyBindingBuilder {
@@ -51,6 +52,11 @@ public final class KeyBindingBuilder {
         return this;
     }
 
+    public KeyBindingBuilder modifiers(int modifiers) {
+        this.modifiers = modifiers;
+        return this;
+    }
+
     public KeyBindingBuilder keyCode(int keyCode) {
         this.keyCode = keyCode;
         return this;
@@ -62,11 +68,16 @@ public final class KeyBindingBuilder {
     }
 
     public KeyBinding build() {
-        Preconditions.checkArgument(name != null && name.isEmpty(), "KeyBinding name is required");
-        Preconditions.checkArgument(category != null && category.isEmpty(), "KeyBinding category is required");
-        Preconditions.checkArgument(keyConflictContext != null, "KeyBinding category is required");
+        Preconditions.checkArgument(name != null && !name.isEmpty(), "KeyBinding name is required");
+        Preconditions.checkArgument(category != null && !category.isEmpty(), "KeyBinding category is required");
 
-        return new KeyBinding(name, category, modName, keyCode, modifiers, keyConflictContext);
+        if (keyConflictContext == null) {
+            keyConflictContext = KeyConflictContext.UNIVERSAL;
+        }
+
+        return new KeyBinding(
+            name, category, modName, keyCode, KeyModifier.filterMask(modifiers, keyCode), keyConflictContext
+        );
     }
 
 }

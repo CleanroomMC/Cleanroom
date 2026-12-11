@@ -41,6 +41,15 @@ cleanroom.gui.website=Website
 cleanroom.gui.submit_bug=Submit Bug
 cleanroom.gui.mod_id=Mod ID: %s
 
+key.categories.debug=Debug
+key.narrator=Narrator
+key.return=Quit
+key.hide_gui=Hide GUI
+key.show_debug=Debug Screen
+key.debug_menu.profiler_chart=Debug Screen with profiler chart
+key.debug_menu.lagometer=Debug Screen with Lag-o-Meter
+
+
 cleanroom.gui.controls.resetAll.confirm=§cThis will reset all keys and cannot be reversed!
 cleanroom.gui.controls.sort=Sort: %s
 cleanroom.gui.controls.filter=Filter: %s

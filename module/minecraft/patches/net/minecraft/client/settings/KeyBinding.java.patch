@@ -231,3 +231,10 @@
          CATEGORY_ORDER.put("key.categories.movement", 1);
          CATEGORY_ORDER.put("key.categories.gameplay", 2);
          CATEGORY_ORDER.put("key.categories.inventory", 3);
+@@ -146,5 +306,6 @@
+         CATEGORY_ORDER.put("key.categories.multiplayer", 5);
+         CATEGORY_ORDER.put("key.categories.ui", 6);
+         CATEGORY_ORDER.put("key.categories.misc", 7);
++        CATEGORY_ORDER.put("key.categories.debug", 8);
+     }
+ }

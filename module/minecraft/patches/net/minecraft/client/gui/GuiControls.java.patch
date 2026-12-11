@@ -67,10 +67,12 @@
              super.mouseClicked(mouseX, mouseY, mouseButton);
          }
      }
-@@ -114,16 +123,22 @@
+@@ -113,17 +122,23 @@
+     @Override
      protected void keyTyped(char typedChar, int keyCode) throws IOException {
          if (this.buttonId != null) {
-             if (keyCode == 1) {
+-            if (keyCode == 1) {
++            if (this.mc.gameSettings.keyBindReturn.isActiveAndMatches(keyCode)) {
 +                this.buttonId.setKeyModifiersMaskAndCode(net.minecraftforge.client.settings.KeyModifier.MASK_NONE, 0);
                  this.options.setOptionKeyBinding(this.buttonId, 0);
              } else if (keyCode != 0) {
