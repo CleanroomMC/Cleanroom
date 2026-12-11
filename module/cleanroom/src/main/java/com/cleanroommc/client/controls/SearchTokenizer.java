@@ -12,6 +12,7 @@ package com.cleanroommc.client.controls;
 
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 
 /**
  * Splits filter text into tokens.
@@ -25,13 +26,13 @@ public final class SearchTokenizer {
     private SearchTokenizer() { }
 
     public static List<Token> tokenize(String filterText) {
-        List<Token> group = new ArrayList<>();
         if (filterText.isEmpty()) {
-            return group;
+            return List.of();
         }
 
+        List<Token> tokens = new ArrayList<>();
         StringBuilder current = new StringBuilder();
-        boolean mapping = false;
+        String key = null;
         boolean insideQuotes = false;
         boolean escaped = false;
 
@@ -54,32 +55,39 @@ public final class SearchTokenizer {
 
             if (!insideQuotes) {
                 if (Character.isWhitespace(c)) {
-                    if (current.length() > 0) {
-                        addToken(group, current, mapping);
+                    if (!current.isEmpty()) {
+                        tokens.add(new Token(key, current.toString().trim()));
                         current.setLength(0);
+                        key = null;
                     }
-                    mapping = false;
                     continue;
                 }
-                if (!mapping && c == ':' && current.length() > 0) {
-                    mapping = true;
+                if (key == null && c == ':' && !current.isEmpty()) {
+                    key = current.toString();
+                    current.setLength(0);
+                    continue;
                 }
             }
             current.append(c);
         }
 
-        addToken(group, current, mapping);
-
-        return group;
-    }
-
-    private static void addToken(List<Token> tokens, StringBuilder content, boolean mapping) {
-        String text = content.toString().trim();
-        if (!text.isEmpty()) {
-            tokens.add(new Token(text, mapping));
+        if (!current.isEmpty()) {
+            tokens.add(new Token(key, current.toString().trim()));
         }
+
+        return tokens;
     }
 
-    public record Token(String text, boolean mapping) { }
+    public record Token(@Nullable String key, String value) {
+
+        public Token(String value) {
+            this(null, value);
+        }
+
+        public boolean hasKey() {
+            return key != null;
+        }
+
+    }
 
 }

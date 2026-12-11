@@ -1,19 +1,32 @@
 --- original/net/minecraft/client/gui/GuiControls.java
 +++ modified/net/minecraft/client/gui/GuiControls.java
-@@ -32,10 +32,11 @@
+@@ -27,6 +27,7 @@
+     public GuiControls(GuiScreen screen, GameSettings settings) {
+         this.parentScreen = screen;
+         this.options = settings;
++        com.cleanroommc.client.controls.GuiControlsHooks.reset();
+     }
+ 
      /** Adds the buttons (and other controls) to the screen in question. Called when the GUI is displayed and when the window resizes, the buttonList is cleared beforehand. */
-     @Override
-     public void initGui() {
-+        cleanroom$initGui();
+@@ -35,8 +36,16 @@
          this.keyBindingList = new GuiKeyBindingList(this, this.mc);
          this.buttonList.add(new GuiButton(200, this.width / 2 - 155 + 160, this.height - 29, 150, 20, I18n.format("gui.done")));
          this.buttonReset = this.addButton(
 -            new GuiButton(201, this.width / 2 - 155, this.height - 29, 150, 20, I18n.format("controls.resetAll"))
 +            new GuiButton(201, this.width / 2 - 155, this.height - 29, 72, 20, I18n.format("controls.resetAll"))
          );
++        this.buttonList.add(new GuiButton(CLR_BTT_LAYOUT_AWARENESS, this.width - 1 - 83, 2, 83, 13, com.cleanroommc.client.controls.GuiControlsHooks.translateLayoutAwareness()));
++        this.buttonList.add(new GuiButton(CLR_BTT_GROUP_BY, this.width / 2 - 155 + 160, this.height - 29 - 21 * 2, 150, 20, com.cleanroommc.client.controls.GuiControlsHooks.translateGroup()));
++        this.buttonList.add(new GuiButton(CLR_BTT_SORT_BY, this.width / 2 - 155 + 160, this.height - 29 - 21, 150, 20, com.cleanroommc.client.controls.GuiControlsHooks.translateSort()));
++        this.buttonList.add(new GuiButton(CLR_BTT_FILTER_MODE, this.width / 2 - 155, this.height - 29 - 21, 150, 20, com.cleanroommc.client.controls.GuiControlsHooks.translateFilter()));
++        this.buttonList.add(new GuiButton(CLR_BTT_TOGGLE_LAYOUT, this.width / 2 - 155 + 78, this.height - 29, 72, 20, I18n.format("cleanroom.gui.controls.layout")));
++        this.searchBar = new com.cleanroommc.client.controls.GuiClearableTextField(0, fontRenderer, this.width / 2 - 155 + 2, this.height - 29 - 40, 146, 16);
++        this.searchBar.setText(this.currentSearch);
++        this.keyboardLayout = new com.cleanroommc.client.controls.GuiKeyboardLayout(this, this.mc);
          this.screenTitle = I18n.format("controls.title");
          int i = 0;
-@@ -69,7 +70,7 @@
+ 
+@@ -69,7 +78,7 @@
      @Override
      public void handleMouseInput() throws IOException {
          super.handleMouseInput();
@@ -22,7 +35,7 @@
      }
  
      /** Called by the controls from the buttonList when activated. (Mouse pressed for buttons) */
-@@ -79,13 +80,15 @@
+@@ -79,7 +88,7 @@
              this.mc.displayGuiScreen(this.parentScreen);
          } else if (button.id == 201) {
              for (KeyBinding keybinding : this.mc.gameSettings.keyBindings) {
@@ -31,15 +44,14 @@
              }
  
              KeyBinding.resetKeyBindingArrayAndHash();
-         } else if (button.id < 100 && button instanceof GuiOptionButton) {
+@@ -87,16 +96,20 @@
              this.options.setOptionValue(((GuiOptionButton)button).getOption(), 1);
              button.displayString = this.options.getKeyBinding(GameSettings.Options.byOrdinal(button.id));
-+        } else if (cleanroom$actionPerformed(button)) {
-+            this.keyBindingList.cleanroom$updateList();
          }
++        else cleanroom$actionPerformed(button);
      }
  
-@@ -93,11 +96,17 @@
+     /** Called when the mouse is clicked. Args : mouseX, mouseY, clickedButton */
      @Override
      protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
          if (this.buttonId != null) {
@@ -48,18 +60,13 @@
              this.buttonId = null;
              KeyBinding.resetKeyBindingArrayAndHash();
 -        } else if (mouseButton != 0 || !this.keyBindingList.mouseClicked(mouseX, mouseY, mouseButton)) {
--            super.mouseClicked(mouseX, mouseY, mouseButton);
-+        } else if (!this.searchBar.mouseClicked(mouseX, mouseY, mouseButton)) {
-+            boolean handled = mouseButton == 0 && (this.showKeyboardLayout
-+                ? this.keyboardLayout.mouseClicked(mouseX, mouseY, mouseButton)
-+                : this.keyBindingList.mouseClicked(mouseX, mouseY, mouseButton));
-+            if (!handled) {
-+                super.mouseClicked(mouseX, mouseY, mouseButton);
-+            }
++        } else if (this.searchBar.mouseClicked(mouseX, mouseY, mouseButton)) {
++            if (mouseButton == 1) this.updateQuery("");
++        } else if (mouseButton != 0 || !(this.showKeyboardLayout ? this.keyboardLayout.mouseClicked(mouseX, mouseY, mouseButton) : this.keyBindingList.mouseClicked(mouseX, mouseY, mouseButton))) {
+             super.mouseClicked(mouseX, mouseY, mouseButton);
          }
      }
- 
-@@ -114,17 +123,21 @@
+@@ -114,16 +127,22 @@
      protected void keyTyped(char typedChar, int keyCode) throws IOException {
          if (this.buttonId != null) {
              if (keyCode == 1) {
@@ -77,21 +84,18 @@
              this.buttonId = null;
              this.time = Minecraft.getSystemTime();
              KeyBinding.resetKeyBindingArrayAndHash();
--        } else {
-+        } else if (!cleanroom$keyTyped(typedChar, keyCode)) {
++        } else if (searchBar.textboxKeyTyped(typedChar, keyCode)) {
++            this.updateQuery(searchBar.getText().trim());
+         } else {
              super.keyTyped(typedChar, keyCode);
          }
-     }
-@@ -133,12 +146,17 @@
+@@ -133,12 +152,15 @@
      @Override
      public void drawScreen(int mouseX, int mouseY, float partialTicks) {
          this.drawDefaultBackground();
--        this.keyBindingList.drawScreen(mouseX, mouseY, partialTicks);
-+        if (showKeyboardLayout) {
-+            this.keyboardLayout.drawScreen(mouseX, mouseY, partialTicks);
-+        } else {
-+            this.keyBindingList.drawScreen(mouseX, mouseY, partialTicks);
-+        }
++        if (!showKeyboardLayout)
+         this.keyBindingList.drawScreen(mouseX, mouseY, partialTicks);
++        else this.keyboardLayout.drawScreen(mouseX, mouseY, partialTicks);
          this.drawCenteredString(this.fontRenderer, this.screenTitle, this.width / 2, 8, 16777215);
 +        this.searchBar.drawTextBox();
          boolean flag = false;
@@ -102,7 +106,7 @@
                  flag = true;
                  break;
              }
-@@ -147,4 +165,69 @@
+@@ -147,4 +169,45 @@
          this.buttonReset.enabled = flag;
          super.drawScreen(mouseX, mouseY, partialTicks);
      }
@@ -112,63 +116,39 @@
 +    private static final int CLR_BTT_SORT_BY = 301;
 +    private static final int CLR_BTT_FILTER_MODE = 302;
 +    private static final int CLR_BTT_GROUP_BY = 303;
-+    private static final int CLR_BTT_LAYOUT = 304;
++    private static final int CLR_BTT_TOGGLE_LAYOUT = 304;
 +
-+    private boolean cleanroom$init;
 +    private boolean showKeyboardLayout;
++    private String currentSearch = "";
 +    private GuiTextField searchBar;
 +    private com.cleanroommc.client.controls.GuiKeyboardLayout keyboardLayout;
 +
-+    private void cleanroom$initGui() {
-+        if (!cleanroom$init) {
-+            com.cleanroommc.client.controls.GuiControlsHooks.reset();
-+            cleanroom$init = true;
-+        }
-+
-+        keyboardLayout = new com.cleanroommc.client.controls.GuiKeyboardLayout(this, mc);
-+
-+        searchBar = new com.cleanroommc.client.controls.GuiClearableTextField(0, fontRenderer, this.width / 2 - 155 + 2, this.height - 29 - 40, 146, 16);
-+
-+        this.buttonList.add(new GuiButton(CLR_BTT_LAYOUT_AWARENESS, this.width - 1 - 83, 2, 83, 13,
-+            I18n.format("cleanroom.layout_awareness", org.lwjgl.input.Keyboard.isLayoutAwarenessEnabled() ? "OS" : "LWJGL2")));
-+        buttonList.add(new GuiButton(CLR_BTT_GROUP_BY, this.width / 2 - 155 + 160, this.height - 29 - 21 * 2, 150, 20, com.cleanroommc.client.controls.GuiControlsHooks.GroupBy.mode().translateText()));
-+        buttonList.add(new GuiButton(CLR_BTT_SORT_BY, this.width / 2 - 155 + 160, this.height - 29 - 21, 150, 20, com.cleanroommc.client.controls.GuiControlsHooks.SortBy.mode().translateText()));
-+        buttonList.add(new GuiButton(CLR_BTT_FILTER_MODE, this.width / 2 - 155, this.height - 29 - 21, 150, 20, com.cleanroommc.client.controls.GuiControlsHooks.FilterBy.mode().translateText()));
-+        buttonList.add(new GuiButton(CLR_BTT_LAYOUT, this.width / 2 - 155 + 78, this.height - 29, 72, 20, I18n.format(com.cleanroommc.client.controls.GuiControlsHooks.TRANSLATE_LAYOUT)));
-+    }
-+
-+    private boolean cleanroom$keyTyped(char typedChar, int keyCode) {
-+        String previousSearch = searchBar.getText();
-+        if (searchBar.textboxKeyTyped(typedChar, keyCode) && !previousSearch.equals(searchBar.getText())) {
-+            this.keyBindingList.cleanroom$updateList();
-+            return true;
-+        }
-+        return false;
-+    }
-+
 +    public String currentSearch() {
-+        return searchBar.getText();
++        return this.currentSearch;
 +    }
 +
-+    private boolean cleanroom$actionPerformed(GuiButton button) {
-+        boolean success = true;
-+        switch (button.id) {
-+            case CLR_BTT_LAYOUT_AWARENESS -> {
-+                boolean enabled = !org.lwjgl.input.Keyboard.isLayoutAwarenessEnabled();
-+                org.lwjgl.input.Keyboard.enableLayoutAwareness(enabled);
-+                button.displayString = I18n.format("cleanroom.layout_awareness", enabled ? "OS" : "LWJGL2");
-+                success = false;
-+            }
-+            case CLR_BTT_SORT_BY -> com.cleanroommc.client.controls.GuiControlsHooks.SortBy.next(button);
-+            case CLR_BTT_FILTER_MODE -> com.cleanroommc.client.controls.GuiControlsHooks.FilterBy.next(button);
-+            case CLR_BTT_GROUP_BY -> com.cleanroommc.client.controls.GuiControlsHooks.GroupBy.next(button);
-+            case CLR_BTT_LAYOUT -> {
-+                showKeyboardLayout = !showKeyboardLayout;
-+                success = false;
-+            }
-+            default -> success = false;
++    private void updateQuery(String searchQuery) {
++        if (!currentSearch.equals(searchQuery)) {
++            this.currentSearch = searchQuery;
++            this.keyBindingList.updateList();
 +        }
-+        return success;
++    }
++
++    private void cleanroom$actionPerformed(GuiButton button) {
++        if (button.id == CLR_BTT_TOGGLE_LAYOUT) {
++            showKeyboardLayout = !showKeyboardLayout;
++            return;
++        }
++        boolean shouldUpdate = switch (button.id) {
++            case CLR_BTT_SORT_BY -> com.cleanroommc.client.controls.GuiControlsHooks.nextSort(button);
++            case CLR_BTT_FILTER_MODE -> com.cleanroommc.client.controls.GuiControlsHooks.nextFilter(button);
++            case CLR_BTT_GROUP_BY -> com.cleanroommc.client.controls.GuiControlsHooks.nextGroup(button);
++            case CLR_BTT_LAYOUT_AWARENESS -> com.cleanroommc.client.controls.GuiControlsHooks.toggleLayoutAwareness(button);
++            default -> false;
++        };
++        if (shouldUpdate) {
++            this.keyBindingList.updateList();
++        }
 +    }
 +    /* ========================================= CLEANROOM END ======================================*/
  }

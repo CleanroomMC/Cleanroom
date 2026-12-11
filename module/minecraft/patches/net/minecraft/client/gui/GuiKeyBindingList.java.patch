@@ -34,7 +34,7 @@
 -            this.listEntries[i++] = new GuiKeyBindingList.KeyEntry(keybinding);
 -        }
 +        this.listEntries = new it.unimi.dsi.fastutil.objects.ObjectArrayList<>();
-+        cleanroom$updateList();
++        this.updateList();
      }
  
      @Override
@@ -141,8 +141,8 @@
 +
 +    /* ======================================== CLEANROOM START =====================================*/
 +
-+    public void cleanroom$updateList() {
-+        listEntries.clear();
++    void updateList() {
++        if (!listEntries.isEmpty()) listEntries.clear();
 +        com.cleanroommc.client.controls.GuiControlsHooks.buildKeyBindingList(this, controlsScreen, c -> listEntries.add(new GuiKeyBindingList.CategoryEntry(c)), k -> listEntries.add(new GuiKeyBindingList.KeyEntry(k)));
 +    }
 +

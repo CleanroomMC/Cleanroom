@@ -22,6 +22,7 @@ import net.minecraft.client.settings.KeyBinding;
 import net.minecraftforge.client.settings.KeyModifier;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import org.lwjgl.input.Keyboard;
 
 import java.util.Arrays;
 import java.util.List;
@@ -119,6 +120,47 @@ public final class GuiControlsHooks {
         }
     }
 
+    public static boolean toggleLayoutAwareness(GuiButton toUpdate) {
+        Keyboard.enableLayoutAwareness(!Keyboard.isLayoutAwarenessEnabled());
+        toUpdate.displayString = translateLayoutAwareness();
+        return false;
+    }
+
+    public static boolean nextSort(GuiButton toUpdate) {
+        SortBy.mode = SortBy.modes[(SortBy.mode.ordinal() + 1) % SortBy.modes.length];
+        toUpdate.displayString = translateSort();
+        return true;
+    }
+
+    public static boolean nextGroup(GuiButton toUpdate) {
+        GroupBy.mode = GroupBy.modes[(GroupBy.mode.ordinal() + 1) % GroupBy.modes.length];
+        toUpdate.displayString = translateGroup();
+        return true;
+    }
+
+    public static boolean nextFilter(GuiButton toUpdate) {
+        FilterBy.mode = FilterBy.modes[(FilterBy.mode.ordinal() + 1) % FilterBy.modes.length];
+        toUpdate.displayString = translateFilter();
+        return true;
+    }
+
+    public static String translateLayoutAwareness() {
+        return I18n.format("cleanroom.layout_awareness",
+            org.lwjgl.input.Keyboard.isLayoutAwarenessEnabled() ? "OS" : "LWJGL2");
+    }
+
+    public static String translateSort() {
+        return I18n.format(SortBy.TRANSLATE_KEY, I18n.format(SortBy.mode.modeKey));
+    }
+
+    public static String translateGroup() {
+        return I18n.format(GroupBy.TRANSLATE_KEY, I18n.format(GroupBy.mode.modeKey));
+    }
+
+    public static String translateFilter() {
+        return I18n.format(FilterBy.TRANSLATE_KEY, I18n.format(FilterBy.mode.modeKey));
+    }
+
     private static boolean search(KeyBinding keyBinding, List<SearchTokenizer.Token> tokens) {
         for (SearchTokenizer.Token token : tokens) {
             if (token.key() != null) {
@@ -200,7 +242,7 @@ public final class GuiControlsHooks {
         return (mask >= 0 && mask < rank.length) ? rank[mask] : Integer.MAX_VALUE;
     }
 
-    public enum SortBy implements IncrementalEnum {
+    private enum SortBy {
 
         CATEGORY,
         NAME,
@@ -216,11 +258,6 @@ public final class GuiControlsHooks {
             return mode;
         }
 
-        public static void next(GuiButton button) {
-            mode = modes[(mode.ordinal() + 1) % modes.length];
-            button.displayString = mode.translateText();
-        }
-
         public String buttonKey() {
             return TRANSLATE_KEY;
         }
@@ -231,7 +268,7 @@ public final class GuiControlsHooks {
 
     }
 
-    public enum GroupBy implements IncrementalEnum {
+    private enum GroupBy {
 
         CATEGORY,
         MOD,
@@ -255,11 +292,6 @@ public final class GuiControlsHooks {
             return mode;
         }
 
-        public static void next(GuiButton button) {
-            mode = modes[(mode.ordinal() + 1) % modes.length];
-            button.displayString = mode.translateText();
-        }
-
         public String buttonKey() {
             return TRANSLATE_KEY;
         }
@@ -270,7 +302,7 @@ public final class GuiControlsHooks {
 
     }
 
-    public enum FilterBy implements IncrementalEnum {
+    private enum FilterBy {
 
         NONE,
         CONFLICT,
@@ -285,11 +317,6 @@ public final class GuiControlsHooks {
 
         public static FilterBy mode() {
             return mode;
-        }
-
-        public static void next(GuiButton button) {
-            mode = modes[(mode.ordinal() + 1) % modes.length];
-            button.displayString = mode.translateText();
         }
 
         private static boolean filter(KeyBinding key) {
@@ -315,18 +342,6 @@ public final class GuiControlsHooks {
 
         public String modeKey() {
             return modeKey;
-        }
-
-    }
-
-    interface IncrementalEnum {
-
-        String buttonKey();
-
-        String modeKey();
-
-        default String translateText() {
-            return I18n.format(this.buttonKey(), I18n.format(this.modeKey()));
         }
 
     }
