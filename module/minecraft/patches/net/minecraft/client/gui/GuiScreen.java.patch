@@ -140,7 +140,18 @@
              }
          }
      }
-@@ -465,6 +476,7 @@
+@@ -448,6 +459,10 @@
+         this.mc.dispatchKeypresses();
+     }
+ 
++    public void handleGamepadInput() {
++
++    }
++
+     /** Called from the main game loop to update the screen. */
+     public void updateScreen() {
+     }
+@@ -465,6 +480,7 @@
       */
      public void drawDefaultBackground() {
          this.drawWorldBackground(0);
@@ -148,7 +159,7 @@
      }
  
      /**
-@@ -532,14 +544,7 @@
+@@ -532,14 +548,7 @@
      }
  
      private void openWebLink(URI url) {
