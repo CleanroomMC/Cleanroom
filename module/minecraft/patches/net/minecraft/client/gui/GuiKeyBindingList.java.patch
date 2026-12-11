@@ -53,7 +53,7 @@
      @Override
      protected int getScrollBarX() {
 -        return super.getScrollBarX() + 15;
-+        return super.getScrollBarX() + 85;
++        return super.getScrollBarX() + 35;
      }
  
      /** Gets the width of the list */
