@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/gui/inventory/GuiEditStructure.java
++++ modified/net/minecraft/client/gui/inventory/GuiEditStructure.java
+@@ -508,7 +508,7 @@
+ 
+         if (keyCode == 28 || keyCode == 156) {
+             this.actionPerformed(this.doneButton);
+-        } else if (keyCode == 1) {
++        } else if (this.mc.gameSettings.keyBindReturn.isActiveAndMatches(keyCode)) {
+             this.actionPerformed(this.cancelButton);
+         }
+     }
