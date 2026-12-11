@@ -12,12 +12,12 @@
      public KeyBinding keyBindFullscreen = new KeyBinding("key.fullscreen", 87, "key.categories.misc");
      public KeyBinding keyBindSpectatorOutlines = new KeyBinding("key.spectatorOutlines", 0, "key.categories.misc");
      public KeyBinding keyBindAdvancements = new KeyBinding("key.advancements", 38, "key.categories.misc");
-+    public KeyBinding keyBindNarrator = com.cleanroommc.client.controls.KeyBindingBuilder.builder().name("key.narrator").category("key.categories.misc").keyCode(48).modifiers(1).build();
-+    public KeyBinding keyBindReturn = com.cleanroommc.client.controls.KeyBindingBuilder.builder().name("key.return").category("key.categories.misc").keyCode(1).build();
-+    public KeyBinding keyBindHideGUI = com.cleanroommc.client.controls.KeyBindingBuilder.builder().name("key.hide_gui").category("key.categories.misc").keyCode(59).build();
-+    public KeyBinding keyBindShowDebug = com.cleanroommc.client.controls.KeyBindingBuilder.builder().name("key.show_debug").category("key.categories.debug").keyCode(61).build();
-+    public KeyBinding keyBindShowDebugProfilerChart = com.cleanroommc.client.controls.KeyBindingBuilder.builder().name("key.debug_menu.profiler_chart").category("key.categories.debug").keyCode(61).modifiers(4).build();
-+    public KeyBinding keyBindShowDebugLagometer = com.cleanroommc.client.controls.KeyBindingBuilder.builder().name("key.debug_menu.lagometer").category("key.categories.debug").keyCode(61).modifiers(2).build();
++    public KeyBinding keyBindNarrator = com.cleanroommc.client.controls.KeyBindingBuilder.builder().name("key.narrator").category("key.categories.misc").modName("Minecraft").keyCode(48).modifiers(1).build();
++    public KeyBinding keyBindReturn = com.cleanroommc.client.controls.KeyBindingBuilder.builder().name("key.return").category("key.categories.misc").modName("Minecraft").keyCode(1).build();
++    public KeyBinding keyBindHideGUI = com.cleanroommc.client.controls.KeyBindingBuilder.builder().name("key.hide_gui").category("key.categories.misc").modName("Minecraft").keyCode(59).build();
++    public KeyBinding keyBindShowDebug = com.cleanroommc.client.controls.KeyBindingBuilder.builder().name("key.show_debug").category("key.categories.debug").modName("Minecraft").keyCode(61).build();
++    public KeyBinding keyBindShowDebugProfilerChart = com.cleanroommc.client.controls.KeyBindingBuilder.builder().name("key.debug_menu.profiler_chart").category("key.categories.debug").modName("Minecraft").keyCode(61).modifiers(4).build();
++    public KeyBinding keyBindShowDebugLagometer = com.cleanroommc.client.controls.KeyBindingBuilder.builder().name("key.debug_menu.lagometer").category("key.categories.debug").modName("Minecraft").keyCode(61).modifiers(2).build();
      public KeyBinding[] keyBindsHotbar = new KeyBinding[]{
          new KeyBinding("key.hotbar.1", 2, "key.categories.inventory"),
          new KeyBinding("key.hotbar.2", 3, "key.categories.inventory"),
