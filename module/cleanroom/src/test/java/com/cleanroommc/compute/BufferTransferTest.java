@@ -61,7 +61,7 @@ public class BufferTransferTest {
         try (MemoryStack stack = MemoryStack.stackPush(); Buffer buffer = new Buffer(stack, 32, BufferFlags.READ_WRITE)) {
             float[] expected = new float[]{-1.f, 0.f, .125f, 4.f, -16.f, 32.f, 128.f, 1024.f};
             float[] result = new float[expected.length];
-            queue.buffers.write(stack, buffer, expected, 0, true).buffers.read(buffer, result).execute();
+            queue.buffers.write(stack, buffer, expected).buffers.read(buffer, result).execute();
             assertArrayEquals(expected, result);
         }
     }

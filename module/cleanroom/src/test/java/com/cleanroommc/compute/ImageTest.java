@@ -265,7 +265,7 @@ public class ImageTest {
             float[] expected = new float[shape.regionElements()];
             values(stack, expected.length).get(expected);
             float[] result = new float[expected.length];
-            queue.images.write(stack, resource.image, shape.origin(), 0, shape.region(), 0, 0, expected, true)
+            queue.images.write(stack, resource.image, shape.origin(), 0, shape.region(), 0, 0, expected)
                 .images.read(resource.image, shape.origin(), shape.region(), 0, 0, result).execute();
             assertArrayEquals(expected, result);
         }

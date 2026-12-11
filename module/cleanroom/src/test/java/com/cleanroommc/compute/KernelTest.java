@@ -54,7 +54,7 @@ public class KernelTest {
                 Kernel kernel = program.kernel("test");
                 KernelParameterList paramList = new KernelParameterList(kernel);
                 paramList.add(buffer);
-                queue.buffers.write(stack, buffer, values, 0, true)
+                queue.buffers.write(stack, buffer, values)
                         .kernels.dispatch(kernel, paramList, null, new long[]{values.length})
                         .buffers.read(buffer, results).execute();
                 buffer.close();
@@ -76,7 +76,7 @@ public class KernelTest {
                 Kernel kernel = program.kernel("test");
                 KernelParameterList paramList = new KernelParameterList(kernel);
                 paramList.add(buffer);
-                queue.buffers.write(stack, buffer, values, 0, true)
+                queue.buffers.write(stack, buffer, values)
                         .kernels.dispatch(kernel, paramList, null, new long[]{values.length})
                         .kernels.dispatch(kernel, paramList, null, new long[]{values.length})
                         .kernels.dispatch(kernel, paramList, null, new long[]{values.length})
@@ -99,7 +99,7 @@ public class KernelTest {
             Kernel kernel = program.kernel("test");
             KernelParameterList paramList = new KernelParameterList(kernel);
             paramList.add(buffer);
-            queue.buffers.write(buffer, values, 0, true)
+            queue.buffers.write(buffer, values)
                     .kernels.dispatch(kernel, paramList, null, new long[]{values.length})
                     .buffers.read(buffer, results).execute();
             buffer.close();
@@ -119,7 +119,7 @@ public class KernelTest {
             Kernel kernel = program.kernel("test");
             KernelParameterList paramList = new KernelParameterList(kernel);
             paramList.add(buffer);
-            queue.buffers.write(buffer, values, 0, true)
+            queue.buffers.write(buffer, values)
                     .kernels.dispatch(kernel, paramList, null, new long[]{values.length})
                     .kernels.dispatch(kernel, paramList, null, new long[]{values.length})
                     .kernels.dispatch(kernel, paramList, null, new long[]{values.length})
