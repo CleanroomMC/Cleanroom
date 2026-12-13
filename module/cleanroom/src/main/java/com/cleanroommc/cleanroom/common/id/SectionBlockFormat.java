@@ -43,7 +43,8 @@ import java.util.Map;
  * <li>Section {@code BlockStates}: long array of 4096 section-palette indices, absent when the section palette has
  * one entry. Each index uses {@code max(4, ceil(log2(palette size)))} bits; indices don't span longs (as in Minecraft
  * 1.16+), so a long holds {@code 64 / bits} of them, lowest bits first, in the section's {@code y << 8 | z << 4 | x}
- * order. At 4 bits this is also the in-memory layout, so most sections load and save as an array copy.</li>
+ * order. At 4 and 8 bits this is also the in-memory layout, so most sections load and save as an array copy; the
+ * widths between are kept at 8 bits in memory.</li>
  * </ul>
  * Unknown block names read as air, unknown properties or values as the block's default for them; Forge aliases and
  * missing-mapping remaps apply through the block registry.
@@ -189,11 +190,8 @@ public final class SectionBlockFormat {
             longs = data.getRawStorage().getBackingLongArray().clone();
         } else {
             if (values == null) {
-                BitArray storage = data.getRawStorage();
-                values = new int[SIZE];
-                for (int i = 0; i < SIZE; i++) {
-                    values[i] = storage.getAt(i);
-                }
+                // A section's own palette is at 4 or 8 bits in memory, which this format lays out the same way
+                values = unpack(data.getRawStorage().getBackingLongArray(), data.getRawBits());
             }
             longs = pack(values, bits);
         }
@@ -242,6 +240,9 @@ public final class SectionBlockFormat {
         }
         boolean local = data.loadLocalPalette(entries, bits);
         if (local) {
+            if (bits != data.getRawBits()) {
+                longs = pack(values, data.getRawBits());
+            }
             System.arraycopy(longs, 0, data.getRawStorage().getBackingLongArray(), 0, longs.length);
         } else {
             if (values == null) {
@@ -311,18 +312,26 @@ public final class SectionBlockFormat {
     static long[] pack(int[] indices, int bits) {
         int perLong = 64 / bits;
         long[] longs = new long[longCount(bits)];
-        for (int i = 0; i < indices.length; i++) {
-            longs[i / perLong] |= (long) indices[i] << (i % perLong * bits);
+        int i = 0;
+        for (int l = 0; l < longs.length; l++) {
+            long word = 0;
+            for (int end = Math.min(i + perLong, indices.length), shift = 0; i < end; i++,shift += bits) {
+                word |= (long) indices[i] << shift;
+            }
+            longs[l] = word;
         }
         return longs;
     }
 
     static int[] unpack(long[] longs, int bits) {
         int perLong = 64 / bits;
-        long mask = (1L << bits) - 1;
+        int mask = (1 << bits) - 1;
         int[] indices = new int[SIZE];
-        for (int i = 0; i < SIZE; i++) {
-            indices[i] = (int) (longs[i / perLong] >>> (i % perLong * bits) & mask);
+        int i = 0;
+        for (long word : longs) {
+            for (int end = Math.min(i + perLong, SIZE); i < end; i++,word >>>= bits) {
+                indices[i] = (int) word & mask;
+            }
         }
         return indices;
     }

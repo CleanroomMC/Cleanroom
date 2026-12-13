@@ -1,5 +1,14 @@
 --- original/net/minecraft/world/chunk/BlockStatePaletteHashMap.java
 +++ modified/net/minecraft/world/chunk/BlockStatePaletteHashMap.java
+@@ -16,7 +16,7 @@
+     public BlockStatePaletteHashMap(int bitsIn, IBlockStatePaletteResizer paletteResizerIn) {
+         this.bits = bitsIn;
+         this.paletteResizer = paletteResizerIn;
+-        this.statePaletteMap = new IntIdentityHashBiMap<>(1 << bitsIn);
++        this.statePaletteMap = new IntIdentityHashBiMap<>(32); // Cleanroom: grows on demand, as few sections need all 256 entries
+     }
+ 
+     @Override
 @@ -46,7 +46,7 @@
          int i = buf.readVarInt();
  

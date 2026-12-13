@@ -116,7 +116,7 @@ public class SectionBlockStatesTest {
         ));
     }
 
-    /* Sections with 1, 2, 16, 17, 256 and 300 distinct states (4-bit copy, 5..8-bit local palettes, global ids). */
+    /* Sections with 1, 2, 16, 17, 256 and 300 distinct states (4 and 8 bits in memory, 4..8 on disk, then global ids). */
     @Test
     public void sectionsRoundTripAtEveryPaletteWidth() {
         List<IBlockState> states = allStates();
@@ -138,12 +138,11 @@ public class SectionBlockStatesTest {
         }
     }
 
-    /* A uniform section loads at zero bits and keeps no packed storage; NBT round-trips the single state. */
+    /* A uniform section loads without packed storage of its own; NBT round-trips the single state. */
     @Test
-    public void uniformSectionLoadsAtZeroBits() {
+    public void uniformSectionKeepsNoStorageOfItsOwn() {
         BlockStateContainer data = new BlockStateContainer();
-        assertThat(data.getRawBits()).isEqualTo(0);
-        assertThat(data.getRawStorage()).isNull();
+        assertThat(data.isUniform()).isTrue();
         assertThat(data.get(5, 5, 5)).isSameAs(Blocks.AIR.getDefaultState());
         IBlockState stone = Blocks.STONE.getStateFromMeta(2);
         NBTTagCompound chunk = new NBTTagCompound();
@@ -153,13 +152,12 @@ public class SectionBlockStatesTest {
         NBTTagCompound section = new NBTTagCompound();
         section.setIntArray(SectionBlockFormat.PALETTE, new int[] { 0 });
         SectionBlockFormat.read(section, data, SectionBlockFormat.readChunkPalette(chunk));
-        assertThat(data.getRawBits()).isEqualTo(0);
-        assertThat(data.getRawStorage()).isNull();
+        assertThat(data.isUniform()).isTrue();
         assertThat(data.get(0, 0, 0)).isSameAs(stone);
         assertThat(data.get(15, 15, 15)).isSameAs(stone);
         // A second distinct state grows to the 4-bit linear palette and never shrinks back
         data.set(0, 0, 0, Blocks.AIR.getDefaultState());
-        assertThat(data.getRawBits()).isEqualTo(4);
+        assertThat(data.isUniform()).isFalse();
         assertThat(data.get(0, 0, 0)).isSameAs(Blocks.AIR.getDefaultState());
         assertThat(data.get(15, 15, 15)).isSameAs(stone);
         SectionBlockFormat.ChunkPalette palette = new SectionBlockFormat.ChunkPalette();
@@ -179,7 +177,7 @@ public class SectionBlockStatesTest {
         IBlockState stone = Blocks.STONE.getStateFromMeta(2);
         BlockStateContainer singleSet = new BlockStateContainer();
         singleSet.set(0, 0, 0, stone);
-        assertThat(singleSet.getRawBits()).isEqualTo(4);
+        assertThat(singleSet.isUniform()).isFalse();
         assertThat(singleSet.get(0, 0, 0)).isSameAs(stone);
         assertThat(singleSet.get(9, 9, 9)).isSameAs(Blocks.AIR.getDefaultState());
 
@@ -197,13 +195,13 @@ public class SectionBlockStatesTest {
         );
         BlockStateContainer back = new BlockStateContainer();
         back.read(buf);
-        assertThat(back.getRawBits()).isEqualTo(0);
+        assertThat(back.isUniform()).isTrue();
         assertThat(back.get(9, 9, 9)).isSameAs(stone);
         assertThat(back.get(0, 0, 0)).isSameAs(stone);
     }
 
     @Test
-    public void duplicateAirPaletteResetsToZeroBits() {
+    public void duplicateAirPaletteResetsToUniform() {
         BlockStateContainer data = new BlockStateContainer();
         data.set(1, 1, 1, Blocks.STONE.getDefaultState());
         NBTTagCompound section = new NBTTagCompound();
@@ -212,8 +210,7 @@ public class SectionBlockStatesTest {
         SectionBlockFormat.read(
             section, data, new IBlockState[] { Blocks.AIR.getDefaultState(), Blocks.AIR.getDefaultState() }
         );
-        assertThat(data.getRawBits()).isEqualTo(0);
-        assertThat(data.getRawStorage()).isNull();
+        assertThat(data.isUniform()).isTrue();
         assertThat(data.get(1, 1, 1)).isSameAs(Blocks.AIR.getDefaultState());
     }
 
