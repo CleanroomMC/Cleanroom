@@ -246,7 +246,7 @@ dependencies {
     lwjglNative "org.lwjgl:lwjgl-sdl:${lwjgl_version}"
 
     // Kirino
-    api 'com.cleanroommc:ksmlc:1.0.0'
+    api 'com.cleanroommc:ksmlc:1.0.1'
     api 'org.joml:joml:1.10.9'
     api 'io.github.classgraph:classgraph:4.8.184'
     api 'com.cleanroommc:mcttf:0.1.0'
