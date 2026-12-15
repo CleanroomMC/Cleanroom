@@ -233,10 +233,17 @@ fml.configgui.tooltip.undoChanges=Undo Changes
 fml.configgui.tooltip.default=[default: %s]
 fml.configgui.tooltip.defaultNumeric=[range: %s ~ %s, default: %s]
 
-forge.controlsgui.shift=SHIFT + %s
 forge.controlsgui.control=CTRL + %s
 forge.controlsgui.control.mac=CMD + %s
 forge.controlsgui.alt=ALT + %s
+forge.controlsgui.shift=SHIFT + %s
+forge.controlsgui.control_shift=CTRL + SHIFT + %s
+forge.controlsgui.control_shift.mac=CMD + SHIFT + %s
+forge.controlsgui.control_alt=CTRL + ALT + %s
+forge.controlsgui.control_alt.mac=CMD + ALT + %s
+forge.controlsgui.control_alt_shift=CTRL + ALT + SHIFT + %s
+forge.controlsgui.control_alt_shift.mac=CMD + ALT + SHIFT + %s
+forge.controlsgui.alt_shift=ALT + SHIFT + %s
 
 fml.menu.mods=Mods
 fml.menu.mods.normal=Normal
