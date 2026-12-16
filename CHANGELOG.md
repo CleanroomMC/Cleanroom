@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.21-alpha - 2026-12-16
+
+### Other
+
+- Defer root command request until "/" is typed *[PR by [@Karnatour](https://github.com/Karnatour) in [#766](https://github.com/CleanroomMC/Cleanroom/pull/766)]*
+
+### First-time Contributors
+
+- **[@Karnatour](https://github.com/Karnatour) made their first contribution!**
+
+**Full Changelog**: https://github.com/CleanroomMC/Cleanroom/compare/0.7.20-alpha...0.7.21-alpha
+
 ## 0.7.20-alpha - 2026-12-11
 
 ### Bug Fix
