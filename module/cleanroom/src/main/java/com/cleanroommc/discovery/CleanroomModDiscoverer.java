@@ -12,10 +12,16 @@ package com.cleanroommc.discovery;
 
 import com.cleanroommc.cleanmix.CleanMixModContainer;
 import com.cleanroommc.cleanmix.MixinConfiguration;
+import com.cleanroommc.cleanroom.splash.pre.PreSplashManager;
+import com.cleanroommc.cleanroom.splash.pre.PreSplashPhase;
 import com.cleanroommc.common.CleanroomContainer;
 import com.cleanroommc.common.CleanroomEnvironment;
 import com.cleanroommc.common.ConfigAnytimeContainer;
 import com.cleanroommc.kirino.KirinoCommonCore;
+import com.cleanroommc.language.scala.ScalaProvider;
+import com.cleanroommc.language.scala.ScalaScanner;
+import com.cleanroommc.language.scala.ScalaUsage;
+import com.cleanroommc.language.scala.ScalarContainer;
 import com.cleanroommc.util.CleanroomLog;
 import top.outlands.foundation.boot.ActualClassLoader;
 import zone.rong.mixinbooter.MixinBooterModContainer;
@@ -149,8 +155,11 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
     private static final String FML_CORE_PLUGIN = "FMLCorePlugin";
     private static final String FILE_DIRECTOR = "net.jan.moddirector.core.ModDirector";
     private static final String FILE_DIRECTOR_TWEAKER = "net.jan.moddirector.launchwrapper.ModDirectorTweaker";
+    private static final String SCALAR_PLUGIN = "com.cleanroommc.scalar.ScalarLoadingPlugin";
 
-    private final List<ModContainer> builtInMods = List.of(new MixinBooterModContainer(), new ConfigAnytimeContainer());
+    private final List<ModContainer> builtInMods = List.of(
+        new MixinBooterModContainer(), new ConfigAnytimeContainer(), new ScalarContainer()
+    );
     private final List<String> builtInModIds = Stream
         .concat(builtInMods.stream().map(ModContainer::getModId), Stream.of(FBMod.ID))
         .toList();
@@ -165,6 +174,10 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
     private File fileDirector;
 
     private CleanroomModDiscoverer() {
+        if (CleanroomEnvironment.side().isClient()) {
+            PreSplashManager.INSTANCE.notifyPhase(PreSplashPhase.INITIAL_MOD_SCAN);
+        }
+
         Map<File, Boolean> files = new LinkedHashMap<>();
         for (File candidate : LibraryManager.getCandidates()) {
             files.putIfAbsent(normalize(candidate), false);
@@ -177,7 +190,13 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
                 }
             } catch (URISyntaxException ignored) { }
         }
+        if (CleanroomEnvironment.side().isClient()) {
+            PreSplashManager.INSTANCE.notifyDetails(PreSplashPhase.INITIAL_MOD_SCAN, "Scanning mods");
+        }
         this.discover(files);
+        if (CleanroomEnvironment.side().isClient()) {
+            PreSplashManager.INSTANCE.notifyDetails(PreSplashPhase.INITIAL_MOD_SCAN, "Finished discovering mods");
+        }
     }
 
     public static CleanroomModDiscoverer instance() {
@@ -437,6 +456,11 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
             if (!mod.hasMixinManifestAttributes()) {
                 continue;
             }
+            if (CleanroomEnvironment.side().isClient()) {
+                PreSplashManager.INSTANCE.notifyDetails(
+                    PreSplashPhase.CORE_MOD_LAUNCH, "Loading mixins: " + mod.file().getName()
+                );
+            }
             if (mod.coremod() == null) {
                 try {
                     Launch.classLoader.addURL(mod.file().toURI().toURL());
@@ -461,8 +485,14 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
         File modsDir = setupCoreModDir(minecraftDirectory);
         findDerpMods(modsDir);
         if (fileDirector != null) {
+            if (CleanroomEnvironment.side().isClient()) {
+                PreSplashManager.INSTANCE.notifyDetails(
+                    PreSplashPhase.CORE_MOD_LAUNCH, "Installing mods with File Director"
+                );
+            }
             discoverFileDirectorMods(minecraftDirectory, classLoader);
         }
+        provideScala();
 
         CleanroomLog.get().debug("Discovering coremods");
         File containedDepsDir = new File(new File(Launch.minecraftHome, "mods"), ForgeVersion.mcVersion);
@@ -601,8 +631,30 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
             return true;
         });
         if (!installed.isEmpty()) {
+            if (CleanroomEnvironment.side().isClient()) {
+                PreSplashManager.INSTANCE.notifyDetails(PreSplashPhase.CORE_MOD_LAUNCH, "Scanning installed mods");
+            }
             discover(installed);
+            if (CleanroomEnvironment.side().isClient()) {
+                PreSplashManager.INSTANCE.notifyDetails(
+                    PreSplashPhase.CORE_MOD_LAUNCH, "Finished discovering installed mods"
+                );
+            }
         }
+    }
+
+    private void provideScala() {
+        ScalaProvider.provide(discoveredFiles.values(), mod -> {
+            File original = mod.scala().original();
+            File rewritten = normalize(mod.file());
+            discoveredFiles.remove(original);
+            discoveredFiles.put(rewritten, mod);
+            for (String modId : fileToModIds.removeAll(original)) {
+                fileToModIds.put(rewritten, modId);
+                modIdToFiles.remove(modId, original);
+                modIdToFiles.put(modId, rewritten);
+            }
+        });
     }
 
     private void discover(Map<File, Boolean> files) {
@@ -621,6 +673,14 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
         // Merged in discovery order, so jars declaring a built-in mod id are dropped as they were when scanned one by one
         mods:
         for (DiscoveredMod mod : runScans(scans)) {
+            if (SCALAR_PLUGIN.equals(mod.coremod())) {
+                CleanroomLog.get()
+                    .warn(
+                        "{} is no longer needed as Cleanroom provides Scala, it will not be loaded",
+                        mod.file().getName()
+                    );
+                continue;
+            }
             for (String modId : mod.modIds()) {
                 if (recordMod(modId, mod.file())) {
                     if (FBMod.ID.equals(modId)) {
@@ -655,7 +715,7 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
         if (!isArchive(absolute)) {
             return new DiscoveredMod(
                 absolute, null, List.of(), Map.of(), Map.of(), List.of(), ManifestAttributes.CLEANROOMMODTYPE, false,
-                false, false, null, null, onClasspath, Map.of(), Set.of(), List.of()
+                false, false, null, null, onClasspath, Map.of(), Set.of(), List.of(), ScalaUsage.NONE
             );
         }
 
@@ -674,6 +734,7 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
         boolean mixinTweakerForceMod = false;
         boolean coreModContainsMod = false;
         Map<String, String> accessTransformers = Map.of();
+        ScalaScanner scala = new ScalaScanner();
 
         try (JarFile jarFile = new JarFile(absolute)) {
             attributes = readManifestAttributes(absolute, jarFile);
@@ -706,7 +767,7 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
                 }
                 scanModAnnotations(
                     jarFile, descriptors, modIds, modNames, modVersions, dependencies, configurationClasses,
-                    fermiumConfigClasses
+                    fermiumConfigClasses, scala
                 );
             }
             String atList = attributes == null ? null : attributes.getValue(ModAccessTransformer.FMLAT);
@@ -720,7 +781,7 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
         return new DiscoveredMod(
             absolute, attributes, List.copyOf(modIds), modNames, modVersions, configurationClasses, modType,
             hasMixinManifestAttributes, mixinTweakerForceMod, coreModContainsMod, coremod, tweaker, onClasspath,
-            accessTransformers, dependencies, fermiumConfigClasses
+            accessTransformers, dependencies, fermiumConfigClasses, scala.result()
         );
     }
 
@@ -758,6 +819,11 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
                 }
                 if (containNonMods) {
                     addContainedDepsToClasspath(classLoader, attributes, containedDepsDir);
+                }
+                if (CleanroomEnvironment.side().isClient()) {
+                    PreSplashManager.INSTANCE.notifyDetails(
+                        PreSplashPhase.CORE_MOD_LAUNCH, "Loading launch plugin: " + file.getName()
+                    );
                 }
                 CleanroomLog.get().info("Cascading tweaker {} from {}", discoveredMod.tweaker(), file.getName());
                 Integer sortOrder = Ints.tryParse(Strings.nullToEmpty(attributes.getValue("TweakOrder")));
@@ -1032,13 +1098,15 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
 
     private void scanModAnnotations(
         JarFile jar, byte[][] descriptors, Set<String> modIds, Map<String, String> names, Map<String, String> versions,
-        Set<String> dependencies, List<String> configurationClasses, List<String> fermiumConfigClasses) {
+        Set<String> dependencies, List<String> configurationClasses, List<String> fermiumConfigClasses,
+        ScalaScanner scala) {
         byte[] buffer = CLASS_BUFFER.get();
         var entries = jar.entries();
         entryLoop:
         while (entries.hasMoreElements()) {
             JarEntry entry = entries.nextElement();
             String name = entry.getName();
+            scala.entry(name);
             if (entry.isDirectory() || !name.endsWith(".class")) {
                 continue;
             }
@@ -1058,6 +1126,7 @@ public final class CleanroomModDiscoverer extends ModDiscoverer {
                         buffer = Arrays.copyOf(buffer, length << 1);
                     }
                 }
+                scala.scan(buffer, length);
                 if (!namesAnnotation(buffer, descriptors)) {
                     continue;
                 }
