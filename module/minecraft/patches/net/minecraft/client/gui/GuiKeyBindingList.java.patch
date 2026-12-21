@@ -1,6 +1,54 @@
 --- original/net/minecraft/client/gui/GuiKeyBindingList.java
 +++ modified/net/minecraft/client/gui/GuiKeyBindingList.java
-@@ -56,7 +56,7 @@
+@@ -14,49 +14,32 @@
+ public class GuiKeyBindingList extends GuiListExtended {
+     private final GuiControls controlsScreen;
+     private final Minecraft mc;
+-    private final GuiListExtended.IGuiListEntry[] listEntries;
++    private final it.unimi.dsi.fastutil.objects.ObjectArrayList<GuiListExtended.IGuiListEntry> listEntries;
+     private int maxListLabelWidth;
+ 
+     public GuiKeyBindingList(GuiControls controls, Minecraft mcIn) {
+-        super(mcIn, controls.width + 45, controls.height, 63, controls.height - 32, 20);
++        super(mcIn, controls.width + 45, controls.height, 63, controls.height - 72, 20);
+         this.controlsScreen = controls;
+         this.mc = mcIn;
+-        KeyBinding[] akeybinding = ArrayUtils.clone(mcIn.gameSettings.keyBindings);
+-        this.listEntries = new GuiListExtended.IGuiListEntry[akeybinding.length + KeyBinding.getKeybinds().size()];
+-        Arrays.sort(akeybinding);
+-        int i = 0;
+-        String s = null;
+ 
+-        for (KeyBinding keybinding : akeybinding) {
+-            String s1 = keybinding.getKeyCategory();
+-            if (!s1.equals(s)) {
+-                s = s1;
+-                this.listEntries[i++] = new GuiKeyBindingList.CategoryEntry(s1);
+-            }
+-
+-            int j = mcIn.fontRenderer.getStringWidth(I18n.format(keybinding.getKeyDescription()));
+-            if (j > this.maxListLabelWidth) {
+-                this.maxListLabelWidth = j;
+-            }
+-
+-            this.listEntries[i++] = new GuiKeyBindingList.KeyEntry(keybinding);
+-        }
++        this.listEntries = new it.unimi.dsi.fastutil.objects.ObjectArrayList<>();
++        this.updateList();
+     }
+ 
+     @Override
+     protected int getSize() {
+-        return this.listEntries.length;
++        return this.listEntries.size();
+     }
+ 
+     /** Gets the IGuiListEntry object for the given index */
+     @Override
+     public GuiListExtended.IGuiListEntry getListEntry(int index) {
+-        return this.listEntries[index];
++        return this.listEntries.get(index);
+     }
  
      @Override
      protected int getScrollBarX() {
@@ -9,34 +57,27 @@
      }
  
      /** Gets the width of the list */
-@@ -125,7 +125,7 @@
+@@ -119,13 +102,13 @@
+         private final KeyBinding keybinding;
+         /** The localized key description for this KeyEntry */
+         private final String keyDesc;
+-        private final GuiButton btnChangeKeyBinding;
++        private final net.minecraftforge.fml.client.config.GuiButtonExt btnChangeKeyBinding;
+         private final GuiButton btnReset;
+ 
          private KeyEntry(KeyBinding name) {
              this.keybinding = name;
              this.keyDesc = I18n.format(name.getKeyDescription());
 -            this.btnChangeKeyBinding = new GuiButton(0, 0, 0, 75, 20, I18n.format(name.getKeyDescription()));
-+            this.btnChangeKeyBinding = new GuiButton(0, 0, 0, 95, 20, I18n.format(name.getKeyDescription()));
++            this.btnChangeKeyBinding = new net.minecraftforge.fml.client.config.GuiButtonExt(0, 0, 0, 95, 20, I18n.format(name.getKeyDescription())).setAffixes(TextFormatting.WHITE + "> ", TextFormatting.WHITE + " <");
              this.btnReset = new GuiButton(0, 0, 0, 50, 20, I18n.format("controls.reset"));
          }
  
-@@ -143,26 +143,28 @@
-         ) {
-             boolean flag = GuiKeyBindingList.this.controlsScreen.buttonId == this.keybinding;
-             GuiKeyBindingList.this.mc
--                .fontRenderer
--                .drawString(
--                    this.keyDesc,
--                    x + 90 - GuiKeyBindingList.this.maxListLabelWidth,
--                    y + slotHeight / 2 - GuiKeyBindingList.this.mc.fontRenderer.FONT_HEIGHT / 2,
--                    16777215
--                );
+@@ -150,32 +133,31 @@
+                     y + slotHeight / 2 - GuiKeyBindingList.this.mc.fontRenderer.FONT_HEIGHT / 2,
+                     16777215
+                 );
 -            this.btnReset.x = x + 190;
-+            .fontRenderer
-+            .drawString(
-+                this.keyDesc,
-+                x + 90 - GuiKeyBindingList.this.maxListLabelWidth,
-+                y + slotHeight / 2 - GuiKeyBindingList.this.mc.fontRenderer.FONT_HEIGHT / 2,
-+                16777215
-+            );
 +            this.btnReset.x = x + 210;
              this.btnReset.y = y;
 -            this.btnReset.enabled = this.keybinding.getKeyCode() != this.keybinding.getKeyCodeDefault();
@@ -59,16 +100,24 @@
                      }
                  }
              }
-@@ -175,7 +177,7 @@
-                     + TextFormatting.WHITE
-                     + " <";
+ 
++            this.btnChangeKeyBinding.setClicked(flag);
+             if (flag) {
+-                this.btnChangeKeyBinding.displayString = TextFormatting.WHITE
+-                    + "> "
+-                    + TextFormatting.YELLOW
+-                    + this.btnChangeKeyBinding.displayString
+-                    + TextFormatting.WHITE
+-                    + " <";
++                this.btnChangeKeyBinding.displayString = TextFormatting.YELLOW
++                    + this.btnChangeKeyBinding.displayString;
              } else if (flag1) {
 -                this.btnChangeKeyBinding.displayString = TextFormatting.RED + this.btnChangeKeyBinding.displayString;
 +                this.btnChangeKeyBinding.displayString = (keyCodeModifierConflict ? TextFormatting.GOLD : TextFormatting.RED) + this.btnChangeKeyBinding.displayString;
              }
  
              this.btnChangeKeyBinding.drawButton(GuiKeyBindingList.this.mc, mouseX, mouseY, partialTicks);
-@@ -188,6 +190,7 @@
+@@ -188,6 +170,7 @@
                  GuiKeyBindingList.this.controlsScreen.buttonId = this.keybinding;
                  return true;
              } else if (this.btnReset.mousePressed(GuiKeyBindingList.this.mc, mouseX, mouseY)) {
@@ -76,3 +125,24 @@
                  GuiKeyBindingList.this.mc.gameSettings.setOptionKeyBinding(this.keybinding, this.keybinding.getKeyCodeDefault());
                  KeyBinding.resetKeyBindingArrayAndHash();
                  return true;
+@@ -207,4 +190,20 @@
+         public void updatePosition(int slotIndex, int x, int y, float partialTicks) {
+         }
+     }
++
++    /* ======================================== CLEANROOM START =====================================*/
++
++    void updateList() {
++        if (!listEntries.isEmpty()) listEntries.clear();
++        com.cleanroommc.client.controls.GuiControlsHooks.buildKeyBindingList(this, controlsScreen, c -> listEntries.add(new GuiKeyBindingList.CategoryEntry(c)), k -> listEntries.add(new GuiKeyBindingList.KeyEntry(k)));
++    }
++
++    public int getMaxListLabelWidth() {
++        return this.maxListLabelWidth;
++    }
++
++    public void setMaxListLabelWidth(int maxListLabelWidth) {
++        this.maxListLabelWidth = maxListLabelWidth;
++    }
++    /* ========================================= CLEANROOM END ======================================*/
+ }
