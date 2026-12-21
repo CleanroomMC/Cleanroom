@@ -1,3 +1,4 @@
+@Deprecated
 @HideFromUserdev
 package fermiumbooter;
 

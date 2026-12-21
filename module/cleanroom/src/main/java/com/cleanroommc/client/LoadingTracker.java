@@ -365,7 +365,11 @@ public final class LoadingTracker {
         if (progress > lastProgress) {
             lastProgress = progress;
             if (ForgeEarlyConfig.MODERN_WINDOWS_STYLES.UPDATE_WINDOWS_TASKBAR_PROGRESS) {
-                setWindowProgress(Window.Progress.NORMAL, progress / (float) MAX_PROGRESS);
+                long now = System.nanoTime();
+                if (lastTaskbarUpdateNanos == 0L || now - lastTaskbarUpdateNanos >= TASKBAR_UPDATE_DEBOUNCE_NANOS) {
+                    lastTaskbarUpdateNanos = now;
+                    setWindowProgress(Window.Progress.NORMAL, progress / (float) MAX_PROGRESS);
+                }
             }
         }
     }

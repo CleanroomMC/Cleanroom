@@ -80,4 +80,8 @@ public final class ConditionalMixin {
         return this.delegate.register();
     }
 
+    public boolean test() {
+        return this.delegate.test();
+    }
+
 }

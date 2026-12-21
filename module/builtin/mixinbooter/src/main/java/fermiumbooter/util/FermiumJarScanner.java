@@ -1,5 +1,6 @@
 package fermiumbooter.util;
 
+import fermiumbooter.FermiumRegistryAPI;
 import zone.rong.mixinbooter.service.ModDiscoverer;
 
 import java.util.AbstractMap;
@@ -10,6 +11,7 @@ import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 
+@Deprecated
 public abstract class FermiumJarScanner {
 
     // Some mods read this reflectively despite it being internal
@@ -72,5 +74,20 @@ public abstract class FermiumJarScanner {
     public static boolean isModPresent(String modID) {
         return ModDiscoverer.isModPresent(modID);
     }
+
+    public static boolean isModPresent(String modID, String modName, String versionRange) {
+        return FermiumRegistryAPI.isModPresent(modID, modName, versionRange);
+    }
+
+    public static boolean isModVersionInRange(String modId, String range) {
+        return ModDiscoverer.isModVersionInRange(modId, range);
+    }
+
+    public static boolean isModNamed(String modId, String name) {
+        return ModDiscoverer.isModNamed(modId, name);
+    }
+
+    // Mods are discovered before any coremod runs
+    public static void handleCaching() { }
 
 }

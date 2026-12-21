@@ -1,5 +1,71 @@
 # Changelog
 
+## 0.7.20-alpha - 2026-12-11
+
+### Bug Fix
+
+- **client**: Apply the taskbar progress debounce in LoadingTracker *[PR by [@geyesborg](https://github.com/geyesborg) in [#763](https://github.com/CleanroomMC/Cleanroom/pull/763)]*
+
+**Full Changelog**: https://github.com/CleanroomMC/Cleanroom/compare/0.7.19-alpha...0.7.20-alpha
+
+## 0.7.19-alpha - 2026-12-07
+
+### Build and Dependencies
+
+- **deps**: Update fb to 1.7.0 *[commit by [@Rongmario](https://github.com/Rongmario) in [0693d73](https://github.com/CleanroomMC/Cleanroom/commit/0693d73bbaea2dd2c4ce6a6c532efc6690ca44a8)]*
+
+**Full Changelog**: https://github.com/CleanroomMC/Cleanroom/compare/0.7.18-alpha...0.7.19-alpha
+
+## 0.7.18-alpha - 2026-12-04
+
+### Bug Fix
+
+- **fb**: Catches up to 1.6.4 *[commit by [@Rongmario](https://github.com/Rongmario) in [fb43c2b](https://github.com/CleanroomMC/Cleanroom/commit/fb43c2b869d2b2138756e3140d2f0c77455871f2)]*
+    *[Fixes issue #759 by [@beltxd](https://github.com/beltxd)]*
+    *[Fixes issue #760 by [@Ecdcaeb](https://github.com/Ecdcaeb)]*
+- **sdl**: Handle Android hosts that never run SDL_main *[PR by [@souta-lab](https://github.com/souta-lab) in [#758](https://github.com/CleanroomMC/Cleanroom/pull/758)]*
+
+### Documentation
+
+- Clarifications in recent PRs *[commit by [@Rongmario](https://github.com/Rongmario) in [8985165](https://github.com/CleanroomMC/Cleanroom/commit/8985165d2abc83c10395e8f9f18e40b5734b9b16)]*
+
+**Full Changelog**: https://github.com/CleanroomMC/Cleanroom/compare/0.7.17-alpha...0.7.18-alpha
+
+## 0.7.17-alpha - 2026-12-02
+
+### Bug Fix
+
+- **sdl**: Require a loaded NVIDIA module for the Wayland workaround *[commit by [@Rongmario](https://github.com/Rongmario) in [2cf7fa6](https://github.com/CleanroomMC/Cleanroom/commit/2cf7fa617e8328ca1f96fc155ae6e3250a91df27)]*
+- **sdl**: Limit NVIDIA Wayland workaround to drivers below 600 *[PR by [@teamnotus](https://github.com/teamnotus) in [#751](https://github.com/CleanroomMC/Cleanroom/pull/751)]*
+- **remap**: Super maps not merging when sidedness is an issue *[commit by [@Rongmario](https://github.com/Rongmario) in [f7e0714](https://github.com/CleanroomMC/Cleanroom/commit/f7e0714ff1189611bedf7f2dc2227bdd372c61ae)]*
+    *[Fixes issue #755 by [@Xplodin](https://github.com/Xplodin)]*
+
+### Build and Dependencies
+
+- **deps**: Update cleanmix to 0.10.0 *[commit by [@Rongmario](https://github.com/Rongmario) in [4d9c1ef](https://github.com/CleanroomMC/Cleanroom/commit/4d9c1ef09c6983b6ecb1ab998b67486fc8aba3d3)]*
+
+**Full Changelog**: https://github.com/CleanroomMC/Cleanroom/compare/0.7.16-alpha...0.7.17-alpha
+
+## 0.7.16-alpha - 2026-11-21
+
+### Bug Fix
+
+- **sdl**: Keep the OS scroll direction for LWJGL 2 consumers *[commit by [@Rongmario](https://github.com/Rongmario) in [6d87c85](https://github.com/CleanroomMC/Cleanroom/commit/6d87c85425197c29509bce11ed9503f3cd870a6b)]*
+- **sdl**: Count horizontal wheel notches the same way as vertical *[commit by [@Rongmario](https://github.com/Rongmario) in [fc64993](https://github.com/CleanroomMC/Cleanroom/commit/fc6499366d6db5b9abf25626660d6402ad857108)]*
+- **sdl**: Stop high-resolution wheels swallowing scroll notches *[commit by [@Rongmario](https://github.com/Rongmario) in [540dcc8](https://github.com/CleanroomMC/Cleanroom/commit/540dcc86d2d0a676f37afe0cd496081c23c51329)]*
+    *[Fixes issue #552 by [@rk78jss5nv-lab](https://github.com/rk78jss5nv-lab)]*
+
+### Documentation
+
+- **sdl**: Note differences to vanilla pertaining shift+wheel on mac OS *[commit by [@Rongmario](https://github.com/Rongmario) in [4784325](https://github.com/CleanroomMC/Cleanroom/commit/478432576db95cf2c42d5b7db15c57c540eee6a9)]*
+
+### Build and Dependencies
+
+- **deps**: Update LWJGLY *[commit by [@Rongmario](https://github.com/Rongmario) in [e9e9d2d](https://github.com/CleanroomMC/Cleanroom/commit/e9e9d2dd5923cad412cd9ef65ad4f2a72300d093)]*
+    *[Fixes issue #731 by [@NepJr](https://github.com/NepJr)]*
+
+**Full Changelog**: https://github.com/CleanroomMC/Cleanroom/compare/0.7.15-alpha...0.7.16-alpha
+
 ## 0.7.15-alpha - 2026-11-19
 
 ### Feature
