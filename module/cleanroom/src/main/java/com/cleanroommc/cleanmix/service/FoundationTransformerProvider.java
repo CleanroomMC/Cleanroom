@@ -37,9 +37,7 @@ final class FoundationTransformerProvider implements ITransformerProvider {
      * mixin target, else resolving the target re-enters their pipeline. Other re-entrants are detected and
      * excluded automatically at runtime via the re-entrance lock.
      */
-    private static final Set<String> REENTRANT_EXCLUSIONS = Sets.newHashSet(
-        "net.minecraftforge.fml.common.asm.transformers.EventSubscriptionTransformer"
-    );
+    private static final Set<String> REENTRANT_EXCLUSIONS = Sets.newHashSet();
 
     private final Set<String> excludeTransformers = new HashSet<>(REENTRANT_EXCLUSIONS);
 
