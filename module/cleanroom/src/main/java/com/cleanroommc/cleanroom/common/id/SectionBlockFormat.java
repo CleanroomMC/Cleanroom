@@ -30,6 +30,7 @@ import net.minecraft.world.chunk.BlockStateContainer;
 import net.minecraft.world.chunk.NibbleArray;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -199,7 +200,8 @@ public final class SectionBlockFormat {
     }
 
     public static void read(NBTTagCompound section, BlockStateContainer data, IBlockState[] chunkPalette) {
-        int[] palette = section.getIntArray(PALETTE);
+        // By tag: SavedChunkView hides this key from typed lookups
+        int[] palette = section.getTag(PALETTE) instanceof NBTTagIntArray array ? array.getIntArray() : new int[0];
         if (palette.length == 0) {
             throw corrupt(section, "has an empty block palette");
         }
@@ -252,6 +254,39 @@ public final class SectionBlockFormat {
                 data.set(i & 15, i >> 8, i >> 4 & 15, entries[values[i]]);
             }
         }
+    }
+
+    /* The section's cells in y, z, x order, each as {@code values[its chunk palette entry]}. */
+    static int[] readMapped(NBTTagCompound section, int[] values) {
+        int[] palette = section.getIntArray(PALETTE);
+        int[] cells = new int[SIZE];
+        try {
+            if (palette.length == 1) {
+                Arrays.fill(cells, values[palette[0]]);
+                return cells;
+            }
+            long[] longs = section.getLongArray(STATES);
+            int bits = bitsFor(Math.max(palette.length, 2));
+            if (palette.length > 1 && longs.length == longCount(bits)) {
+                int[] mapped = new int[palette.length];
+                for (int i = 0; i < mapped.length; i++) {
+                    mapped[i] = values[palette[i]];
+                }
+                int perLong = 64 / bits;
+                int mask = (1 << bits) - 1;
+                int i = 0;
+                for (long word : longs) {
+                    for (int end = Math.min(i + perLong, SIZE); i < end; i++) {
+                        cells[i] = mapped[(int) word & mask];
+                        word >>>= bits;
+                    }
+                }
+                return cells;
+            }
+        } catch (ArrayIndexOutOfBoundsException e) {
+            throw corrupt(section, "refers to a palette entry it does not have");
+        }
+        throw corrupt(section, "has " + palette.length + " palette entries but no matching " + STATES + " array");
     }
 
     static String toString(IBlockState state) {

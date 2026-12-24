@@ -161,7 +161,7 @@
          this.storage.setAt(index, i);
      }
  
-@@ -80,44 +173,45 @@
+@@ -80,59 +173,92 @@
      @SideOnly(Side.CLIENT)
      public void read(PacketBuffer buf) {
          int i = buf.readByte();
@@ -232,9 +232,10 @@
 -    }
 -
      public void setDataFromNBT(byte[] blockIds, NibbleArray data, @Nullable NibbleArray blockIdExtension) {
++        if (com.cleanroommc.cleanroom.common.id.SavedChunkView.load(blockIds, data, blockIdExtension, this)) return; // Cleanroom: arrays we made up for a chunk saved by name
          for (int i = 0; i < 4096; i++) {
              int j = i & 15;
-@@ -125,14 +219,45 @@
+             int k = i >> 8 & 15;
              int l = i >> 4 & 15;
              int i1 = blockIdExtension == null ? 0 : blockIdExtension.get(j, k, l);
              int j1 = i1 << 12 | (blockIds[i] & 255) << 4 | data.get(j, k, l);

@@ -1,6 +1,6 @@
 --- original/net/minecraft/world/chunk/storage/AnvilChunkLoader.java
 +++ modified/net/minecraft/world/chunk/storage/AnvilChunkLoader.java
-@@ -43,17 +43,42 @@
+@@ -43,29 +43,57 @@
      /** Save directory for chunks using the Anvil format */
      public final File chunkSaveLocation;
      private final DataFixer fixer;
@@ -43,8 +43,13 @@
 +    public Object[] loadChunk__Async(World worldIn, int x, int z) throws IOException {
          ChunkPos chunkpos = new ChunkPos(x, z);
          NBTTagCompound nbttagcompound = this.chunksToSave.get(chunkpos);
-         if (nbttagcompound == null) {
-@@ -63,9 +88,10 @@
+-        if (nbttagcompound == null) {
++        if (nbttagcompound != null) {
++            nbttagcompound = com.cleanroommc.cleanroom.common.id.SavedChunkView.of(nbttagcompound); // Cleanroom: a chunk still waiting to be written
++        } else {
+             DataInputStream datainputstream = RegionFileCache.getChunkInputStream(this.chunkSaveLocation, x, z);
+             if (datainputstream == null) {
+                 return null;
              }
  
              nbttagcompound = this.fixer.process(FixTypes.CHUNK, CompressedStreamTools.read(datainputstream));
@@ -56,7 +61,7 @@
      }
  
      @Override
-@@ -78,34 +104,59 @@
+@@ -78,34 +106,59 @@
      /** Wraps readChunkFromNBT. Checks the coordinates and several NBT tags. */
      @Nullable
      protected Chunk checkedReadChunkFromNBT(World worldIn, int x, int z, NBTTagCompound compound) {
@@ -138,7 +143,7 @@
      }
  
      @Override
-@@ -117,7 +168,10 @@
+@@ -117,7 +170,10 @@
              NBTTagCompound nbttagcompound1 = new NBTTagCompound();
              nbttagcompound.setTag("Level", nbttagcompound1);
              nbttagcompound.setInteger("DataVersion", 1343);
@@ -149,7 +154,7 @@
              this.addChunkToPending(chunkIn.getPos(), nbttagcompound);
          } catch (Exception exception) {
              LOGGER.error("Failed to save chunk", exception);
-@@ -242,19 +296,13 @@
+@@ -242,19 +298,13 @@
          ExtendedBlockStorage[] aextendedblockstorage = chunkIn.getBlockStorageArray();
          NBTTagList nbttaglist = new NBTTagList();
          boolean flag = worldIn.provider.hasSkyLight();
@@ -172,7 +177,7 @@
  
                  nbttagcompound.setByteArray("BlockLight", extendedblockstorage.getBlockLight().getData());
                  if (flag) {
-@@ -268,17 +316,24 @@
+@@ -268,17 +318,24 @@
          }
  
          compound.setTag("Sections", nbttaglist);
@@ -198,7 +203,7 @@
              }
          }
  
-@@ -286,8 +341,13 @@
+@@ -286,8 +343,13 @@
          NBTTagList nbttaglist2 = new NBTTagList();
  
          for (TileEntity tileentity : chunkIn.getTileEntityMap().values()) {
@@ -212,7 +217,7 @@
          }
  
          compound.setTag("TileEntities", nbttaglist2);
-@@ -310,10 +370,20 @@
+@@ -310,10 +372,20 @@
  
              compound.setTag("TileTicks", nbttaglist3);
          }
@@ -233,7 +238,7 @@
          int i = compound.getInteger("xPos");
          int j = compound.getInteger("zPos");
          Chunk chunk = new Chunk(worldIn, i, j);
-@@ -325,15 +395,26 @@
+@@ -325,15 +397,26 @@
          int k = 16;
          ExtendedBlockStorage[] aextendedblockstorage = new ExtendedBlockStorage[16];
          boolean flag = worldIn.provider.hasSkyLight();
@@ -265,13 +270,13 @@
              extendedblockstorage.setBlockLight(new NibbleArray(nbttagcompound.getByteArray("BlockLight")));
              if (flag) {
                  extendedblockstorage.setSkyLight(new NibbleArray(nbttagcompound.getByteArray("SkyLight")));
-@@ -344,10 +425,26 @@
+@@ -344,10 +427,26 @@
          }
  
          chunk.setStorageArrays(aextendedblockstorage);
 -        if (compound.hasKey("Biomes", 7)) {
 -            chunk.setBiomeArray(compound.getByteArray("Biomes"));
-+        if (compound.getIntArray("Biomes").length == 256) { // Cleanroom: JEID/REID int biome ids
++        if (!compound.hasKey(com.cleanroommc.cleanroom.common.id.ChunkBiomes.PALETTE) && compound.getIntArray("Biomes").length == 256) { // Cleanroom: JEID/REID int biome ids
 +            chunk.getBiomeIds().setIds(compound.getIntArray("Biomes"));
 +        } else {
 +            chunk.getBiomeIds().readNBT(compound); // Cleanroom: either format
@@ -294,7 +299,7 @@
          NBTTagList nbttaglist1 = compound.getTagList("Entities", 10);
  
          for (int j1 = 0; j1 < nbttaglist1.tagCount(); j1++) {
-@@ -375,7 +472,7 @@
+@@ -375,7 +474,7 @@
                  if (nbttagcompound3.hasKey("i", 8)) {
                      block = Block.getBlockFromName(nbttagcompound3.getString("i"));
                  } else {
@@ -303,7 +308,7 @@
                  }
  
                  worldIn.scheduleBlockUpdate(
-@@ -386,8 +483,9 @@
+@@ -386,8 +485,9 @@
                  );
              }
          }
@@ -315,7 +320,7 @@
      }
  
      @Nullable
-@@ -481,4 +579,8 @@
+@@ -481,4 +581,8 @@
  
          return entity;
      }
