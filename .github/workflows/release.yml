@@ -14,15 +14,15 @@ permissions:
 
 jobs:
   release:
-    uses: CleanroomMC/Conventions/.github/workflows/release.yml@1.4.1
+    uses: CleanroomMC/Conventions/.github/workflows/release.yml@1.4.3
     with:
       artifact-path: build/libs/*-universal.jar build/libs/*-installer.jar build/libs/*.zip
       submodules: recursive
       timeout-minutes: 60
       publish-maven: true
     secrets:
-      MAVEN_NAME: ${{ secrets.CLEANROOM_MAVEN_USERNAME }}
-      MAVEN_PASSWORD: ${{ secrets.CLEANROOM_MAVEN_PASSWORD }}
+      MAVEN_NAME: ${{ secrets.MAVEN_NAME }}
+      MAVEN_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
 
   download-site:
     needs: release

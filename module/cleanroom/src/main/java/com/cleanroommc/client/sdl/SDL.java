@@ -38,10 +38,22 @@ import org.lwjgl.sdl.SDLError;
 import org.lwjgl.sdl.SDLHints;
 import org.lwjgl.sdl.SDLInit;
 import org.lwjgl.sdl.SDLLog;
+import org.lwjgl.sdl.SDLMain;
+import org.lwjgl.sdl.SDLPlatform;
+import org.lwjgl.sdl.SDLStdinc;
+import org.lwjgl.sdl.SDLVideo;
 import org.lwjgl.sdl.SDL_LogOutputFunction;
+import org.lwjgl.system.JNI;
 import org.lwjgl.system.MemoryUtil;
+import org.lwjgl.system.Platform;
+import org.lwjgl.system.linux.DynamicLinkLoader;
 
 import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * The way into SDL. Every device, subsystem and lifecycle call is exposed through here.
@@ -49,10 +61,20 @@ import java.awt.image.BufferedImage;
 public final class SDL {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("SDL3");
+    private static final Path NVIDIA_SYS_VERSION_FILE = Path.of("/sys/module/nvidia/version");
+    private static final Path NVIDIA_PROC_VERSION_FILE = Path.of("/proc/driver/nvidia/version");
+    private static final Pattern NVIDIA_SYS_VERSION_PATTERN = Pattern.compile("^(\\d{1,4}\\.\\d+(?:\\.\\d+)*)");
+    private static final Pattern NVIDIA_PROC_VERSION_PATTERN = Pattern.compile(
+        "^NVRM version:.*?\\s(\\d{1,4}\\.\\d+(?:\\.\\d+)*)", Pattern.MULTILINE
+    );
+    private static final String NVIDIA_UNKNOWN_VERSION = "unknown";
+    private static final int NVIDIA_WORKAROUND_MAX_MAJOR_EXCLUSIVE = 600;
     /**
      * Every {@code com.cleanroommc.client.sdl.events} event is posted here, not on Forge's bus.
      * */
     private static final EventBus EVENT_BUS = new EventBus();
+
+    private static boolean nvidiaWaylandWorkaroundChecked;
 
     private static int initializedBits;
     private static SDL_LogOutputFunction logOutput;
@@ -161,6 +183,7 @@ public final class SDL {
      */
     public static void ensureVideo() {
         ensureSubsystem(SDLInit.SDL_INIT_VIDEO | SDLInit.SDL_INIT_EVENTS);
+        applyNvidiaWaylandWorkaround();
     }
 
     /**
@@ -179,21 +202,6 @@ public final class SDL {
         prepare(missing);
         check(SDLInit.SDL_InitSubSystem(missing), "SDL_InitSubSystem");
         initializedBits |= missing;
-    }
-
-    /**
-     * Hints that must be set before a subsystem comes up, plus app metadata for the video path.
-     */
-    private static void prepare(int missing) {
-        if ((missing & SDLInit.SDL_INIT_VIDEO) != 0) {
-            Text.implementIME(true, true);
-            check(SDLInit.SDL_SetAppMetadata("Cleanroom", CleanroomVersion.VERSION, "com.cleanroommc.cleanroom"),
-                "SDL_SetAppMetadata"
-            );
-            check(SDLInit.SDL_SetAppMetadataProperty(SDLInit.SDL_PROP_APP_METADATA_TYPE_STRING, "game"),
-                "SDL_SetAppMetadataProperty"
-            );
-        }
     }
 
     /**
@@ -222,27 +230,12 @@ public final class SDL {
         if (initializedBits == 0) {
             return;
         }
+        boolean wayland = "wayland".equals(SDLVideo.SDL_GetCurrentVideoDriver());
         SDLInit.SDL_Quit();
         initializedBits = 0;
-    }
-
-    private static void installLog() {
-        if (logOutput != null) {
-            return;
+        if (wayland && Platform.get() == Platform.LINUX) {
+            skipNativeExitHandlers();
         }
-        logOutput = SDL_LogOutputFunction.create((_, category, priority, message) -> {
-            String text = MemoryUtil.memUTF8(message);
-            if (priority >= SDLLog.SDL_LOG_PRIORITY_ERROR) {
-                LOGGER.error("[{}] {}", category, text);
-            } else if (priority == SDLLog.SDL_LOG_PRIORITY_WARN) {
-                LOGGER.warn("[{}] {}", category, text);
-            } else if (priority == SDLLog.SDL_LOG_PRIORITY_INFO) {
-                LOGGER.info("[{}] {}", category, text);
-            } else {
-                LOGGER.debug("[{}] {}", category, text);
-            }
-        });
-        SDLLog.SDL_SetLogOutputFunction(logOutput, 0L);
     }
 
     /**
@@ -281,6 +274,169 @@ public final class SDL {
             throw new SDLException(call + " failed: " + SDLError.SDL_GetError());
         }
         return handle;
+    }
+
+    /*
+     * SDL_InitSubSystem refuses to run on Android until SDL_SetMainReady() has been called.
+     */
+    static boolean isAndroid() {
+        return "Android".equals(SDLPlatform.SDL_GetPlatform());
+    }
+
+    /**
+     * On Wayland with PRIME render offload, NVIDIA's driver rejects the first {@code  eglSwapBuffers}
+     * with {@code EGL_BAD_DISPLAY} once Threaded Optimizations are on, even when the EGLDisplay is valid.
+     * <p>
+     * The driver's application profile turns it on for anything that loads {@code liblwjgl*.so}
+     * before EGL is initialized.
+     * <p>
+     * Only runs on Wayland with PRIME offload, a loaded NVIDIA kernel module, and drivers below 600.
+     * <p>
+     * An unreadable driver version keeps the workaround.
+     * The cutoff is a heuristic: 570.x-595.x are affected, 620.x was reportedly unaffected.
+     * <p>
+     * Opt out with {@code -Dcleanroom.sdl.nvidiaWaylandWorkaround=false}.
+     */
+    private static synchronized void applyNvidiaWaylandWorkaround() {
+        if (nvidiaWaylandWorkaroundChecked) {
+            return;
+        }
+        nvidiaWaylandWorkaroundChecked = true;
+        if (!Boolean.parseBoolean(System.getProperty("cleanroom.sdl.nvidiaWaylandWorkaround", "true"))) {
+            return;
+        }
+        if (Platform.get() != Platform.LINUX) {
+            return;
+        }
+        if (!"wayland".equals(SDLVideo.SDL_GetCurrentVideoDriver())) {
+            return;
+        }
+        if (!nvidiaOffloadRequested()) {
+            return;
+        }
+        String driver = nvidiaDriverVersion();
+        if (driver == null) {
+            return;
+        }
+        if (!NVIDIA_UNKNOWN_VERSION.equals(driver) &&
+            Integer.parseInt(driver.substring(0, driver.indexOf('.'))) >= NVIDIA_WORKAROUND_MAX_MAJOR_EXCLUSIVE) {
+            return;
+        }
+        String threaded = System.getenv("__GL_THREADED_OPTIMIZATIONS");
+        if (threaded != null && ("0".equals(threaded.trim()) || threaded.isBlank())) {
+            return;
+        }
+        if (setEnvironmentVariable("__GL_THREADED_OPTIMIZATIONS", "0") != 0) {
+            LOGGER.warn("Could not set __GL_THREADED_OPTIMIZATIONS, so the Wayland swap may keep failing");
+            return;
+        }
+        if (threaded != null) {
+            LOGGER.warn(
+                "Overriding __GL_THREADED_OPTIMIZATIONS={} because it breaks EGL on Wayland with PRIME offload (driver {}); " +
+                    "set -Dcleanroom.sdl.nvidiaWaylandWorkaround=false to keep it",
+                threaded, driver
+            );
+        } else {
+            LOGGER.info("Disabled NVIDIA Threaded Optimizations for the SDL Wayland window (driver {})", driver);
+        }
+    }
+
+    private static boolean nvidiaOffloadRequested() {
+        String offload = System.getenv("__NV_PRIME_RENDER_OFFLOAD");
+        if (offload != null && !offload.isBlank() && !"0".equals(offload.trim())) {
+            return true;
+        }
+        String vendor = System.getenv("__GLX_VENDOR_LIBRARY_NAME");
+        return vendor != null && "nvidia".equalsIgnoreCase(vendor.trim());
+    }
+
+    private static String nvidiaDriverVersion() {
+        String version = readNvidiaVersion(NVIDIA_SYS_VERSION_FILE, NVIDIA_SYS_VERSION_PATTERN);
+        if (version == null) {
+            version = readNvidiaVersion(NVIDIA_PROC_VERSION_FILE, NVIDIA_PROC_VERSION_PATTERN);
+        }
+        if (version == null && (Files.exists(NVIDIA_SYS_VERSION_FILE) || Files.exists(NVIDIA_PROC_VERSION_FILE))) {
+            return NVIDIA_UNKNOWN_VERSION;
+        }
+        return version;
+    }
+
+    private static String readNvidiaVersion(Path file, Pattern pattern) {
+        try {
+            Matcher matcher = pattern.matcher(Files.readString(file));
+            return matcher.find() ? matcher.group(1) : null;
+        } catch (IOException ignored) {
+            return null;
+        }
+    }
+
+    /**
+     * Calls SDL's {@code setenv} wrapper with overwrite enabled, so the driver sees the value when it
+     * reads the environment.
+     *
+     * <p>LWJGL maps SDL's {@code overwrite} parameter to an {@code int}: {@code 0} keeps an existing
+     * value and {@code 1} replaces it.
+     *
+     * @param name the variable to set
+     * @param value the value to store
+     * @return 0 on success, non-zero otherwise
+     */
+    private static int setEnvironmentVariable(String name, String value) {
+        return SDLStdinc.SDL_setenv_unsafe(name, value, 1);
+    }
+
+    /**
+     * Hints that must be set before a subsystem comes up, plus app metadata for the video path.
+     */
+    private static void prepare(int missing) {
+        if (isAndroid()) {
+            SDLMain.SDL_SetMainReady();
+        }
+        if ((missing & SDLInit.SDL_INIT_VIDEO) != 0) {
+            Text.implementIME(true, true);
+            check(
+                SDLInit.SDL_SetAppMetadata("Cleanroom", CleanroomVersion.VERSION, "com.cleanroommc.cleanroom"),
+                "SDL_SetAppMetadata"
+            );
+            check(
+                SDLInit.SDL_SetAppMetadataProperty(SDLInit.SDL_PROP_APP_METADATA_TYPE_STRING, "game"),
+                "SDL_SetAppMetadataProperty"
+            );
+        }
+    }
+
+    /*
+     * JVM calls exit() off the main thread. With two or more EGL contexts created, NVIDIA's EGL atexit
+     * teardown races its worker threads and segfaults. Registered last, _exit runs first and ends the
+     * process with the JVM's status once shutdown hooks are done.
+     * on_exit is glibc only.
+     */
+    private static void skipNativeExitHandlers() {
+        long self = DynamicLinkLoader.dlopen((CharSequence) null, DynamicLinkLoader.RTLD_LAZY);
+        long onExit = DynamicLinkLoader.dlsym(self, "on_exit");
+        long exit = DynamicLinkLoader.dlsym(self, "_exit");
+        if (onExit != 0L && exit != 0L) {
+            JNI.invokePPI(exit, 0L, onExit);
+        }
+    }
+
+    private static void installLog() {
+        if (logOutput != null) {
+            return;
+        }
+        logOutput = SDL_LogOutputFunction.create((_, category, priority, message) -> {
+            String text = MemoryUtil.memUTF8(message);
+            if (priority >= SDLLog.SDL_LOG_PRIORITY_ERROR) {
+                LOGGER.error("[{}] {}", category, text);
+            } else if (priority == SDLLog.SDL_LOG_PRIORITY_WARN) {
+                LOGGER.warn("[{}] {}", category, text);
+            } else if (priority == SDLLog.SDL_LOG_PRIORITY_INFO) {
+                LOGGER.info("[{}] {}", category, text);
+            } else {
+                LOGGER.debug("[{}] {}", category, text);
+            }
+        });
+        SDLLog.SDL_SetLogOutputFunction(logOutput, 0L);
     }
 
 }

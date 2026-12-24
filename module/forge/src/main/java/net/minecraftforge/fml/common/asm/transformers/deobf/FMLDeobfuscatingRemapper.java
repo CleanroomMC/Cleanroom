@@ -340,7 +340,7 @@ public class FMLDeobfuscatingRemapper extends Remapper implements Unmapper {
         String methodDescriptor = name+desc;
         return methodMap!=null && methodMap.containsKey(methodDescriptor) ? methodMap.get(methodDescriptor) : name;
     }
-    
+
     @Override
     @Nullable
     public String mapSignature(String signature, boolean typeSignature)
@@ -430,13 +430,15 @@ public class FMLDeobfuscatingRemapper extends Remapper implements Unmapper {
         {
             return;
         }
-        // Skip Object
+        List<String> allParents;
         if (Strings.isNullOrEmpty(superName))
         {
-            return;
+            allParents = Arrays.asList(interfaces);
         }
-
-        List<String> allParents = ImmutableList.<String>builder().add(superName).addAll(Arrays.asList(interfaces)).build();
+        else
+        {
+            allParents = ImmutableList.<String>builder().add(superName).addAll(Arrays.asList(interfaces)).build();
+        }
         // generate maps for all parent objects
         for (String parentThing : allParents)
         {

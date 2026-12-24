@@ -1,5 +1,215 @@
 # Changelog
 
+## 0.7.21-alpha - 2026-12-16
+
+### Other
+
+- Defer root command request until "/" is typed *[PR by [@Karnatour](https://github.com/Karnatour) in [#766](https://github.com/CleanroomMC/Cleanroom/pull/766)]*
+
+### First-time Contributors
+
+- **[@Karnatour](https://github.com/Karnatour) made their first contribution!**
+
+**Full Changelog**: https://github.com/CleanroomMC/Cleanroom/compare/0.7.20-alpha...0.7.21-alpha
+
+## 0.7.20-alpha - 2026-12-11
+
+### Bug Fix
+
+- **client**: Apply the taskbar progress debounce in LoadingTracker *[PR by [@geyesborg](https://github.com/geyesborg) in [#763](https://github.com/CleanroomMC/Cleanroom/pull/763)]*
+
+**Full Changelog**: https://github.com/CleanroomMC/Cleanroom/compare/0.7.19-alpha...0.7.20-alpha
+
+## 0.7.19-alpha - 2026-12-07
+
+### Build and Dependencies
+
+- **deps**: Update fb to 1.7.0 *[commit by [@Rongmario](https://github.com/Rongmario) in [0693d73](https://github.com/CleanroomMC/Cleanroom/commit/0693d73bbaea2dd2c4ce6a6c532efc6690ca44a8)]*
+
+**Full Changelog**: https://github.com/CleanroomMC/Cleanroom/compare/0.7.18-alpha...0.7.19-alpha
+
+## 0.7.18-alpha - 2026-12-04
+
+### Bug Fix
+
+- **fb**: Catches up to 1.6.4 *[commit by [@Rongmario](https://github.com/Rongmario) in [fb43c2b](https://github.com/CleanroomMC/Cleanroom/commit/fb43c2b869d2b2138756e3140d2f0c77455871f2)]*
+    *[Fixes issue #759 by [@beltxd](https://github.com/beltxd)]*
+    *[Fixes issue #760 by [@Ecdcaeb](https://github.com/Ecdcaeb)]*
+- **sdl**: Handle Android hosts that never run SDL_main *[PR by [@souta-lab](https://github.com/souta-lab) in [#758](https://github.com/CleanroomMC/Cleanroom/pull/758)]*
+
+### Documentation
+
+- Clarifications in recent PRs *[commit by [@Rongmario](https://github.com/Rongmario) in [8985165](https://github.com/CleanroomMC/Cleanroom/commit/8985165d2abc83c10395e8f9f18e40b5734b9b16)]*
+
+**Full Changelog**: https://github.com/CleanroomMC/Cleanroom/compare/0.7.17-alpha...0.7.18-alpha
+
+## 0.7.17-alpha - 2026-12-02
+
+### Bug Fix
+
+- **sdl**: Require a loaded NVIDIA module for the Wayland workaround *[commit by [@Rongmario](https://github.com/Rongmario) in [2cf7fa6](https://github.com/CleanroomMC/Cleanroom/commit/2cf7fa617e8328ca1f96fc155ae6e3250a91df27)]*
+- **sdl**: Limit NVIDIA Wayland workaround to drivers below 600 *[PR by [@teamnotus](https://github.com/teamnotus) in [#751](https://github.com/CleanroomMC/Cleanroom/pull/751)]*
+- **remap**: Super maps not merging when sidedness is an issue *[commit by [@Rongmario](https://github.com/Rongmario) in [f7e0714](https://github.com/CleanroomMC/Cleanroom/commit/f7e0714ff1189611bedf7f2dc2227bdd372c61ae)]*
+    *[Fixes issue #755 by [@Xplodin](https://github.com/Xplodin)]*
+
+### Build and Dependencies
+
+- **deps**: Update cleanmix to 0.10.0 *[commit by [@Rongmario](https://github.com/Rongmario) in [4d9c1ef](https://github.com/CleanroomMC/Cleanroom/commit/4d9c1ef09c6983b6ecb1ab998b67486fc8aba3d3)]*
+
+**Full Changelog**: https://github.com/CleanroomMC/Cleanroom/compare/0.7.16-alpha...0.7.17-alpha
+
+## 0.7.16-alpha - 2026-11-21
+
+### Bug Fix
+
+- **sdl**: Keep the OS scroll direction for LWJGL 2 consumers *[commit by [@Rongmario](https://github.com/Rongmario) in [6d87c85](https://github.com/CleanroomMC/Cleanroom/commit/6d87c85425197c29509bce11ed9503f3cd870a6b)]*
+- **sdl**: Count horizontal wheel notches the same way as vertical *[commit by [@Rongmario](https://github.com/Rongmario) in [fc64993](https://github.com/CleanroomMC/Cleanroom/commit/fc6499366d6db5b9abf25626660d6402ad857108)]*
+- **sdl**: Stop high-resolution wheels swallowing scroll notches *[commit by [@Rongmario](https://github.com/Rongmario) in [540dcc8](https://github.com/CleanroomMC/Cleanroom/commit/540dcc86d2d0a676f37afe0cd496081c23c51329)]*
+    *[Fixes issue #552 by [@rk78jss5nv-lab](https://github.com/rk78jss5nv-lab)]*
+
+### Documentation
+
+- **sdl**: Note differences to vanilla pertaining shift+wheel on mac OS *[commit by [@Rongmario](https://github.com/Rongmario) in [4784325](https://github.com/CleanroomMC/Cleanroom/commit/478432576db95cf2c42d5b7db15c57c540eee6a9)]*
+
+### Build and Dependencies
+
+- **deps**: Update LWJGLY *[commit by [@Rongmario](https://github.com/Rongmario) in [e9e9d2d](https://github.com/CleanroomMC/Cleanroom/commit/e9e9d2dd5923cad412cd9ef65ad4f2a72300d093)]*
+    *[Fixes issue #731 by [@NepJr](https://github.com/NepJr)]*
+
+**Full Changelog**: https://github.com/CleanroomMC/Cleanroom/compare/0.7.15-alpha...0.7.16-alpha
+
+## 0.7.15-alpha - 2026-11-19
+
+### Feature
+
+- **debug**: Show owning mod name alongside biome in F3 overlay *[PR by [@geyesborg](https://github.com/geyesborg), Devin, Rongmario in [#685](https://github.com/CleanroomMC/Cleanroom/pull/685)]*
+- **GuiControls**: Layout switching between QWERTY and OS *[PR by [@KorewaLidesu](https://github.com/KorewaLidesu) in [#743](https://github.com/CleanroomMC/Cleanroom/pull/743)]*
+- **discovery**: Explicit support for File Director *[commit by [@Rongmario](https://github.com/Rongmario) in [3bef034](https://github.com/CleanroomMC/Cleanroom/commit/3bef0342cccae458d505b8b5f03fce2c30a51a2f)]*
+    *[Fixes issue #724 by [@Xplodin](https://github.com/Xplodin)]*
+
+### Bug Fix
+
+- **event**: Register subscribers whose private methods name absent classes *[PR by [@souta-lab](https://github.com/souta-lab), Claude Opus 5.5 in [#720](https://github.com/CleanroomMC/Cleanroom/pull/720)]*
+- **sdl**: Disable NVIDIA Threaded Optimizations on Wayland with PRIME offload *[PR by [@teamnotus](https://github.com/teamnotus) in [#732](https://github.com/CleanroomMC/Cleanroom/pull/732)]*
+- **commands**: Prevent mod cause throw on tab completion and colour matching for invalid arguments *[PR by [@Rongmario](https://github.com/Rongmario) in [#738](https://github.com/CleanroomMC/Cleanroom/pull/738)]*
+    *[Fixes issue #737 by [@FunkyPotao](https://github.com/FunkyPotao)]*
+- **sdl**: Use the largest image for the window icon *[commit by [@Rongmario](https://github.com/Rongmario) in [96fcc7e](https://github.com/CleanroomMC/Cleanroom/commit/96fcc7efb1d8bd24bde985d8ecc6bcbb21a7800e)]*
+
+### Build and Dependencies
+
+- Update secret names *[commit by [@Rongmario](https://github.com/Rongmario) in [92a3cb9](https://github.com/CleanroomMC/Cleanroom/commit/92a3cb990f0273c58ee6fb074cff31383e919120)]*
+- **deps**: Update lwjgly to 2.7.0 *[commit by [@KorewaLidesu](https://github.com/KorewaLidesu) in [71b7e49](https://github.com/CleanroomMC/Cleanroom/commit/71b7e4905c1b568814ba2a09f941c91e4ac277ee)]*
+- **deps**: Update lwjgly to 2.6.0 *[commit by [@KorewaLidesu](https://github.com/KorewaLidesu) in [885f95f](https://github.com/CleanroomMC/Cleanroom/commit/885f95f3b86c590c517fc1d56a746bd50593c5a6)]*
+- **deps**: Update LWJGLY 2.5.0 *[commit by [@KorewaLidesu](https://github.com/KorewaLidesu) in [9719433](https://github.com/CleanroomMC/Cleanroom/commit/97194331e02abdcc25d65df569cc3cc5822f26ed)]*
+- **deps**: Update LWJGLY *[commit by [@KorewaLidesu](https://github.com/KorewaLidesu) in [7796034](https://github.com/CleanroomMC/Cleanroom/commit/77960343a654566657c2b293c1395ecb5c4a38a7)]*
+
+### First-time Contributors
+
+- **[@souta-lab](https://github.com/souta-lab) made their first contribution!**
+- **[@teamnotus](https://github.com/teamnotus) made their first contribution!**
+
+**Full Changelog**: https://github.com/CleanroomMC/Cleanroom/compare/0.7.14-alpha...0.7.15-alpha
+
+## 0.7.14-alpha - 2026-10-28
+
+### Feature
+
+- Hide legacy APIs from userdev and support FB's MixinSquared inclusion *[commit by [@Rongmario](https://github.com/Rongmario) in [d6bfdb9](https://github.com/CleanroomMC/Cleanroom/commit/d6bfdb9662277482841e53cf5443c5c47b0176ec)]*
+
+### Performance
+
+- **discovery**: Improve mod scanning times *[commit by [@Rongmario](https://github.com/Rongmario) in [289c9eb](https://github.com/CleanroomMC/Cleanroom/commit/289c9eb3c9717c3265a763daca7d0cc33f39391e)]*
+
+### Build and Dependencies
+
+- Fixed having duplicated minecraft sources *[commit by [@Rongmario](https://github.com/Rongmario) in [fa28029](https://github.com/CleanroomMC/Cleanroom/commit/fa280297a94279dc87a909b8ff77374ca9a56e8e)]*
+- **deps**: Update CleanroomGradle *[commit by [@Rongmario](https://github.com/Rongmario) in [ed0a619](https://github.com/CleanroomMC/Cleanroom/commit/ed0a61959c316d7bed4ce5161273706465b8a25e)]*
+- **deps**: Update cleanmix & mixinextras *[commit by [@Rongmario](https://github.com/Rongmario) in [ac0c19b](https://github.com/CleanroomMC/Cleanroom/commit/ac0c19b11be383b4868000084ff5ab0c077ec84a)]*
+
+**Full Changelog**: https://github.com/CleanroomMC/Cleanroom/compare/0.7.13-alpha...0.7.14-alpha
+
+## 0.7.13-alpha - 2026-10-28
+
+### Feature
+
+- **mixinbooter**: Update to v12 *[PR by [@Rongmario](https://github.com/Rongmario) in [#722](https://github.com/CleanroomMC/Cleanroom/pull/722)]*
+- Fly speed as a player attribute *[PR by [@Rongmario](https://github.com/Rongmario) in [#710](https://github.com/CleanroomMC/Cleanroom/pull/710)]*
+
+### Performance
+
+- **advancements**: Don't write the whole player for SelectedItem-only NBT predicates *[PR by [@TheRedJa](https://github.com/TheRedJa), Claude Opus 5.5 in [#712](https://github.com/CleanroomMC/Cleanroom/pull/712)]*
+
+### Documentation
+
+- **readme**: Fix closed source typo *[commit by [@Rongmario](https://github.com/Rongmario) in [31c50a3](https://github.com/CleanroomMC/Cleanroom/commit/31c50a39e58b0546f6ec745055a1f96a3fe350c9)]*
+
+### Build and Dependencies
+
+- **deps**: Update kirino *[commit by [@Rongmario](https://github.com/Rongmario) in [dd752ff](https://github.com/CleanroomMC/Cleanroom/commit/dd752ff64c46bc554d388c6f1ef275d774b4fc62)]*
+
+**Full Changelog**: https://github.com/CleanroomMC/Cleanroom/compare/0.7.12-alpha...0.7.13-alpha
+
+## 0.7.12-alpha - 2026-10-21
+
+### Bug Fix
+
+- **sdl**: Only forward whole wheel notches to the LWJGL 2 input path *[PR by [@TheRedJa](https://github.com/TheRedJa), Claude Sonnet 5.5 in [#708](https://github.com/CleanroomMC/Cleanroom/pull/708)]*
+- **loading**: Skip font refresh when mod loading failed *[commit by [@Rongmario](https://github.com/Rongmario) in [9d0e34c](https://github.com/CleanroomMC/Cleanroom/commit/9d0e34c17ae53677ee036dd58b9dcfb73d02d52f)]*
+    *[Fixes issue #706 by [@xjoergen](https://github.com/xjoergen)]*
+- **sdl**: Fallback to a GLES 2 context on GLES-only drivers *[commit by [@Rongmario](https://github.com/Rongmario) in [56b841e](https://github.com/CleanroomMC/Cleanroom/commit/56b841e451fb121d5a8f3466331c2526ac61dd22)]*
+
+### Build and Dependencies
+
+- Update Conventions to 1.4.3 *[commit by [@Rongmario](https://github.com/Rongmario) in [7b07a6d](https://github.com/CleanroomMC/Cleanroom/commit/7b07a6d27c385a39b7d0c580bf35e4836a02813f)]*
+- **deps**: Update kirino *[commit by [@Rongmario](https://github.com/Rongmario) in [c0d2395](https://github.com/CleanroomMC/Cleanroom/commit/c0d23957bb16209148b61e352b5f6b322f936f97)]*
+- Update Conventions to 1.4.2 *[commit by [@Rongmario](https://github.com/Rongmario) in [b70938e](https://github.com/CleanroomMC/Cleanroom/commit/b70938eb1094d5520812468f860abaa17817c0df)]*
+
+### First-time Contributors
+
+- **[@TheRedJa](https://github.com/TheRedJa) made their first contribution!**
+
+**Full Changelog**: https://github.com/CleanroomMC/Cleanroom/compare/0.7.11-alpha...0.7.12-alpha
+
+## 0.7.11-alpha - 2026-10-19
+
+### Bug Fix
+
+- **patch**: Erroneous variables being read in lightmap hook *[commit by [@Rongmario](https://github.com/Rongmario) in [873a9ab](https://github.com/CleanroomMC/Cleanroom/commit/873a9ab10ee58ebd9ca28a4fbad749379fd32083)]*
+
+### Build and Dependencies
+
+- **deps**: Update lwjgly to 2.3.0 *[commit by [@Rongmario](https://github.com/Rongmario) in [dcc04f2](https://github.com/CleanroomMC/Cleanroom/commit/dcc04f26a9da81ec9590a7dff7c44ab7478885cf)]*
+
+**Full Changelog**: https://github.com/CleanroomMC/Cleanroom/compare/0.7.10-alpha...0.7.11-alpha
+
+## 0.7.10-alpha - 2026-10-18
+
+### Bug Fix
+
+- **discovery**: Normalize mod paths when deduplicating candidates *[commit by [@Rongmario](https://github.com/Rongmario) in [3f52821](https://github.com/CleanroomMC/Cleanroom/commit/3f528210ef8bb46186b15b0bceacd37ae09e5de6)]*
+    *[Fixes issue #703 by [@D3nnis3n](https://github.com/D3nnis3n)]*
+
+### Build and Dependencies
+
+- **deps**: Update foundation to 0.22.2 *[commit by [@Rongmario](https://github.com/Rongmario) in [141f0e9](https://github.com/CleanroomMC/Cleanroom/commit/141f0e9545d23ef93b8851e6ec46d60d944abfce)]*
+
+**Full Changelog**: https://github.com/CleanroomMC/Cleanroom/compare/0.7.9-alpha...0.7.10-alpha
+
+## 0.7.9-alpha - 2026-10-18
+
+### Bug Fix
+
+- **sdl**: Skip NVIDIA EGL exit teardown on Wayland *[commit by [@Rongmario](https://github.com/Rongmario) in [ae1b930](https://github.com/CleanroomMC/Cleanroom/commit/ae1b9302daeda1df4d9a5da897fd057aeedf7f58)]*
+    *[Fixes issue #699 by [@teamnotus](https://github.com/teamnotus)]*
+- **discovery**: Normalize game dir before gathering mod candidates *[commit by [@Rongmario](https://github.com/Rongmario) in [1de3e00](https://github.com/CleanroomMC/Cleanroom/commit/1de3e00b0dff281fca9cb4c31231199c91459b21)]*
+    *[Fixes issue #697 by [@teamnotus](https://github.com/teamnotus)]*
+
+### Documentation
+
+- Add RELICENSING.md *[commit by [@tttsaurus](https://github.com/tttsaurus) in [35349b1](https://github.com/CleanroomMC/Cleanroom/commit/35349b181be6f21f8a27309d7d7744ffa6e4ee49)]*
+
+**Full Changelog**: https://github.com/CleanroomMC/Cleanroom/compare/0.7.8-alpha...0.7.9-alpha
+
 ## 0.7.8-alpha - 2026-10-17
 
 ### Bug Fix
@@ -264,10 +474,6 @@
 - Exclude LWJGL 2 natives from runtime *[PR by [@Rongmario](https://github.com/Rongmario), tttsaurus in [#606](https://github.com/CleanroomMC/Cleanroom/pull/606)]*
 - Remove google's `jsr305`, documented jakarta/java 8's javax differences *[PR by [@Rongmario](https://github.com/Rongmario), tttsaurus in [#606](https://github.com/CleanroomMC/Cleanroom/pull/606)]*
 - Add `ca.weblite:java-objc-bridge:1.2` back *[PR by [@Rongmario](https://github.com/Rongmario), tttsaurus in [#606](https://github.com/CleanroomMC/Cleanroom/pull/606)]*
-
-### Other
-
-- --------- *[PR by [@Rongmario](https://github.com/Rongmario), tttsaurus in [#606](https://github.com/CleanroomMC/Cleanroom/pull/606)]*
 
 ### First-time Contributors
 
@@ -809,7 +1015,7 @@
 
 ### Feature
 
-- Better debug information (AAInfo) pt.2 *[PR by [@Gebardensprache](https://github.com/Gebardensprache), Copilotfeat: complete---------, Copilot in [#525](https://github.com/CleanroomMC/Cleanroom/pull/525)]*
+- Better debug information (AAInfo) pt.2 *[PR by [@Gebardensprache](https://github.com/Gebardensprache), Copilotfeat: complete, Copilot in [#525](https://github.com/CleanroomMC/Cleanroom/pull/525)]*
 
 ### Other
 
@@ -1292,7 +1498,7 @@
 - Make ItemStack#copy() mimic original behavior *[commit by [@kappa-maintainer](https://github.com/kappa-maintainer) in [dfa69e3](https://github.com/CleanroomMC/Cleanroom/commit/dfa69e34423a81af232d2b583864b9f131efaec5)]*
 - Update foundation *[commit by [@kappa-maintainer](https://github.com/kappa-maintainer) in [5eb71b5](https://github.com/CleanroomMC/Cleanroom/commit/5eb71b507d1068a3042334eaee5c91cbcfa5cbb5)]*
 - Fix #383 *[commit by [@kappa-maintainer](https://github.com/kappa-maintainer) in [ee56571](https://github.com/CleanroomMC/Cleanroom/commit/ee565714f2ae005c5881fc1b9a002b581db68193), issue by [@XZYawa](https://github.com/XZYawa)]*
-- EventBus : Enable All access of listener, include private *[PR by [@Ecdcaeb](https://github.com/Ecdcaeb), ZZZank---------, kappa-maintainer, ZZZank in [#358](https://github.com/CleanroomMC/Cleanroom/pull/358)]*
+- EventBus : Enable All access of listener, include private *[PR by [@Ecdcaeb](https://github.com/Ecdcaeb), ZZZank, kappa-maintainer, ZZZank in [#358](https://github.com/CleanroomMC/Cleanroom/pull/358)]*
 - Update foundation *[commit by [@kappa-maintainer](https://github.com/kappa-maintainer) in [87e6649](https://github.com/CleanroomMC/Cleanroom/commit/87e6649e3bf06d1af138a551f971d53cc75616eb)]*
 - Action trigger *[commit by [@kappa-maintainer](https://github.com/kappa-maintainer) in [1b0c682](https://github.com/CleanroomMC/Cleanroom/commit/1b0c682f34376833ad2375c17ea5697efcd92fe8)]*
 - Fix workflow *[commit by [@kappa-maintainer](https://github.com/kappa-maintainer) in [e55074a](https://github.com/CleanroomMC/Cleanroom/commit/e55074ac3c46027c1a12f2d07a130ed2d2506e0b)]*

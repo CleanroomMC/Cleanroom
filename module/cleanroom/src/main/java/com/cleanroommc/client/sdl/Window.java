@@ -18,6 +18,9 @@ import com.cleanroommc.client.sdl.video.Display;
 import com.cleanroommc.client.sdl.video.DisplayMode;
 import com.cleanroommc.lwjgly.spi.WindowBridge;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import net.minecraftforge.common.ForgeEarlyConfig;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.opengl.GL;
@@ -63,6 +66,8 @@ public final class Window implements AutoCloseable {
     private final Text text = new Text(this);
     private final boolean[] keys = new boolean[MAX_SCANCODES];
     private final boolean[] buttons = new boolean[MAX_MOUSE_BUTTONS + 1];
+    private final WheelAxis wheelX = new WheelAxis();
+    private final WheelAxis wheelY = new WheelAxis();
 
     private String title;
     private int width;
@@ -262,7 +267,12 @@ public final class Window implements AutoCloseable {
 
     public synchronized Window size(int width, int height) {
         this.ensureOpen();
-        SDL.check(SDLVideo.SDL_SetWindowSize(this.handle, width, height), "SDL_SetWindowSize");
+        if (SDL.isAndroid()) {
+            // Android SDL windows are fullscreen surfaces
+            SDL.tryCheck(SDLVideo.SDL_SetWindowSize(this.handle, width, height), "SDL_SetWindowSize");
+        } else {
+            SDL.check(SDLVideo.SDL_SetWindowSize(this.handle, width, height), "SDL_SetWindowSize");
+        }
         this.refreshSize();
         return this;
     }
@@ -388,7 +398,8 @@ public final class Window implements AutoCloseable {
         if (SDL.tryCheck(SDLVideo.SDL_SetWindowProgressState(this.handle, state.value), "SDL_SetWindowProgressState") &&
             state != Progress.NONE &&
             state != Progress.INDETERMINATE) {
-            SDL.tryCheck(SDLVideo.SDL_SetWindowProgressValue(this.handle, Math.clamp(value, 0.0F, 1.0F)),
+            SDL.tryCheck(
+                SDLVideo.SDL_SetWindowProgressValue(this.handle, Math.clamp(value, 0.0F, 1.0F)),
                 "SDL_SetWindowProgressValue"
             );
         }
@@ -400,23 +411,17 @@ public final class Window implements AutoCloseable {
         if (images == null || images.length == 0 || images[0] == null) {
             throw new IllegalArgumentException("At least one icon image is required");
         }
-        SDL_Surface primary = Surfaces.from(images[0]);
-        try {
-            for (int i = 1; i < images.length; i++) {
-                if (images[i] == null) {
-                    continue;
-                }
-                SDL_Surface extra = Surfaces.from(images[i]);
-                try {
-                    SDL.tryCheck(SDLSurface.SDL_AddSurfaceAlternateImage(primary, extra), "SDL_AddSurfaceAlternateImage"
-                    );
-                } finally {
-                    SDLSurface.SDL_DestroySurface(extra);
-                }
+        BufferedImage largest = images[0];
+        for (BufferedImage image : images) {
+            if (image != null && image.getWidth() * image.getHeight() > largest.getWidth() * largest.getHeight()) {
+                largest = image;
             }
-            SDL.tryCheck(SDLVideo.SDL_SetWindowIcon(this.handle, primary), "SDL_SetWindowIcon");
+        }
+        SDL_Surface surface = Surfaces.from(largest);
+        try {
+            SDL.tryCheck(SDLVideo.SDL_SetWindowIcon(this.handle, surface), "SDL_SetWindowIcon");
         } finally {
-            SDLSurface.SDL_DestroySurface(primary);
+            SDLSurface.SDL_DestroySurface(surface);
         }
         return this;
     }
@@ -461,8 +466,8 @@ public final class Window implements AutoCloseable {
                     int pixelWidth = Math.round(mode.w() * mode.pixel_density());
                     int pixelHeight = Math.round(mode.h() * mode.pixel_density());
                     SDL_DisplayMode closest = SDL_DisplayMode.malloc(stack);
-                    if (SDLVideo.SDL_GetClosestFullscreenDisplayMode(display.id(), pixelWidth, pixelHeight,
-                            mode.refresh_rate(), false, closest
+                    if (SDLVideo.SDL_GetClosestFullscreenDisplayMode(
+                            display.id(), pixelWidth, pixelHeight, mode.refresh_rate(), false, closest
                         ) &&
                         closest.w() == pixelWidth &&
                         closest.h() == pixelHeight) {
@@ -597,6 +602,66 @@ public final class Window implements AutoCloseable {
         return this;
     }
 
+    public synchronized boolean keyDown(int scancode) {
+        return scancode >= 0 && scancode < this.keys.length && this.keys[scancode];
+    }
+
+    public synchronized boolean mouseButtonDown(int button) {
+        return button > 0 && button < this.buttons.length && this.buttons[button];
+    }
+
+    public synchronized float mouseX() {
+        return mouseX;
+    }
+
+    public synchronized float mouseY() {
+        return mouseY;
+    }
+
+    public synchronized void mousePosition(float x, float y) {
+        this.ensureOpen();
+        SDLMouse.SDL_WarpMouseInWindow(this.handle, x, y);
+        this.mouseX = x;
+        this.mouseY = y;
+        this.mouseWarped = !this.mouseGrabbed;
+    }
+
+    public synchronized void grabMouse(boolean grab) {
+        this.ensureOpen();
+        SDL.tryCheck(SDLMouse.SDL_SetWindowRelativeMouseMode(handle, grab), "SDL_SetWindowRelativeMouseMode");
+        this.mouseGrabbed = grab;
+        this.grabGlobalX = Float.NaN;
+        this.legacy.resetDeltas();
+        this.mouseWarped = true;
+    }
+
+    public synchronized boolean mouseGrabbed() {
+        return mouseGrabbed;
+    }
+
+    @Override
+    public synchronized void close() {
+        if (this.closed) {
+            return;
+        }
+        this.closed = true;
+        Arrays.fill(this.keys, false);
+        Arrays.fill(this.buttons, false);
+        if (this.glContext != 0L) {
+            if (SDLVideo.SDL_GL_GetCurrentContext() == this.glContext) {
+                SDLVideo.SDL_GL_MakeCurrent(this.handle, 0L);
+                GL.setCapabilities(null);
+            }
+            SDLVideo.SDL_GL_DestroyContext(this.glContext);
+        }
+        SDLVideo.SDL_DestroyWindow(this.handle);
+        synchronized (Window.class) {
+            if (main == this) {
+                main = null;
+            }
+        }
+    }
+
     /** Called by the pump before it drains the queue. */
     void beginPump() {
         this.ensureOpen();
@@ -620,7 +685,7 @@ public final class Window implements AutoCloseable {
             this.keys[scancode] = event.down();
         }
         char character = event.down() ? LegacyInputQueues.character(scancode, event.mod(), this.text.active()) : 0;
-        this.legacy.key(scancode, event.key(), event.down(), event.repeat(), character, event.timestamp());
+        this.legacy.key(scancode, event.key(), event.down(), event.repeat(), character, event.timestamp(), event.mod());
     }
 
     void text(SDL_TextInputEvent event) {
@@ -656,29 +721,9 @@ public final class Window implements AutoCloseable {
         this.mouseWarped = false;
         this.legacy.motion(this.pixelX(this.mouseX), this.pixelY(this.mouseY), dx, dy, event.timestamp());
         SDL.events()
-            .post(new MouseEvent.Motion(event.which(), this.id, event.timestamp(), this.mouseX, this.mouseY, dx, dy,
-                event.state()
+            .post(new MouseEvent.Motion(
+                event.which(), this.id, event.timestamp(), this.mouseX, this.mouseY, dx, dy, event.state()
             ));
-    }
-
-    /**
-     * SDL's Cocoa backend can skip detaching the cursor from mouse movement and never retry.
-     * A detached cursor does not move, so a grabbed cursor that moved means the grab has to be applied again.
-     */
-    private void reassertGrab() {
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            FloatBuffer x = stack.mallocFloat(1);
-            FloatBuffer y = stack.mallocFloat(1);
-            SDLMouse.SDL_GetGlobalMouseState(x, y);
-            if (Float.isNaN(this.grabGlobalX)) {
-                this.grabGlobalX = x.get(0);
-                this.grabGlobalY = y.get(0);
-            } else if (x.get(0) != this.grabGlobalX || y.get(0) != this.grabGlobalY) {
-                SDLMouse.SDL_SetWindowRelativeMouseMode(this.handle, false);
-                SDLMouse.SDL_SetWindowRelativeMouseMode(this.handle, true);
-                this.grabGlobalX = Float.NaN;
-            }
-        }
     }
 
     synchronized float pixelX(float x) {
@@ -701,8 +746,9 @@ public final class Window implements AutoCloseable {
         }
         this.legacy.button(button, event.down(), this.pixelX(this.mouseX), this.pixelY(this.mouseY), event.timestamp());
         SDL.events()
-            .post(new MouseEvent.Button(event.which(), this.id, event.timestamp(), this.mouseX, this.mouseY, button,
-                event.down(), event.clicks() & 0xFF
+            .post(new MouseEvent.Button(
+                event.which(), this.id, event.timestamp(), this.mouseX, this.mouseY, button, event.down(),
+                event.clicks() & 0xFF
             ));
     }
 
@@ -712,11 +758,23 @@ public final class Window implements AutoCloseable {
         }
         boolean flipped = event.direction() == SDLMouse.SDL_MOUSEWHEEL_FLIPPED;
         int sign = flipped ? -1 : 1;
-        float amount = event.y() * sign;
-        this.legacy.wheel(this.pixelX(event.mouse_x()), this.pixelY(event.mouse_y()), amount, event.timestamp());
+        float horizontal = event.x() * sign;
+        float vertical = event.y() * sign;
+        long timestamp = event.timestamp();
+        int notchesX = this.wheelX.step(horizontal, timestamp);
+        int notchesY = this.wheelY.step(vertical, timestamp);
+
+        // LWJGL 2 kept the OS scroll direction, so multiplying by sign restores it and natural scrolling applies.
+        // LWJGL 2 mapped horizontal-only wheel events to vertical. Only MouseEvent.Wheel sees them here, as horizontal.
+        // macOS turns shift+wheel into horizontal scrolling, so it no longer scrolls the hotbar or GUIs there.
+        int legacyNotches = sign * notchesY;
+        if (legacyNotches != 0) {
+            this.legacy.wheel(this.pixelX(event.mouse_x()), this.pixelY(event.mouse_y()), legacyNotches, timestamp);
+        }
         SDL.events()
-            .post(new MouseEvent.Wheel(event.which(), this.id, event.timestamp(), event.mouse_x(), event.mouse_y(),
-                event.x() * sign, amount, event.integer_x() * sign, event.integer_y() * sign, flipped
+            .post(new MouseEvent.Wheel(
+                event.which(), this.id, timestamp, event.mouse_x(), event.mouse_y(), horizontal, vertical, notchesX,
+                notchesY, flipped
             ));
     }
 
@@ -770,8 +828,8 @@ public final class Window implements AutoCloseable {
                 SDL.events().post(new WindowEvent.DisplayChanged(this, event.timestamp(), event.data1()));
             case SDLEvents.SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED ->
                 SDL.events()
-                    .post(new WindowEvent.ScaleChanged(this, event.timestamp(),
-                        SDLVideo.SDL_GetWindowDisplayScale(this.handle)
+                    .post(new WindowEvent.ScaleChanged(
+                        this, event.timestamp(), SDLVideo.SDL_GetWindowDisplayScale(this.handle)
                     ));
             case SDLEvents.SDL_EVENT_WINDOW_ENTER_FULLSCREEN -> {
                 this.fullscreen = true;
@@ -783,7 +841,54 @@ public final class Window implements AutoCloseable {
                     SDL.events().post(new WindowEvent.Fullscreen(this, event.timestamp(), false));
                 }
             }
-            default -> {
+            default -> { }
+        }
+    }
+
+    WindowBridge.KeyEvent nextKeyEvent() {
+        return this.legacy.nextKey();
+    }
+
+    int queuedKeyEvents() {
+        return this.legacy.queuedKeys();
+    }
+
+    WindowBridge.MouseEvent nextMouseEvent() {
+        return this.legacy.nextMouse();
+    }
+
+    int queuedMouseEvents() {
+        return this.legacy.queuedMice();
+    }
+
+    float takeMouseDeltaX() {
+        return this.legacy.takeDeltaX();
+    }
+
+    float takeMouseDeltaY() {
+        return this.legacy.takeDeltaY();
+    }
+
+    float takeMouseWheel() {
+        return this.legacy.takeWheel();
+    }
+
+    /**
+     * SDL's Cocoa backend can skip detaching the cursor from mouse movement and never retry.
+     * A detached cursor does not move, so a grabbed cursor that moved means the grab has to be applied again.
+     */
+    private void reassertGrab() {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            FloatBuffer x = stack.mallocFloat(1);
+            FloatBuffer y = stack.mallocFloat(1);
+            SDLMouse.SDL_GetGlobalMouseState(x, y);
+            if (Float.isNaN(this.grabGlobalX)) {
+                this.grabGlobalX = x.get(0);
+                this.grabGlobalY = y.get(0);
+            } else if (x.get(0) != this.grabGlobalX || y.get(0) != this.grabGlobalY) {
+                SDLMouse.SDL_SetWindowRelativeMouseMode(this.handle, false);
+                SDLMouse.SDL_SetWindowRelativeMouseMode(this.handle, true);
+                this.grabGlobalX = Float.NaN;
             }
         }
     }
@@ -792,7 +897,7 @@ public final class Window implements AutoCloseable {
         for (int scancode = 0; scancode < this.keys.length; scancode++) {
             if (this.keys[scancode]) {
                 this.keys[scancode] = false;
-                this.legacy.key(scancode, 0, false, false, (char) 0, timestampNs);
+                this.legacy.key(scancode, 0, false, false, (char) 0, timestampNs, (short) 0);
             }
         }
         for (int button = 1; button < this.buttons.length; button++) {
@@ -842,94 +947,6 @@ public final class Window implements AutoCloseable {
         }
     }
 
-    public synchronized boolean keyDown(int scancode) {
-        return scancode >= 0 && scancode < this.keys.length && this.keys[scancode];
-    }
-
-    public synchronized boolean mouseButtonDown(int button) {
-        return button > 0 && button < this.buttons.length && this.buttons[button];
-    }
-
-    public synchronized float mouseX() {
-        return mouseX;
-    }
-
-    public synchronized float mouseY() {
-        return mouseY;
-    }
-
-    public synchronized void mousePosition(float x, float y) {
-        this.ensureOpen();
-        SDLMouse.SDL_WarpMouseInWindow(this.handle, x, y);
-        this.mouseX = x;
-        this.mouseY = y;
-        this.mouseWarped = !this.mouseGrabbed;
-    }
-
-    public synchronized void grabMouse(boolean grab) {
-        this.ensureOpen();
-        SDL.tryCheck(SDLMouse.SDL_SetWindowRelativeMouseMode(handle, grab), "SDL_SetWindowRelativeMouseMode");
-        this.mouseGrabbed = grab;
-        this.grabGlobalX = Float.NaN;
-        this.legacy.resetDeltas();
-        this.mouseWarped = true;
-    }
-
-    public synchronized boolean mouseGrabbed() {
-        return mouseGrabbed;
-    }
-
-    WindowBridge.KeyEvent nextKeyEvent() {
-        return this.legacy.nextKey();
-    }
-
-    int queuedKeyEvents() {
-        return this.legacy.queuedKeys();
-    }
-
-    WindowBridge.MouseEvent nextMouseEvent() {
-        return this.legacy.nextMouse();
-    }
-
-    int queuedMouseEvents() {
-        return this.legacy.queuedMice();
-    }
-
-    float takeMouseDeltaX() {
-        return this.legacy.takeDeltaX();
-    }
-
-    float takeMouseDeltaY() {
-        return this.legacy.takeDeltaY();
-    }
-
-    float takeMouseWheel() {
-        return this.legacy.takeWheel();
-    }
-
-    @Override
-    public synchronized void close() {
-        if (this.closed) {
-            return;
-        }
-        this.closed = true;
-        Arrays.fill(this.keys, false);
-        Arrays.fill(this.buttons, false);
-        if (this.glContext != 0L) {
-            if (SDLVideo.SDL_GL_GetCurrentContext() == this.glContext) {
-                SDLVideo.SDL_GL_MakeCurrent(this.handle, 0L);
-                GL.setCapabilities(null);
-            }
-            SDLVideo.SDL_GL_DestroyContext(this.glContext);
-        }
-        SDLVideo.SDL_DestroyWindow(this.handle);
-        synchronized (Window.class) {
-            if (main == this) {
-                main = null;
-            }
-        }
-    }
-
     /** Attention request passed to {@link #flash(Flash)}. */
     public enum Flash {
 
@@ -966,6 +983,39 @@ public final class Window implements AutoCloseable {
 
         public int value() {
             return value;
+        }
+
+    }
+
+    /**
+     * Turns fractional wheel input into whole notches.
+     * <p>
+     * High-resolution wheels report one notch as several fractional events.
+     * LWJGL 2 consumers treat every wheel event as a single step.
+     * SDL truncates and carry remainders across direction changes and pauses which swallows the notches.
+     * This remainder starts fresh on reversal or a new gesture, and halves round away from zero.
+     */
+    private static final class WheelAxis {
+
+        private static final long GESTURE_GAP_NS = 250_000_000L;
+
+        private float residual;
+        private float direction;
+        private long timestamp;
+
+        int step(float amount, long timestamp) {
+            if (amount == 0.0F) {
+                return 0;
+            }
+            if (amount * this.direction < 0.0F || timestamp - this.timestamp > GESTURE_GAP_NS) {
+                this.residual = 0.0F;
+            }
+            this.direction = Math.signum(amount);
+            this.timestamp = timestamp;
+            this.residual += amount;
+            int notches = (int) Math.signum(this.residual) * Math.round(Math.abs(this.residual));
+            this.residual -= notches;
+            return notches;
         }
 
     }
@@ -1052,8 +1102,8 @@ public final class Window implements AutoCloseable {
             if (ForgeEarlyConfig.WINDOW_START_MAXIMIZED) {
                 flags |= SDLVideo.SDL_WINDOW_MAXIMIZED;
             }
-            long handle = SDL.checkHandle(SDLVideo.SDL_CreateWindow(this.title, this.width, this.height, flags),
-                "SDL_CreateWindow"
+            long handle = SDL.checkHandle(
+                SDLVideo.SDL_CreateWindow(this.title, this.width, this.height, flags), "SDL_CreateWindow"
             );
             long context = 0L;
             boolean created = false;
@@ -1062,7 +1112,13 @@ public final class Window implements AutoCloseable {
                     context = this.gl.createContext(handle);
                     SDL.check(SDLVideo.SDL_GL_MakeCurrent(handle, context), "SDL_GL_MakeCurrent");
                     SDL.tryCheck(SDLVideo.SDL_GL_SetSwapInterval(this.vsync ? 1 : 0), "SDL_GL_SetSwapInterval");
-                    GL.createCapabilities();
+                    // Bare GLES context LWJGL still returns capabilities
+                    if (!GL.createCapabilities().OpenGL11) {
+                        throw new IllegalStateException(
+                            "The graphics driver does not provide desktop OpenGL. " +
+                                "A translation layer such as GL4ES is required."
+                        );
+                    }
                 }
                 Window window = new Window(handle, context, this.title, this.width, this.height);
                 window.fullscreen = this.fullscreen;
@@ -1087,6 +1143,7 @@ public final class Window implements AutoCloseable {
 
     public static final class GLConfig {
 
+        private static final Logger LOGGER = LoggerFactory.getLogger("SDL3");
         private static final int[] VERSIONS = { 46, 45, 44, 43, 42, 41, 40, 33, 32, 31, 30, 21 };
 
         private int major = ForgeEarlyConfig.OPENGL_VERSION_MAJOR;
@@ -1138,7 +1195,6 @@ public final class Window implements AutoCloseable {
 
         private long createContext(long handle) {
             int requested = this.major * 10 + this.minor;
-            long context = 0L;
             for (int version : VERSIONS) {
                 if (version > requested && version != 21) {
                     continue;
@@ -1149,17 +1205,25 @@ public final class Window implements AutoCloseable {
                 }
                 attribute(SDLVideo.SDL_GL_CONTEXT_MAJOR_VERSION, version / 10);
                 attribute(SDLVideo.SDL_GL_CONTEXT_MINOR_VERSION, version % 10);
-                attribute(SDLVideo.SDL_GL_CONTEXT_PROFILE_MASK,
+                attribute(
+                    SDLVideo.SDL_GL_CONTEXT_PROFILE_MASK,
                     version < 32
                         ? 0
                         : core ? SDLVideo.SDL_GL_CONTEXT_PROFILE_CORE : SDLVideo.SDL_GL_CONTEXT_PROFILE_COMPATIBILITY
                 );
-                context = SDLVideo.SDL_GL_CreateContext(handle);
+                long context = SDLVideo.SDL_GL_CreateContext(handle);
                 if (context != 0L) {
-                    break;
+                    return context;
                 }
             }
-            return SDL.checkHandle(context, "SDL_GL_CreateContext");
+            LOGGER.warn(
+                "No desktop OpenGL context could be created, falling back to GLES 2. " +
+                    "This only works with a desktop OpenGL translation layer such as GL4ES."
+            );
+            attribute(SDLVideo.SDL_GL_CONTEXT_MAJOR_VERSION, 2);
+            attribute(SDLVideo.SDL_GL_CONTEXT_MINOR_VERSION, 0);
+            attribute(SDLVideo.SDL_GL_CONTEXT_PROFILE_MASK, SDLVideo.SDL_GL_CONTEXT_PROFILE_ES);
+            return SDL.checkHandle(SDLVideo.SDL_GL_CreateContext(handle), "SDL_GL_CreateContext");
         }
 
     }
