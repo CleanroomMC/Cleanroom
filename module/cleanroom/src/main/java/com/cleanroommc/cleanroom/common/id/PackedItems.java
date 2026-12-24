@@ -65,18 +65,6 @@ public final class PackedItems {
         }
     }
 
-    private static int packKey(Key key) {
-        synchronized (KEYS) {
-            int n = NUMBERS.getInt(key);
-            if (n < 0) {
-                n = KEYS.size();
-                KEYS.add(key);
-                NUMBERS.put(key, n);
-            }
-            return Integer.MIN_VALUE | n;
-        }
-    }
-
     public static ItemStack unpack(int packed) {
         if (packed == 0) {
             return ItemStack.EMPTY;
@@ -90,6 +78,18 @@ public final class PackedItems {
             key = n < KEYS.size() ? KEYS.get(n) : null;
         }
         return key == null ? ItemStack.EMPTY : new ItemStack(key.item(), 1, key.meta());
+    }
+
+    private static int packKey(Key key) {
+        synchronized (KEYS) {
+            int n = NUMBERS.getInt(key);
+            if (n < 0) {
+                n = KEYS.size();
+                KEYS.add(key);
+                NUMBERS.put(key, n);
+            }
+            return Integer.MIN_VALUE | n;
+        }
     }
 
     private record Key(Item item, int meta) { }
