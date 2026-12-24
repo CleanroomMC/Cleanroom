@@ -223,7 +223,7 @@ public class RegistryCleanupTest
      * hierarchy. Returns a listener applying {@code action} to every BLOCKS mapping.
      */
     @SuppressWarnings("unchecked")
-    private static Object missingListener(Consumer<RegistryEvent.MissingMappings.Mapping<Block>> action)
+    static Object missingListener(Consumer<RegistryEvent.MissingMappings.Mapping<Block>> action)
     {
         return new Object()
         {

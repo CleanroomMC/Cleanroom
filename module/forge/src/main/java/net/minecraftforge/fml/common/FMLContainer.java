@@ -25,6 +25,7 @@ import java.util.Arrays;
 import java.util.Map;
 
 import com.cleanroommc.cleanroom.common.id.LegacyIds;
+import com.cleanroommc.cleanroom.common.id.WorldNames;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -126,6 +127,7 @@ public final class FMLContainer extends DummyModContainer implements WorldAccess
         {
             fmlData.setTag("Registries", legacy.copy()); // preserved verbatim, never regenerated from live ids
         }
+        fmlData.setTag(WorldNames.KEY, WorldNames.write());
         return fmlData;
     }
 
@@ -160,15 +162,20 @@ public final class FMLContainer extends DummyModContainer implements WorldAccess
             StartupQuery.notify("This save predates 1.7.10, it can no longer be loaded here. Please load in 1.7.10 or 1.8 first");
             StartupQuery.abort();
         }
-        else if (tag.hasKey("Registries")) // 1.8, genericed out the 'registries' list
+
+        Map<ResourceLocation, ForgeRegistry.Snapshot> snapshot = Maps.newHashMap();
+        if (tag.hasKey("Registries")) // the id table of a world from before names were saved
         {
-            Map<ResourceLocation, ForgeRegistry.Snapshot> snapshot = Maps.newHashMap();
             NBTTagCompound regs = tag.getCompoundTag("Registries");
             LegacyIds.install(regs);
             for (String key : regs.getKeySet())
             {
                 snapshot.put(new ResourceLocation(key), ForgeRegistry.Snapshot.read(regs.getCompoundTag(key)));
             }
+        }
+        WorldNames.read(tag.getCompoundTag(WorldNames.KEY), snapshot);
+        if (!snapshot.isEmpty())
+        {
             failedElements = GameData.loadWorldSnapshot(snapshot);
         }
 
