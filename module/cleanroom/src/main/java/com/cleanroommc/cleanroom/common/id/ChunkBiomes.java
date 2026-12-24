@@ -136,6 +136,20 @@ public final class ChunkBiomes {
         return "an unknown caller";
     }
 
+    /* One layer if no column has two different biomes; earlier builds added layers for a mere lookup. */
+    private static int[] withoutNeedlessLayers(int[] ids) {
+        int[] single = Arrays.copyOf(ids, SIZE);
+        for (int i = SIZE; i < ids.length; i++) {
+            int col = i & (SIZE - 1);
+            if (single[col] == UNSET) {
+                single[col] = ids[i];
+            } else if (ids[i] != UNSET && ids[i] != single[col]) {
+                return ids;
+            }
+        }
+        return single;
+    }
+
     public int getLayers() {
         return layers;
     }
@@ -145,12 +159,7 @@ public final class ChunkBiomes {
     }
 
     public int get(int x, int y, int z) {
-        int col = (z & 15) << 4 | x & 15;
-        if (layers == 1) {
-            return ids[col];
-        }
-        int layer = Math.clamp(y >> 4, 0, layers - 1);
-        return ids[layer << 8 | col];
+        return ids[index(x, y, z)];
     }
 
     public int get(int x, int z) {
@@ -183,6 +192,20 @@ public final class ChunkBiomes {
         for (int layer = 0; layer < layers; layer++) {
             set(layer << 8 | col, id);
         }
+    }
+
+    /* Stores the biome looked up for a cell {@link #get(int, int, int)} found unset. Never adds layers. */
+    public void fillUnset(int x, int y, int z, int id) {
+        ids[index(x, y, z)] = id;
+    }
+
+    /* The biomes a chunk generator chose, one per column. The array may be a longer, reused one. */
+    public void setGenerated(Biome[] biomes) {
+        int[] newIds = new int[SIZE];
+        for (int i = 0; i < SIZE; i++) {
+            newIds[i] = Biome.getIdForBiome(biomes[i]);
+        }
+        setAll(newIds);
     }
 
     public int[] copy() {
@@ -390,7 +413,7 @@ public final class ChunkBiomes {
                     newIds[i] = byIndex[index];
                 }
             }
-            setAll(newIds);
+            setAll(withoutNeedlessLayers(newIds));
             return true;
         }
         if (chunkTag.hasKey("Biomes")) {
@@ -405,6 +428,10 @@ public final class ChunkBiomes {
             return true;
         }
         return false;
+    }
+
+    private int index(int x, int y, int z) {
+        return Math.clamp(y >> 4, 0, layers - 1) << 8 | (z & 15) << 4 | x & 15;
     }
 
     private void expandTo16Layers() {

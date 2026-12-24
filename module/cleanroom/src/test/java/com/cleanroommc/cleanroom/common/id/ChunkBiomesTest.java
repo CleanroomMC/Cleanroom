@@ -21,6 +21,7 @@ import net.minecraft.nbt.NBTTagString;
 import net.minecraft.network.play.server.SPacketChunkData;
 import net.minecraft.profiler.Profiler;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.DimensionType;
 import net.minecraft.world.GameType;
 import net.minecraft.world.World;
@@ -33,6 +34,11 @@ import net.minecraft.world.biome.BiomeProviderSingle;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraft.world.chunk.storage.IChunkLoader;
+import net.minecraft.world.gen.ChunkGeneratorDebug;
+import net.minecraft.world.gen.ChunkGeneratorEnd;
+import net.minecraft.world.gen.ChunkGeneratorFlat;
+import net.minecraft.world.gen.ChunkGeneratorHell;
+import net.minecraft.world.gen.ChunkGeneratorOverworld;
 import net.minecraft.world.gen.structure.template.TemplateManager;
 import net.minecraft.world.storage.IPlayerFileData;
 import net.minecraft.world.storage.ISaveHandler;
@@ -42,6 +48,8 @@ import net.minecraftforge.fml.common.registry.ForgeTestRunner;
 import net.minecraftforge.fml.common.registry.MinecraftTestHarness;
 
 import java.io.File;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -176,6 +184,16 @@ public class ChunkBiomesTest {
             }
 
         };
+    }
+
+    private static ChunkBiomes reload(int[] ids) {
+        ChunkBiomes biomes = chunk().getBiomeIds();
+        biomes.setAll(ids);
+        NBTTagCompound tag = new NBTTagCompound();
+        biomes.writeNBT(tag);
+        ChunkBiomes loaded = chunk().getBiomeIds();
+        loaded.readNBT(tag);
+        return loaded;
     }
 
     @Test
@@ -458,6 +476,58 @@ public class ChunkBiomesTest {
         assertThat(netBack.getBiomeIds().get(3, 0, 5)).isEqualTo(plains);
         assertThat(netBack.getBiomeIds().get(3, 64, 5)).isEqualTo(sky);
         assertThat(netBack.getBiomeIds().get(0, 64, 0)).isEqualTo(desert);
+    }
+
+    /* A world made before generators kept their biomes: looking one up stored it in one of 16 layers. */
+    @Test
+    public void lookingUpAnUnsetBiomeDoesNotAddLayers() {
+        Chunk chunk = new Chunk(desertWorld(), 0, 0);
+        chunk.getBiome(new BlockPos(3, 64, 5), new BiomeProviderSingle(Biomes.SKY));
+        assertThat(chunk.getBiomeIds().getLayers()).isEqualTo(1);
+        assertThat(chunk.getBiomeIds().get(3, 200, 5)).isEqualTo(Biome.getIdForBiome(Biomes.PLAINS)); // the client's guess
+    }
+
+    @Test
+    public void layersThatAgreeAreMergedOnLoad() {
+        int desert = Biome.getIdForBiome(Biomes.DESERT);
+        int sky = Biome.getIdForBiome(Biomes.SKY);
+        int[] ids = new int[4096];
+        java.util.Arrays.fill(ids, ChunkBiomes.UNSET);
+        ids[4 << 8 | 7] = desert;
+        ids[9 << 8 | 7] = desert;
+        ids[8] = sky;
+        ChunkBiomes loaded = reload(ids);
+        assertThat(loaded.getLayers()).isEqualTo(1);
+        assertThat(loaded.get(7)).isEqualTo(desert);
+        assertThat(loaded.get(8)).isEqualTo(sky);
+        assertThat(loaded.get(9)).isEqualTo(ChunkBiomes.UNSET);
+
+        ids[2 << 8 | 7] = sky; // really different biomes above each other
+        assertThat(reload(ids).copy()).isEqualTo(ids);
+    }
+
+    @Test
+    public void generatedChunksKeepTheirBiomes() {
+        World world = desertWorld();
+        Chunk chunk = new ChunkGeneratorFlat(world, 0, false, "3;minecraft:bedrock;1").generateChunk(0, 0);
+        assertThat(chunk.getBiomeIds().copy()).hasSize(256).containsOnly(Biome.getIdForBiome(Biomes.DESERT));
+    }
+
+    /* The array is a copy and BiomeArrayTransformer leaves Minecraft's classes alone, so writes to it would be lost. */
+    @Test
+    public void noVanillaGeneratorWritesTheBiomeArray() throws Exception {
+        for (Class<?> generator : new Class<?>[] {
+            ChunkGeneratorOverworld.class,
+            ChunkGeneratorFlat.class,
+            ChunkGeneratorHell.class,
+            ChunkGeneratorEnd.class,
+            ChunkGeneratorDebug.class
+        }) {
+            try (InputStream in = generator.getResourceAsStream(generator.getSimpleName() + ".class")) {
+                String constants = new String(in.readAllBytes(), StandardCharsets.ISO_8859_1);
+                assertThat(constants).contains("setGenerated").doesNotContain("getBiomeArray");
+            }
+        }
     }
 
 }

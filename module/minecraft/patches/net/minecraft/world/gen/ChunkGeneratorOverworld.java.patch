@@ -43,7 +43,21 @@
          double d0 = 0.03125;
          this.depthBuffer = this.surfaceNoise.getRegion(this.depthBuffer, x * 16, z * 16, 16, 16, 0.0625, 0.0625, 1.0);
  
-@@ -349,6 +371,9 @@
+@@ -204,12 +226,8 @@
+         }
+ 
+         Chunk chunk = new Chunk(this.world, chunkprimer, x, z);
+-        byte[] abyte = chunk.getBiomeArray();
++        chunk.getBiomeIds().setGenerated(this.biomesForGeneration); // Cleanroom: getBiomeArray is a copy
+ 
+-        for (int i = 0; i < abyte.length; i++) {
+-            abyte[i] = (byte)Biome.getIdForBiome(this.biomesForGeneration[i]);
+-        }
+-
+         chunk.generateSkylightMap();
+         return chunk;
+     }
+@@ -349,6 +367,9 @@
          this.rand.setSeed(x * k + z * l ^ this.world.getSeed());
          boolean flag = false;
          ChunkPos chunkpos = new ChunkPos(x, z);
@@ -53,7 +67,7 @@
          if (this.mapFeaturesEnabled) {
              if (this.settings.useMineShafts) {
                  this.mineshaftGenerator.generateStructure(this.world, this.rand, chunkpos);
-@@ -376,17 +401,19 @@
+@@ -376,17 +397,19 @@
          }
  
          if (biome != Biomes.DESERT
@@ -78,7 +92,7 @@
              int i2 = this.rand.nextInt(16) + 8;
              int l2 = this.rand.nextInt(this.rand.nextInt(248) + 8);
              int k3 = this.rand.nextInt(16) + 8;
-@@ -395,7 +422,8 @@
+@@ -395,7 +418,8 @@
              }
          }
  
@@ -88,7 +102,7 @@
              for (int j2 = 0; j2 < this.settings.dungeonChance; j2++) {
                  int i3 = this.rand.nextInt(16) + 8;
                  int l3 = this.rand.nextInt(256);
-@@ -405,9 +433,11 @@
+@@ -405,9 +429,11 @@
          }
  
          biome.decorate(this.world, this.rand, new BlockPos(i, 0, j));
@@ -100,7 +114,7 @@
          for (int k2 = 0; k2 < 16; k2++) {
              for (int j3 = 0; j3 < 16; j3++) {
                  BlockPos blockpos1 = this.world.getPrecipitationHeight(blockpos.add(k2, 0, j3));
-@@ -421,7 +451,10 @@
+@@ -421,7 +447,10 @@
                  }
              }
          }

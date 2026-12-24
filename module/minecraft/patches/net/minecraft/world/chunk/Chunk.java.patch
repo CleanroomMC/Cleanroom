@@ -418,7 +418,7 @@
 +            Biome biome = world.isRemote ? Biomes.PLAINS : provider.getBiome(pos, Biomes.PLAINS);
              k = Biome.getIdForBiome(biome);
 -            this.blockBiomeArray[j << 4 | i] = (byte)(k & 0xFF);
-+            this.biomeIds.set(i, y, j, k);
++            this.biomeIds.fillUnset(i, y, j, k);
          }
  
          Biome biome1 = Biome.getBiome(k);
