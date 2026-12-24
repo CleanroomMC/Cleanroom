@@ -45,19 +45,50 @@ public class WorldIdFormatTest {
     }
 
     @Test
-    public void migrationDoesNotArchiveTheWorld() throws IOException {
+    public void migrationBacksUpTheWorldFirst() throws IOException {
         SaveHandler handler = handler();
         Path world = handler.getWorldDirectory().toPath();
         Path region = Files.createDirectories(world.resolve("region")).resolve("r.0.0.mca");
         byte[] content = { 1, 7, 3, 9 };
         Files.write(region, content);
-        assertThatCode(() -> new CleanroomContainer().readData(
-            handler, null, Map.of(), new NBTTagCompound()
-        )).doesNotThrowAnyException();
-        try (var files = Files.list(directory)) {
-            assertThat(files.filter(path -> path.getFileName().toString().endsWith(".zip")).count()).isEqualTo(0);
+        System.clearProperty("fml.doNotBackup"); // set by the test harness
+        try {
+            new CleanroomContainer().readData(handler, null, Map.of(), new NBTTagCompound());
+        } finally {
+            System.setProperty("fml.doNotBackup", "true");
         }
         assertThat(Files.readAllBytes(region)).isEqualTo(content);
+        List<Path> backups = backups();
+        assertThat(backups).hasSize(1);
+        try (ZipFile zip = new ZipFile(backups.getFirst().toFile()); var in = zip.getInputStream(zip.getEntry(
+            "region/r.0.0.mca"
+        ))) {
+            assertThat(in.readAllBytes()).isEqualTo(content);
+        }
+    }
+
+    @Test
+    public void convertedWorldIsNotBackedUpAgain() throws IOException {
+        SaveHandler handler = handler();
+        Path world = handler.getWorldDirectory().toPath();
+        Files.write(Files.createDirectories(world.resolve("region")).resolve("r.0.0.mca"), new byte[] { 1 });
+        CleanroomContainer container = new CleanroomContainer();
+        System.clearProperty("fml.doNotBackup");
+        try {
+            container.readData(handler, null, Map.of(), container.getDataForWriting(handler, null));
+        } finally {
+            System.setProperty("fml.doNotBackup", "true");
+        }
+        assertThat(backups()).isEmpty();
+    }
+
+    @Test
+    public void backupCanBeSwitchedOff() throws IOException {
+        SaveHandler handler = handler();
+        Path world = handler.getWorldDirectory().toPath();
+        Files.write(Files.createDirectories(world.resolve("region")).resolve("r.0.0.mca"), new byte[] { 1 });
+        new CleanroomContainer().readData(handler, null, Map.of(), new NBTTagCompound()); // the test harness sets it
+        assertThat(backups()).isEmpty();
     }
 
     @Test
@@ -151,6 +182,12 @@ public class WorldIdFormatTest {
             assertThatThrownBy(() -> container.readData(handler, null, Map.of(), tag)).isInstanceOf(
                 IllegalStateException.class
             );
+        }
+    }
+
+    private List<Path> backups() throws IOException {
+        try (var files = Files.list(directory)) {
+            return files.filter(path -> path.getFileName().toString().endsWith(".zip")).toList();
         }
     }
 

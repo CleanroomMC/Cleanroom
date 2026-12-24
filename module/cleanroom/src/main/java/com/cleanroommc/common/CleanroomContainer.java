@@ -25,7 +25,9 @@ import net.minecraftforge.fml.common.InjectedModContainer;
 import net.minecraftforge.fml.common.LoadController;
 import net.minecraftforge.fml.common.ModContainer;
 import net.minecraftforge.fml.common.ModMetadata;
+import net.minecraftforge.fml.common.StartupQuery;
 import net.minecraftforge.fml.common.WorldAccessContainer;
+import net.minecraftforge.fml.common.ZipperUtil;
 import net.minecraftforge.fml.common.asm.FMLSanityChecker;
 import net.minecraftforge.fml.common.event.FMLConstructionEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
@@ -34,6 +36,7 @@ import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.fml.relauncher.Side;
 
 import java.io.File;
+import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -116,6 +119,24 @@ public class CleanroomContainer extends DummyModContainer implements WorldAccess
             }
         }
         return false;
+    }
+
+    /* Converted chunks can't be turned back, so the world only loads once a copy of it exists. */
+    private static void backUp(File world) {
+        if ("true".equals(System.getProperty("fml.doNotBackup"))) {
+            CleanroomLog.get().warn("fml.doNotBackup is set: converting world {} without a backup.", world.getName());
+            return;
+        }
+        CleanroomLog.get().info("Backing up world {} first. This can take a while for a large world.", world.getName());
+        try {
+            ZipperUtil.backupWorld(world);
+        } catch (IOException e) {
+            StartupQuery.notify(
+                "This world has to be converted, but it couldn't be backed up first:\n\n" + e +
+                    "\n\nThe world was not changed. To convert it without a backup, start the game with -Dfml.doNotBackup=true."
+            );
+            StartupQuery.abort();
+        }
     }
 
     @Override
@@ -201,6 +222,7 @@ public class CleanroomContainer extends DummyModContainer implements WorldAccess
                 "World {} was saved before Cleanroom ID format {}: its chunks are converted as they are saved. An older Cleanroom, Forge, JEID, REID or NEID cannot load it afterwards.",
                 world.getName(), SAVE_FORMAT
             );
+        backUp(world);
     }
 
 }
