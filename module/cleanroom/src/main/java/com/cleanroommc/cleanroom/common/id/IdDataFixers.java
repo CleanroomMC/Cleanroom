@@ -25,6 +25,7 @@ import net.minecraft.entity.monster.EntityEnderman;
 import net.minecraft.entity.monster.EntityZombieVillager;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.projectile.EntityArrow;
+import net.minecraft.entity.projectile.EntityThrowable;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -45,8 +46,8 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.fml.common.registry.VillagerRegistry;
 
 /**
- * DataFixer stages and centralized TileEntity/Entity/ItemStack NBT normalizers for Cleanroom Wide IDs,
- * converting legacy Forge numeric IDs to registry names and avoiding scattered per-class patches.
+ * Converts the numeric ids vanilla tile entities, entities and item stacks saved into registry names, in one place
+ * instead of a patch per class. Tile entities and entities are converted as they are read, when their class is known.
  */
 @SuppressWarnings("deprecation")
 public final class IdDataFixers {
@@ -57,32 +58,6 @@ public final class IdDataFixers {
 
     public static void register(CompoundDataFixer fixer) {
         ModFixs modFixs = fixer.init(CleanroomVersion.MOD_ID, VERSION);
-        modFixs.registerFix(FixTypes.BLOCK_ENTITY, new IFixableData() {
-
-            @Override
-            public int getFixVersion() {
-                return VERSION;
-            }
-
-            @Override
-            public NBTTagCompound fixTagCompound(NBTTagCompound compound) {
-                return fixBlockEntityTag(compound);
-            }
-
-        });
-        modFixs.registerFix(FixTypes.ENTITY, new IFixableData() {
-
-            @Override
-            public int getFixVersion() {
-                return VERSION;
-            }
-
-            @Override
-            public NBTTagCompound fixTagCompound(NBTTagCompound compound) {
-                return fixEntityTag(compound);
-            }
-
-        });
         modFixs.registerFix(FixTypes.ITEM_INSTANCE, new IFixableData() {
 
             @Override
@@ -109,105 +84,17 @@ public final class IdDataFixers {
         normalizeEnchantmentList(tag, "StoredEnchantments");
     }
 
-    public static NBTTagCompound fixBlockEntityTag(NBTTagCompound compound) {
-        if (compound.hasKey("PrimaryName", 8) || compound.hasKey("Primary", 99)) {
-            fixBeaconEffectTag(compound, "PrimaryName", "Primary");
-        }
-        if (compound.hasKey("SecondaryName", 8) || compound.hasKey("Secondary", 99)) {
-            fixBeaconEffectTag(compound, "SecondaryName", "Secondary");
-        }
-        if (!compound.hasKey("RecordItem", 10) && compound.getInteger("Record") > 0) {
-            int recordId = compound.getInteger("Record");
-            Item recordItem = LegacyIds.item(recordId);
-            if (recordItem != null) {
-                compound.setTag("RecordItem", new ItemStack(recordItem).writeToNBT(new NBTTagCompound()));
-                compound.removeTag("Record");
-            }
-        }
-        if (!compound.hasKey("Item", 8) && compound.hasKey("Item", 99)) {
-            int legacyItemId = compound.getInteger("Item");
-            Item item = LegacyIds.item(legacyItemId);
-            if (item != null) {
-                ResourceLocation rl = Item.REGISTRY.getNameForObject(item);
-                if (rl != null) {
-                    compound.setString("Item", rl.toString());
-                }
-            }
-        }
-        if (compound.hasKey("blockState", 10)) {
-            IBlockState state = NBTUtil.readBlockState(compound.getCompoundTag("blockState"));
-            compound.setInteger("blockId", Block.getIdFromBlock(state.getBlock()));
-            compound.setInteger("blockData", state.getBlock().getMetaFromState(state));
-        } else if (compound.hasKey("blockId", 99)) {
-            int legacyBlockId = compound.getInteger("blockId");
-            int meta = compound.getInteger("blockData");
-            Block block = LegacyIds.block(legacyBlockId);
-            if (block != null && block != Blocks.AIR) {
-                compound.setInteger("blockId", Block.getIdFromBlock(block));
-                compound.setTag(
-                    "blockState", NBTUtil.writeBlockState(new NBTTagCompound(), block.getStateFromMeta(meta))
-                );
-            } else {
-                compound.setInteger("blockId", 0);
-            }
-        }
-        return compound;
-    }
-
-    public static NBTTagCompound fixEntityTag(NBTTagCompound compound) {
-        if (!compound.hasKey("Block", 8) && (compound.hasKey("TileID", 99) || compound.hasKey("Tile", 99))) {
-            int legacyId = compound.hasKey("TileID", 99)
-                ? compound.getInteger("TileID")
-                : (compound.getByte("Tile") & 0xFF);
-            Block block = LegacyIds.block(legacyId);
-            ResourceLocation rl = block == null ? null : Block.REGISTRY.getNameForObject(block);
-            compound.setString("Block", rl != null ? rl.toString() : "minecraft:sand");
-        } else if (compound.hasKey("Block", 8) && Block.getBlockFromName(compound.getString("Block")) == null) {
-            compound.setString("Block", "minecraft:sand");
-        }
-        if (!compound.hasKey("carried", 8) && compound.hasKey("carried", 99)) {
-            Block block = LegacyIds.block(compound.getShort("carried") & 0xFFFF);
-            if (block != null) {
-                ResourceLocation rl = Block.REGISTRY.getNameForObject(block);
-                if (rl != null) {
-                    compound.setString("carried", rl.toString());
-                }
-            }
-        }
-        if (!compound.hasKey("DisplayTile", 8) && compound.hasKey("DisplayTile", 99)) {
-            Block block = LegacyIds.block(compound.getInteger("DisplayTile"));
-            if (block != null) {
-                ResourceLocation rl = Block.REGISTRY.getNameForObject(block);
-                if (rl != null) {
-                    compound.setString("DisplayTile", rl.toString());
-                }
-            }
-        }
-        if (!compound.hasKey("inTile", 8) && compound.hasKey("inTile", 99)) {
-            Block block = LegacyIds.block(compound.getByte("inTile") & 0xFF);
-            if (block != null) {
-                ResourceLocation rl = Block.REGISTRY.getNameForObject(block);
-                if (rl != null) {
-                    compound.setString("inTile", rl.toString());
-                }
-            }
-        }
-        if (compound.hasKey("ProfessionName", 8)) {
-            VillagerRegistry.VillagerProfession prof = ForgeRegistries.VILLAGER_PROFESSIONS.getValue(
-                new ResourceLocation(compound.getString("ProfessionName")));
-            if (prof != null) {
-                compound.setInteger("Profession", VillagerRegistry.getId(prof));
-            }
-        }
-        return compound;
-    }
-
+    /* By class, not by tag: other mods use the same tag names for their own data. */
     public static void beforeTileEntityRead(TileEntity te, NBTTagCompound compound) {
-        if (te instanceof TileEntityBeacon ||
-            te instanceof TileEntityPiston ||
-            te instanceof TileEntityFlowerPot ||
-            te instanceof BlockJukebox.TileEntityJukebox) {
-            fixBlockEntityTag(compound);
+        switch (te) {
+            case TileEntityBeacon ignored -> {
+                fixBeaconEffectTag(compound, "PrimaryName", "Primary");
+                fixBeaconEffectTag(compound, "SecondaryName", "Secondary");
+            }
+            case TileEntityPiston ignored -> fixPistonTag(compound);
+            case TileEntityFlowerPot ignored -> fixFlowerPotTag(compound);
+            case BlockJukebox.TileEntityJukebox ignored -> fixJukeboxTag(compound);
+            default -> { }
         }
     }
 
@@ -225,8 +112,18 @@ public final class IdDataFixers {
         }
     }
 
+    /* By class, like {@link #beforeTileEntityRead}. */
     public static void beforeEntityRead(Entity entity, NBTTagCompound compound) {
-        fixEntityTag(compound);
+        switch (entity) {
+            case EntityFallingBlock ignored -> fixFallingBlockTag(compound);
+            case EntityEnderman ignored -> fixBlockTag(compound, "carried", 0xFFFF);
+            case EntityMinecart ignored -> fixBlockTag(compound, "DisplayTile", -1);
+            case EntityArrow ignored -> fixBlockTag(compound, "inTile", 0xFF);
+            case EntityThrowable ignored -> fixBlockTag(compound, "inTile", 0xFF);
+            case EntityVillager ignored -> fixProfessionTag(compound);
+            case EntityZombieVillager ignored -> fixProfessionTag(compound);
+            default -> { }
+        }
     }
 
     public static void afterEntityRead(Entity entity, NBTTagCompound compound) {
@@ -265,6 +162,83 @@ public final class IdDataFixers {
                     "inBlockState",
                     NBTUtil.writeBlockState(new NBTTagCompound(), b.getStateFromMeta(compound.getByte("inData") & 0xFF))
                 );
+            }
+        }
+    }
+
+    private static void fixJukeboxTag(NBTTagCompound compound) {
+        if (compound.hasKey("RecordItem", 10) || compound.getInteger("Record") <= 0) {
+            return;
+        }
+        Item record = LegacyIds.item(compound.getInteger("Record"));
+        if (record != null) {
+            compound.setTag("RecordItem", new ItemStack(record).writeToNBT(new NBTTagCompound()));
+            compound.removeTag("Record");
+        }
+    }
+
+    private static void fixFlowerPotTag(NBTTagCompound compound) {
+        if (!compound.hasKey("Item", 99)) {
+            return;
+        }
+        Item item = LegacyIds.item(compound.getInteger("Item"));
+        ResourceLocation name = item == null ? null : Item.REGISTRY.getNameForObject(item);
+        if (name != null) {
+            compound.setString("Item", name.toString());
+        }
+    }
+
+    private static void fixPistonTag(NBTTagCompound compound) {
+        if (compound.hasKey("blockState", 10)) {
+            IBlockState state = NBTUtil.readBlockState(compound.getCompoundTag("blockState"));
+            compound.setInteger("blockId", Block.getIdFromBlock(state.getBlock()));
+            compound.setInteger("blockData", state.getBlock().getMetaFromState(state));
+        } else if (compound.hasKey("blockId", 99)) {
+            Block block = LegacyIds.block(compound.getInteger("blockId"));
+            if (block != null && block != Blocks.AIR) {
+                IBlockState state = block.getStateFromMeta(compound.getInteger("blockData"));
+                compound.setInteger("blockId", Block.getIdFromBlock(block));
+                compound.setTag("blockState", NBTUtil.writeBlockState(new NBTTagCompound(), state));
+            } else {
+                compound.setInteger("blockId", 0);
+            }
+        }
+    }
+
+    private static void fixFallingBlockTag(NBTTagCompound compound) {
+        if (!compound.hasKey("Block", 8)) {
+            if (compound.hasKey("TileID", 99)) {
+                compound.setInteger("Block", compound.getInteger("TileID"));
+            } else if (compound.hasKey("Tile", 99)) {
+                compound.setInteger("Block", compound.getByte("Tile") & 0xFF);
+            } else {
+                return;
+            }
+            fixBlockTag(compound, "Block", -1);
+        }
+        if (Block.getBlockFromName(compound.getString("Block")) == null) {
+            compound.setString("Block", "minecraft:sand");
+        }
+    }
+
+    /* A numeric block id under {@code key} becomes the block's name. */
+    private static void fixBlockTag(NBTTagCompound compound, String key, int mask) {
+        if (!compound.hasKey(key, 99)) {
+            return;
+        }
+        Block block = LegacyIds.block(compound.getInteger(key) & mask);
+        ResourceLocation name = block == null ? null : Block.REGISTRY.getNameForObject(block);
+        if (name != null) {
+            compound.setString(key, name.toString());
+        }
+    }
+
+    private static void fixProfessionTag(NBTTagCompound compound) {
+        if (compound.hasKey("ProfessionName", 8)) {
+            VillagerRegistry.VillagerProfession profession = ForgeRegistries.VILLAGER_PROFESSIONS.getValue(
+                new ResourceLocation(compound.getString("ProfessionName")));
+            if (profession != null) {
+                compound.setInteger("Profession", VillagerRegistry.getId(profession));
             }
         }
     }
