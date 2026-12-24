@@ -38,6 +38,8 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 
+import com.cleanroommc.cleanroom.common.id.LegacyIds;
+import com.cleanroommc.cleanroom.common.id.WorldNames;
 import com.cleanroommc.common.CleanroomVersion;
 import net.minecraft.crash.CrashReport;
 import net.minecraft.crash.CrashReportCategory;
@@ -519,6 +521,8 @@ public class FMLCommonHandler
 
     public void handleServerStopped()
     {
+        WorldNames.clear();
+        LegacyIds.clear(); // the next world opened in this session may have a different table, or none
         sidedDelegate.serverStopped();
         MinecraftServer server = getMinecraftServerInstance();
         Loader.instance().serverStopped();

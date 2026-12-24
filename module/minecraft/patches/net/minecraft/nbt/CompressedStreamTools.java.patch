@@ -1,5 +1,14 @@
 --- original/net/minecraft/nbt/CompressedStreamTools.java
 +++ modified/net/minecraft/nbt/CompressedStreamTools.java
+@@ -94,7 +94,7 @@
+     public static NBTTagCompound read(DataInput input, NBTSizeTracker accounter) throws IOException {
+         NBTBase nbtbase = read(input, 0, accounter);
+         if (nbtbase instanceof NBTTagCompound) {
+-            return (NBTTagCompound)nbtbase;
++            return com.cleanroommc.cleanroom.common.id.SavedChunkView.of((NBTTagCompound)nbtbase); // Cleanroom: 1.12 block arrays for mods that read chunks themselves
+         } else {
+             throw new IOException("Root tag must be a named compound tag");
+         }
 @@ -114,11 +114,13 @@
  
      private static NBTBase read(DataInput input, int depth, NBTSizeTracker accounter) throws IOException {

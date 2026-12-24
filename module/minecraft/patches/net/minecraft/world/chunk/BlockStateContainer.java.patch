@@ -1,34 +1,194 @@
 --- original/net/minecraft/world/chunk/BlockStateContainer.java
 +++ modified/net/minecraft/world/chunk/BlockStateContainer.java
-@@ -26,6 +26,9 @@
+@@ -11,43 +11,130 @@
+ import net.minecraftforge.fml.relauncher.SideOnly;
+ 
+ public class BlockStateContainer implements IBlockStatePaletteResizer {
++    private static final long[] EMPTY_STORAGE = new long[0];
+     private static final IBlockStatePalette REGISTRY_BASED_PALETTE = new BlockStatePaletteRegistry();
++    /**
++     * Cleanroom: width of the hash palette, the only one between the 4-bit linear palette and global state ids. Vanilla
++     * also has 5 to 7 bits, but at 4 and 8 no entry straddles two longs and a growing section is repacked only once.
++     */
++    public static final int HASH_PALETTE_MAX_BITS = 8;
+     protected static final IBlockState AIR_BLOCK_STATE = Blocks.AIR.getDefaultState();
+     protected BitArray storage;
+     protected IBlockStatePalette palette;
+-    private int bits;
++    private int bits = -1;
+ 
+     public BlockStateContainer() {
+-        this.setBits(4);
++        // Cleanroom: a fresh container is uniform air, on shared storage until another state is set
++        this.setUniform(AIR_BLOCK_STATE);
      }
  
-     private void setBits(int bitsIn) {
-+        setBits(bitsIn, false);
-+    }
-+    private void setBits(int bitsIn, boolean forceBits) {
-         if (bitsIn != this.bits) {
-             this.bits = bitsIn;
-             if (this.bits <= 4) {
-@@ -36,6 +39,8 @@
-             } else {
-                 this.palette = REGISTRY_BASED_PALETTE;
-                 this.bits = MathHelper.log2DeBruijn(Block.BLOCK_STATE_IDS.size());
-+                if (forceBits)
-+                    this.bits = bitsIn;
-             }
+     private static int getIndex(int x, int y, int z) {
+         return y << 8 | z << 4 | x;
+     }
  
-             this.palette.idFor(AIR_BLOCK_STATE);
-@@ -81,11 +86,15 @@
+-    private void setBits(int bitsIn) {
+-        if (bitsIn != this.bits) {
+-            this.bits = bitsIn;
+-            if (this.bits <= 4) {
+-                this.bits = 4;
+-                this.palette = new BlockStatePaletteLinear(this.bits, this);
+-            } else if (this.bits <= 8) {
+-                this.palette = new BlockStatePaletteHashMap(this.bits, this);
+-            } else {
+-                this.palette = REGISTRY_BASED_PALETTE;
+-                this.bits = MathHelper.log2DeBruijn(Block.BLOCK_STATE_IDS.size());
+-            }
++    /** Cleanroom: starts over at the width that holds {@code bitsIn}, always with its own empty storage */
++    private void setBits(int bitsIn, boolean forceBits) {
++        if (bitsIn <= 4) {
++            this.bits = 4;
++            this.palette = new BlockStatePaletteLinear(this.bits, this);
++        } else if (bitsIn <= HASH_PALETTE_MAX_BITS) {
++            this.bits = HASH_PALETTE_MAX_BITS;
++            this.palette = new BlockStatePaletteHashMap(this.bits, this);
++        } else {
++            this.palette = REGISTRY_BASED_PALETTE;
++            this.bits = forceBits ? bitsIn : MathHelper.log2DeBruijn(Block.BLOCK_STATE_IDS.size());
++        }
+ 
+-            this.palette.idFor(AIR_BLOCK_STATE);
+-            this.storage = new BitArray(this.bits, 4096);
++        this.palette.idFor(AIR_BLOCK_STATE);
++        this.storage = new BitArray(this.bits, 4096);
++    }
++
++    /**
++     * Cleanroom: makes every cell {@code state}. Looks like any 4-bit section to code reading the fields directly (entry 0 is
++     * air, as in vanilla), but the storage is one all sections share until {@link #set} needs to change a cell.
++     */
++    private void setUniform(@Nullable IBlockState state) {
++        this.bits = 4;
++        this.palette = new BlockStatePaletteLinear(this.bits, this);
++        this.palette.idFor(AIR_BLOCK_STATE);
++        boolean air = state == null || state == AIR_BLOCK_STATE;
++        if (!air) {
++            this.palette.idFor(state);
+         }
++        this.storage = air ? UniformStorage.AIR : UniformStorage.FIRST_STATE;
+     }
+ 
++    /** Cleanroom: whether every cell is known to hold the same state, so that no storage of its own exists */
++    public boolean isUniform() {
++        return this.storage instanceof UniformStorage;
++    }
++
++    private int uniformEntry() {
++        return this.storage == UniformStorage.AIR ? 0 : 1;
++    }
++
++    /** Cleanroom: bits per entry in {@link #getRawStorage()}, for the save format (com.cleanroommc.cleanroom.common.id.SectionBlockFormat) */
++    public int getRawBits() {
++        return this.bits;
++    }
++
++    /** Cleanroom: the packed palette indices (or global state ids above 8 bits). Read-only while {@link #isUniform()} */
++    public BitArray getRawStorage() {
++        return this.storage;
++    }
++
++    /**
++     * Cleanroom: the states of the section's own palette by storage value, or null above 8 bits (global state ids). Only the
++     * one state of a {@linkplain #isUniform() uniform} section.
++     */
++    @Nullable
++    public IBlockState[] getLocalPalette() {
++        if (this.bits > 8) {
++            return null;
++        }
++        if (this.isUniform()) {
++            return new IBlockState[] { this.get(0) };
++        }
++        java.util.List<IBlockState> states = new java.util.ArrayList<>();
++        for (IBlockState state = this.palette.getBlockState(0); state != null; state = this.palette.getBlockState(states.size())) {
++            states.add(state);
++        }
++        return states.toArray(new IBlockState[0]);
++    }
++
++    /**
++     * Cleanroom: starts this container over with {@code entries} as its palette, wide enough for indices of {@code bits} bits,
++     * so storage value {@code i} means {@code entries[i]}; the caller then fills {@link #getRawStorage()}, which may be wider
++     * ({@link #getRawBits()}). At 0 bits the one entry fills the section and there is nothing left to do. False if the palette
++     * can't take the entries in that order (entry 0 must be air, the palette's first entry); the container is then all air and
++     * must be filled with {@code set}.
++     */
++    public boolean loadLocalPalette(IBlockState[] entries, int bits) {
++        if (bits == 0) {
++            if (entries.length != 1) {
++                return false;
++            }
++            this.setUniform(entries[0]);
++            return true;
++        }
++        if (bits > 8 || entries.length == 0 || entries.length > 1 << Math.max(bits, 4) || entries[0] != AIR_BLOCK_STATE) {
++            return false;
++        }
++        this.setBits(bits, false);
++        for (int i = 1; i < entries.length; i++) {
++            if (this.palette.idFor(entries[i]) != i) {
++                this.setUniform(AIR_BLOCK_STATE);
++                return false;
++            }
++        }
++        return true;
++    }
++
+     @Override
+     public int onResize(int bits, IBlockState state) {
+         BitArray bitarray = this.storage;
+         IBlockStatePalette iblockstatepalette = this.palette;
+-        this.setBits(bits);
++        this.setBits(bits, false);
+ 
+         for (int i = 0; i < bitarray.size(); i++) {
+             IBlockState iblockstate = iblockstatepalette.getBlockState(bitarray.getAt(i));
+@@ -65,6 +152,12 @@
+ 
+     protected void set(int index, IBlockState state) {
+         int i = this.palette.idFor(state);
++        if (this.isUniform()) {
++            if (i == this.uniformEntry()) {
++                return;
++            }
++            this.storage = ((UniformStorage) this.storage).copy();
++        }
+         this.storage.setAt(index, i);
+     }
+ 
+@@ -80,59 +173,92 @@
+     @SideOnly(Side.CLIENT)
      public void read(PacketBuffer buf) {
          int i = buf.readByte();
-         if (this.bits != i) {
+-        if (this.bits != i) {
 -            this.setBits(i);
-+            this.setBits(i, true); //Forge, Force bit density to fix network issues, resize below if needed.
++        if (i == 0) {
++            // Cleanroom: a uniform section is its one state id and an empty array
++            this.setUniform(Block.getStateById(buf.readVarInt()));
++            buf.readLongArray(EMPTY_STORAGE);
++            return;
          }
++        if (this.bits != i || this.isUniform()) {
++            this.setBits(i, true); //Forge, Force bit density to fix network issues, resize below if needed.
++        }
  
          this.palette.read(buf);
-         buf.readLongArray(this.storage.getBackingLongArray());
+-        buf.readLongArray(this.storage.getBackingLongArray());
++        if (this.bits == i) {
++            buf.readLongArray(this.storage.getBackingLongArray());
++        } else {
++            // Cleanroom: a width only vanilla uses for a palette, widened to the one used here
++            BitArray packed = new BitArray(i, 4096);
++            buf.readLongArray(packed.getBackingLongArray());
++            for (int j = 0; j < 4096; j++) {
++                this.storage.setAt(j, packed.getAt(j));
++            }
++        }
 +
 +        int regSize = MathHelper.log2DeBruijn(Block.BLOCK_STATE_IDS.size());
 +        if (this.palette == REGISTRY_BASED_PALETTE && this.bits != regSize) // Resize bits to fit registry.
@@ -36,3 +196,89 @@
      }
  
      public void write(PacketBuffer buf) {
++        if (this.isUniform()) {
++            buf.writeByte(0);
++            buf.writeVarInt(Block.BLOCK_STATE_IDS.get(this.get(0)));
++            buf.writeLongArray(EMPTY_STORAGE);
++            return;
++        }
+         buf.writeByte(this.bits);
+         this.palette.write(buf);
+         buf.writeLongArray(this.storage.getBackingLongArray());
+     }
+ 
+-    @Nullable
+-    public NibbleArray getDataForNBT(byte[] blockIds, NibbleArray data) {
+-        NibbleArray nibblearray = null;
+-
+-        for (int i = 0; i < 4096; i++) {
+-            int j = Block.BLOCK_STATE_IDS.get(this.get(i));
+-            int k = i & 15;
+-            int l = i >> 8 & 15;
+-            int i1 = i >> 4 & 15;
+-            if ((j >> 12 & 15) != 0) {
+-                if (nibblearray == null) {
+-                    nibblearray = new NibbleArray();
+-                }
+-
+-                nibblearray.set(k, l, i1, j >> 12 & 15);
+-            }
+-
+-            blockIds[i] = (byte)(j >> 4 & 0xFF);
+-            data.set(k, l, i1, j & 15);
+-        }
+-
+-        return nibblearray;
+-    }
+-
+     public void setDataFromNBT(byte[] blockIds, NibbleArray data, @Nullable NibbleArray blockIdExtension) {
++        if (com.cleanroommc.cleanroom.common.id.SavedChunkView.load(blockIds, data, blockIdExtension, this)) return; // Cleanroom: arrays we made up for a chunk saved by name
+         for (int i = 0; i < 4096; i++) {
+             int j = i & 15;
+             int k = i >> 8 & 15;
+             int l = i >> 4 & 15;
+             int i1 = blockIdExtension == null ? 0 : blockIdExtension.get(j, k, l);
+             int j1 = i1 << 12 | (blockIds[i] & 255) << 4 | data.get(j, k, l);
+-            this.set(i, Block.BLOCK_STATE_IDS.getByValue(j1));
++            // Cleanroom: the stored id << 4 | meta is a Forge-era id; resolve it through the world's
++            // saved name table so modded blocks decode correctly under derived numbering
++            Block block = com.cleanroommc.cleanroom.common.id.LegacyIds.block(j1 >> 4);
++            this.set(i, block == null ? null : block.getStateFromMeta(j1 & 15));
+         }
+     }
+ 
+     public int getSerializedSize() {
++        if (this.isUniform()) {
++            return 1 + PacketBuffer.getVarIntSize(Block.BLOCK_STATE_IDS.get(this.get(0))) + PacketBuffer.getVarIntSize(0);
++        }
+         return 1
+             + this.palette.getSerializedSize()
+             + PacketBuffer.getVarIntSize(this.storage.size())
+             + this.storage.getBackingLongArray().length * 8;
+     }
++
++    /**
++     * Cleanroom: the packed storage of every uniform section, a whole section of palette entry 0 (air) or 1 (the first other
++     * state). Only a copy may be written to.
++     */
++    private static final class UniformStorage extends BitArray {
++        private static final UniformStorage AIR = new UniformStorage(0L);
++        private static final UniformStorage FIRST_STATE = new UniformStorage(0x1111111111111111L);
++
++        private UniformStorage(long word) {
++            super(4, 4096);
++            java.util.Arrays.fill(this.getBackingLongArray(), word);
++        }
++
++        private BitArray copy() {
++            BitArray copy = new BitArray(4, 4096);
++            System.arraycopy(this.getBackingLongArray(), 0, copy.getBackingLongArray(), 0, copy.getBackingLongArray().length);
++            return copy;
++        }
++
++        @Override
++        public void setAt(int index, int value) {
++            throw new UnsupportedOperationException("This storage is shared by every uniform chunk section. Use BlockStateContainer.set.");
++        }
++    }
+ }
