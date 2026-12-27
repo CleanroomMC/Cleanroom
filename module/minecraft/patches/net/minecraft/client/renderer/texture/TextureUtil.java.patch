@@ -44,3 +44,12 @@
          if (mipmapLevels >= 0) {
              GlStateManager.glTexParameteri(3553, 33085, mipmapLevels);
              GlStateManager.glTexParameteri(3553, 33082, 0);
+@@ -205,7 +210,7 @@
+     private static void uploadTextureImageSubImpl(BufferedImage p_110993_0_, int p_110993_1_, int p_110993_2_, boolean p_110993_3_, boolean p_110993_4_) {
+         int i = p_110993_0_.getWidth();
+         int j = p_110993_0_.getHeight();
+-        int k = 4194304 / i;
++        int k = Math.min(j, DATA_BUFFER.capacity() / i);
+         int[] aint = new int[k * i];
+         setTextureBlurred(p_110993_3_);
+         setTextureClamped(p_110993_4_);
