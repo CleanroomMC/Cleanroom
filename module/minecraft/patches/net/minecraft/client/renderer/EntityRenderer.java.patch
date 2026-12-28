@@ -102,6 +102,15 @@
                      if (this.mc.player.isPotionActive(MobEffects.NIGHT_VISION)) {
                          float f17 = this.getNightVisionBrightness(this.mc.player, partialTicks);
                          float f14 = 1.0F / f10;
+@@ -902,7 +913,7 @@
+             this.mc.mouseHelper.mouseXYChange();
+             this.mc.getTutorial().handleMouse(this.mc.mouseHelper);
+             float f = this.mc.gameSettings.mouseSensitivity * 0.6F + 0.2F;
+-            float f1 = f * f * f * 8.0F;
++            float f1 = com.cleanroommc.client.input.gamepad.GamepadHandler.hookMouseXYChange(this.mc.mouseHelper) ? 1.0F : f * f * f * 8.0F;
+             float f2 = this.mc.mouseHelper.deltaX * f1;
+             float f3 = this.mc.mouseHelper.deltaY * f1;
+             int i = 1;
 @@ -917,11 +928,11 @@
                  this.smoothCamPartialTicks = partialTicks;
                  f2 = this.smoothCamFilterX * f4;
