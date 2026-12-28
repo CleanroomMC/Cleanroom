@@ -114,7 +114,7 @@
      @Override
      protected void keyTyped(char typedChar, int keyCode) throws IOException {
 -        if (keyCode == 1 || keyCode == this.mc.gameSettings.keyBindInventory.getKeyCode()) {
-+        if (keyCode == 1 || this.mc.gameSettings.keyBindInventory.isActiveAndMatches(keyCode)) {
++        if (this.mc.gameSettings.keyBindReturn.isActiveAndMatches(keyCode) || this.mc.gameSettings.keyBindInventory.isActiveAndMatches(keyCode)) {
              this.mc.player.closeScreen();
          }
  

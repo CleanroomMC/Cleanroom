@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/gui/GuiWinGame.java
++++ modified/net/minecraft/client/gui/GuiWinGame.java
+@@ -56,7 +56,7 @@
+     /** Fired when a key is typed (except F11 which toggles full screen). This is the equivalent of KeyListener.keyTyped(KeyEvent e). Args : character (character on the key), keyCode (lwjgl Keyboard key code) */
+     @Override
+     protected void keyTyped(char typedChar, int keyCode) throws IOException {
+-        if (keyCode == 1) {
++        if (this.mc.gameSettings.keyBindReturn.isActiveAndMatches(keyCode)) {
+             this.sendRespawnPacket();
+         }
+     }
