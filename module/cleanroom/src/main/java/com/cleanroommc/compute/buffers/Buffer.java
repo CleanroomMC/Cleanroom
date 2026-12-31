@@ -67,22 +67,18 @@ public class Buffer extends SmartPointer {
         super();
 
         long openCLFlags = 0;
-        boolean canRead = false;
-        boolean canWrite = false;
 
         for (BufferFlags flag : flags) {
             Preconditions.checkNotNull(flag);
             openCLFlags |= flag.flags;
-            canRead |= flag.canRead;
-            canWrite |= flag.canWrite;
             this.flags.add(flag);
         }
 
         this.parent = null;
         this.size = size;
         this.glBuffer = null;
-        this.canRead = canRead;
-        this.canWrite = canWrite;
+        this.canRead = !this.flags.contains(BufferFlags.HOST_WRITE_ONLY) && !this.flags.contains(BufferFlags.NO_ACCESS);
+        this.canWrite = !this.flags.contains(BufferFlags.HOST_READ_ONLY) && !this.flags.contains(BufferFlags.NO_ACCESS);
 
         try (MemoryStack substack = stack.push()) {
             IntBuffer err = substack.mallocInt(1);
@@ -120,14 +116,10 @@ public class Buffer extends SmartPointer {
         super();
 
         long openCLFlags = CL10.CL_MEM_COPY_HOST_PTR;
-        boolean canRead = false;
-        boolean canWrite = false;
 
         for (BufferFlags flag : flags) {
             Preconditions.checkNotNull(flag);
             openCLFlags |= flag.flags;
-            canRead |= flag.canRead;
-            canWrite |= flag.canWrite;
             this.flags.add(flag);
         }
 
@@ -141,8 +133,8 @@ public class Buffer extends SmartPointer {
             default -> throw new IllegalArgumentException("Unsupported host memory buffer type.");
         };
         this.glBuffer = null;
-        this.canRead = canRead;
-        this.canWrite = canWrite;
+        this.canRead = !this.flags.contains(BufferFlags.HOST_WRITE_ONLY) && !this.flags.contains(BufferFlags.NO_ACCESS);
+        this.canWrite = !this.flags.contains(BufferFlags.HOST_READ_ONLY) && !this.flags.contains(BufferFlags.NO_ACCESS);
 
         try (MemoryStack substack = stack.push()) {
             IntBuffer err = substack.mallocInt(1);
@@ -192,8 +184,6 @@ public class Buffer extends SmartPointer {
         super();
 
         long openCLFlags = 0;
-        boolean canRead = false;
-        boolean canWrite = false;
 
         for (BufferFlags flag : flags) {
             Preconditions.checkNotNull(flag);
@@ -203,16 +193,14 @@ public class Buffer extends SmartPointer {
             }
 
             openCLFlags |= flag.flags;
-            canRead |= flag.canRead;
-            canWrite |= flag.canWrite;
             this.flags.add(flag);
         }
 
         this.parent = parent;
         this.size = size;
         this.glBuffer = null;
-        this.canRead = canRead;
-        this.canWrite = canWrite;
+        this.canRead = parent.canRead && !this.flags.contains(BufferFlags.HOST_WRITE_ONLY) && !this.flags.contains(BufferFlags.NO_ACCESS);
+        this.canWrite = parent.canWrite && !this.flags.contains(BufferFlags.HOST_READ_ONLY) && !this.flags.contains(BufferFlags.NO_ACCESS);
 
         try (MemoryStack substack = stack.push()) {
             IntBuffer err = substack.mallocInt(1);
@@ -252,22 +240,18 @@ public class Buffer extends SmartPointer {
         super();
 
         long openCLFlags = 0;
-        boolean canRead = false;
-        boolean canWrite = false;
 
         for (BufferFlags flag : flags) {
             Preconditions.checkNotNull(flag);
             openCLFlags |= flag.flags;
-            canRead |= flag.canRead;
-            canWrite |= flag.canWrite;
             this.flags.add(flag);
         }
 
         this.parent = null;
         this.size = size;
         this.glBuffer = null;
-        this.canRead = canRead;
-        this.canWrite = canWrite;
+        this.canRead = !this.flags.contains(BufferFlags.HOST_WRITE_ONLY) && !this.flags.contains(BufferFlags.NO_ACCESS);
+        this.canWrite = !this.flags.contains(BufferFlags.HOST_READ_ONLY) && !this.flags.contains(BufferFlags.NO_ACCESS);
 
         try (MemoryStack substack = MemoryStack.stackPush()) {
             IntBuffer err = substack.mallocInt(1);
@@ -303,14 +287,10 @@ public class Buffer extends SmartPointer {
         super();
 
         long openCLFlags = CL10.CL_MEM_COPY_HOST_PTR;
-        boolean canRead = false;
-        boolean canWrite = false;
 
         for (BufferFlags flag : flags) {
             Preconditions.checkNotNull(flag);
             openCLFlags |= flag.flags;
-            canRead |= flag.canRead;
-            canWrite |= flag.canWrite;
             this.flags.add(flag);
         }
 
@@ -324,8 +304,8 @@ public class Buffer extends SmartPointer {
             default -> throw new IllegalArgumentException("Unsupported host memory buffer type.");
         };
         this.glBuffer = null;
-        this.canRead = canRead;
-        this.canWrite = canWrite;
+        this.canRead = !this.flags.contains(BufferFlags.HOST_WRITE_ONLY) && !this.flags.contains(BufferFlags.NO_ACCESS);
+        this.canWrite = !this.flags.contains(BufferFlags.HOST_READ_ONLY) && !this.flags.contains(BufferFlags.NO_ACCESS);
 
         try (MemoryStack substack = MemoryStack.stackPush()) {
             IntBuffer err = substack.mallocInt(1);
@@ -373,8 +353,6 @@ public class Buffer extends SmartPointer {
         super();
 
         long openCLFlags = 0;
-        boolean canRead = false;
-        boolean canWrite = false;
 
         for (BufferFlags flag : flags) {
             Preconditions.checkNotNull(flag);
@@ -384,15 +362,13 @@ public class Buffer extends SmartPointer {
             }
 
             openCLFlags |= flag.flags;
-            canRead |= flag.canRead;
-            canWrite |= flag.canWrite;
             this.flags.add(flag);
         }
 
         this.parent = parent;
         this.size = size;
-        this.canRead = canRead;
-        this.canWrite = canWrite;
+        this.canRead = parent.canRead && !this.flags.contains(BufferFlags.HOST_WRITE_ONLY) && !this.flags.contains(BufferFlags.NO_ACCESS);
+        this.canWrite = parent.canWrite && !this.flags.contains(BufferFlags.HOST_READ_ONLY) && !this.flags.contains(BufferFlags.NO_ACCESS);
         this.glBuffer = null;
 
         try (MemoryStack substack = MemoryStack.stackPush()) {
@@ -435,24 +411,21 @@ public class Buffer extends SmartPointer {
         super();
 
         long openCLFlags = 0;
-        boolean canRead = false;
-        boolean canWrite = false;
 
         for (BufferFlags flag : flags) {
             Preconditions.checkNotNull(flag);
             Preconditions.checkArgument(flag.ordinal() < 3, "Flag %s is not allowed for GL buffers.", flag);
 
             openCLFlags |= flag.flags;
-            canRead |= flag.canRead;
-            canWrite |= flag.canWrite;
             this.flags.add(flag);
         }
 
         this.parent = null;
         this.size = -1;
         this.glBuffer = glBuffer;
-        this.canRead = canRead;
-        this.canWrite = canWrite;
+        // GL buffers accept only kernel access flags.
+        this.canRead = true;
+        this.canWrite = true;
 
         int[] err = new int[1];
 
