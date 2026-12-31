@@ -24,6 +24,7 @@ import com.cleanroommc.client.modlist.screen.widget.ModListIconButton;
 import com.cleanroommc.client.modlist.screen.widget.ModListSelection;
 import com.cleanroommc.client.modlist.screen.widget.ModListTextButton;
 import com.cleanroommc.client.modlist.screen.widget.ModListTextField;
+import com.cleanroommc.client.render.RenderStateGuard;
 
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import org.apache.commons.lang3.mutable.MutableBoolean;
@@ -1061,6 +1062,7 @@ public class ModListScreen extends GuiScreen implements DropdownMenuHandler {
         private ItemStack itemIcon;
         private boolean bannerLoaded;
         private boolean iconLoaded;
+        private boolean itemIconFallback;
 
         private ModData(IModData modData) {
             this.modData = modData;
@@ -1323,6 +1325,10 @@ public class ModListScreen extends GuiScreen implements DropdownMenuHandler {
                 return;
             }
 
+            if (this.cachedData.itemIcon == null || this.cachedData.itemIcon.isEmpty()) {
+                return;
+            }
+
             GlStateManager.enableDepth();
             GlStateManager.enableRescaleNormal();
             RenderHelper.enableGUIStandardItemLighting();
@@ -1332,8 +1338,9 @@ public class ModListScreen extends GuiScreen implements DropdownMenuHandler {
             ModListScreen.this.zLevel = 300.0F;
             ModListScreen.this.itemRender.zLevel = 300.0F;
 
-            try {
+            try (RenderStateGuard guard = RenderStateGuard.begin(ModListScreen.this.mc)) {
                 ModListScreen.this.itemRender.renderItemAndEffectIntoGUI(this.cachedData.itemIcon, left + 4, top + 2);
+                guard.complete();
             } catch (Exception e) {
                 // Attempt to catch exceptions when rendering item. Sometime level instance isn't checked for null
                 ModListConstants.LOG.error(
@@ -1341,17 +1348,23 @@ public class ModListScreen extends GuiScreen implements DropdownMenuHandler {
                         "To avoid issues, consider adding the mod to forceDefaultIconList",
                     this.cachedData.itemIcon.toString(), this.data.getModId(), e
                 );
-                this.cachedData.itemIcon = new ItemStack(Blocks.GRASS);
+                if (!this.cachedData.itemIconFallback &&
+                    this.cachedData.itemIcon.getItem() != Item.getItemFromBlock(Blocks.GRASS)) {
+                    this.cachedData.itemIconFallback = true;
+                    this.cachedData.itemIcon = new ItemStack(Blocks.GRASS);
+                } else {
+                    this.cachedData.itemIcon = ItemStack.EMPTY;
+                }
+            } finally {
+                ModListScreen.this.zLevel = screenZ;
+                ModListScreen.this.itemRender.zLevel = itemRenderZ;
+
+                RenderHelper.disableStandardItemLighting();
+                GlStateManager.disableRescaleNormal();
+                GlStateManager.disableDepth();
+
+                GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
             }
-
-            ModListScreen.this.zLevel = screenZ;
-            ModListScreen.this.itemRender.zLevel = itemRenderZ;
-
-            RenderHelper.disableStandardItemLighting();
-            GlStateManager.disableRescaleNormal();
-            GlStateManager.disableDepth();
-
-            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         }
 
         private void loadItemIcon() {
