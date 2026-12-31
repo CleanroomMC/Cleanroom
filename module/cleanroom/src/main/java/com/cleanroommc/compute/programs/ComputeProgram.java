@@ -11,6 +11,7 @@ import com.cleanroommc.compute.types.OpenCLTypeDeserializer;
 import com.cleanroommc.kirino.utils.MinecraftResourceUtils;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableMap;
+import com.google.common.graph.Traverser;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.annotations.SerializedName;
@@ -97,14 +98,18 @@ public class ComputeProgram implements Closeable {
         PointerBuffer paths = null;
         PointerBuffer libraryHandles = null;
         if (!dependencies.isEmpty()) {
-            paths = stack.mallocPointer(dependencies.size());
-            libraryHandles = stack.mallocPointer(dependencies.size());
-            for (ResourceLocation rl : dependencies) {
-                String fname = String.format("%s/%s", rl.getNamespace(), rl.getPath());
-                ByteBuffer buf = stack.UTF8(fname);
-                paths.put(buf);
-                for (long library : Compute.instance().getOrCreateLibraries(rl, stack))
-                    libraryHandles.put(library);
+            Compute compute = Compute.instance();
+            for (ResourceLocation rl : dependencies)
+                compute.getOrCreateLibraries(rl, stack);
+
+            // clCompileProgram pairs each header with the include name at the same index.
+            List<ResourceLocation> headers = new ObjectArrayList<>();
+            Traverser.forGraph(compute.dependencyGraph).breadthFirst(dependencies).forEach(headers::add);
+            paths = stack.mallocPointer(headers.size());
+            libraryHandles = stack.mallocPointer(headers.size());
+            for (ResourceLocation header : headers) {
+                paths.put(stack.UTF8(header.getNamespace() + "/" + header.getPath()));
+                libraryHandles.put(compute.libraries.get(header).longValue());
             }
             libraryHandles.flip();
             paths.flip();
