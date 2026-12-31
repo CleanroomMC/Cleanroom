@@ -4,6 +4,7 @@ import com.cleanroommc.compute.errors.InvalidPlatformError;
 import com.cleanroommc.compute.errors.UnavaliableDeviceError;
 import com.cleanroommc.compute.events.RegisterComputeProgramsEvent;
 import it.unimi.dsi.fastutil.PriorityQueue;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectHeapPriorityQueue;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.relauncher.Side;
@@ -22,6 +23,7 @@ import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Comparator;
+import java.util.List;
 
 /**
  * <p><i>Internal Class</i></p>
@@ -72,28 +74,8 @@ public class ComputeSetup {
                 CL10.clGetDeviceIDs(platform.pointer, CL10.CL_DEVICE_TYPE_DEFAULT, devices, new int[]{1});
             }
             devices.rewind();
-            LOGGER.info("Creating OpenCL Context");
-            IntBuffer erret = stack.mallocInt(1);
-            PointerBuffer properties = stack.mallocPointer(3 + (client ? 4 : 0));
-            properties.put(CL10.CL_CONTEXT_PLATFORM);
-            properties.put(platform.pointer);
-            if (client) {
-                LOGGER.info("Attaching OpenGL Context");
-                appendGLContexts(properties);
-            }
-            properties.put(0);
-            properties.rewind();
-            final long ctx = CL10.clCreateContext(properties, devices, null, 0, erret);
-            if (ctx < 0) {
-                switch(erret.get(0)) {
-                    case CL10.CL_INVALID_PLATFORM -> throw new InvalidPlatformError(String.format("Platform %s is invalid.", platform.name));
-                    case CL10.CL_DEVICE_NOT_AVAILABLE -> throw new UnavaliableDeviceError("Device is not available.");
-                    case CL10.CL_OUT_OF_RESOURCES, CL10.CL_OUT_OF_HOST_MEMORY -> throw new OutOfMemoryError("Not enough resources available to create OpenCL context.");
-                    default -> throw new Error(String.format("Could not initialize OpenCL, error code %d", erret.get(0)));
-                }
-            }
-            Device[] deviceArray = new Device[devices.capacity()];
-            for (int i = 0; i < deviceArray.length; i++) {
+            List<Device> deviceArray = new ObjectArrayList<>(devices.capacity());
+            for (int i = 0; i < devices.capacity(); i++) {
                 long deviceHandle = devices.get(i);
                 CLCapabilities deviceCapabilities = CL.createDeviceCapabilities(deviceHandle, platformCapabilities);
 
@@ -127,21 +109,50 @@ public class ComputeSetup {
                     pipeSupport = error == CL10.CL_SUCCESS && supported.get(0) != 0;
                 }
 
-                deviceArray[i] = new Device(deviceHandle,
-                        deviceCapabilities,
-                        maxWorkItemSizes,
-                        maxWorkGroupSize[0],
-                        imageSupport.get(0) != 0,
-                        deviceCapabilities.cl_khr_mipmap_image,
-                        pipeSupport,
-                        preferredDeviceQueueSize,
-                        maxDeviceQueueSize);
+                boolean supportsGLSharing = deviceCapabilities.cl_khr_gl_sharing | deviceCapabilities.cl_khr_gl_sharing;
+
+                if (client && !supportsGLSharing) {
+                    deviceArray.add(new Device(deviceHandle,
+                            deviceCapabilities,
+                            maxWorkItemSizes,
+                            maxWorkGroupSize[0],
+                            imageSupport.get(0) != 0,
+                            deviceCapabilities.cl_khr_mipmap_image,
+                            pipeSupport,
+                            preferredDeviceQueueSize,
+                            maxDeviceQueueSize));
+                }
+            }
+            PointerBuffer devicesFiltered = stack.mallocPointer(deviceArray.size());
+            for (Device device : deviceArray) {
+                devicesFiltered.put(device.handle());
+            }
+            devicesFiltered.rewind();
+            LOGGER.info("Creating OpenCL Context");
+            IntBuffer erret = stack.mallocInt(1);
+            PointerBuffer properties = stack.mallocPointer(3 + (client ? 4 : 0));
+            properties.put(CL10.CL_CONTEXT_PLATFORM);
+            properties.put(platform.pointer);
+            if (client) {
+                LOGGER.info("Attaching OpenGL Context");
+                appendGLContexts(properties);
+            }
+            properties.put(0);
+            properties.rewind();
+            final long ctx = CL10.clCreateContext(properties, devicesFiltered, null, 0, erret);
+            if (ctx < 0) {
+                switch(erret.get(0)) {
+                    case CL10.CL_INVALID_PLATFORM -> throw new InvalidPlatformError(String.format("Platform %s is invalid.", platform.name));
+                    case CL10.CL_DEVICE_NOT_AVAILABLE -> throw new UnavaliableDeviceError("Device is not available.");
+                    case CL10.CL_OUT_OF_RESOURCES, CL10.CL_OUT_OF_HOST_MEMORY -> throw new OutOfMemoryError("Not enough resources available to create OpenCL context.");
+                    default -> throw new Error(String.format("Could not initialize OpenCL, error code %d", erret.get(0)));
+                }
             }
             Compute.init(
                     LOGGER,
                     platformCapabilities,
                     ctx, client,
-                    deviceArray
+                    deviceArray.toArray(Device[]::new)
             );
             MinecraftForge.EVENT_BUS.post(new RegisterComputeProgramsEvent());
             Compute.instance().compilePrograms();
@@ -153,6 +164,8 @@ public class ComputeSetup {
                     CL.destroy();
                 }
             }));
+        } catch (Throwable t) {
+            LOGGER.info("Failed to initialize OpenCL, Cleanroom will continue on without it", t);
         }
         LOGGER.info("OpenCL Setup completed successfully");
     }
