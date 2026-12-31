@@ -17,6 +17,7 @@ import org.lwjgl.opengl.GLX;
 import org.lwjgl.opengl.GLX12;
 import org.lwjgl.opengl.WGL;
 import org.lwjgl.system.MemoryStack;
+import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.sdl.SDLVideo;
 
 import java.nio.ByteBuffer;
@@ -34,7 +35,7 @@ public class ComputeSetup {
     /**
      * Init function
      * @param LOGGER The logger
-     * @param client Is this on client (if yes, turn on GL Sharing)
+     * @param client Whether to try sharing the current OpenGL context.
      * @author EΣrie
      */
     public static void initOpenCL(Logger LOGGER, boolean client) {
@@ -43,12 +44,17 @@ public class ComputeSetup {
             CL.create();
             LOGGER.info("Selecting OpenCL Platform");
             IntBuffer numPlatforms = stack.mallocInt(1);
-            PointerBuffer platforms;
-            CL10.clGetPlatformIDs(null, numPlatforms);
-            platforms = stack.mallocPointer(numPlatforms.get(0));
-            CL10.clGetPlatformIDs(platforms, numPlatforms);
+            if (CL10.clGetPlatformIDs(null, numPlatforms) != CL10.CL_SUCCESS || numPlatforms.get(0) == 0)
+                throw new InvalidPlatformError("No OpenCL platform available.");
+            PointerBuffer platforms = stack.mallocPointer(numPlatforms.get(0));
+            if (CL10.clGetPlatformIDs(platforms, numPlatforms) != CL10.CL_SUCCESS)
+                throw new InvalidPlatformError("Could not enumerate OpenCL platforms.");
             PriorityQueue<Platform> platformSort = new ObjectHeapPriorityQueue<>(numPlatforms.get(0), Comparator.reverseOrder());
+            IntBuffer count = stack.mallocInt(1);
             for (int i = 0; i < numPlatforms.get(0); i++) {
+                if (CL10.clGetDeviceIDs(platforms.get(i), CL10.CL_DEVICE_TYPE_ALL, null, count) != CL10.CL_SUCCESS
+                        || count.get(0) == 0)
+                    continue;
                 String name = getPlatformAttribute(CL10.CL_PLATFORM_NAME, platforms.get(i), stack);
                 String version = getPlatformAttribute(CL10.CL_PLATFORM_VERSION, platforms.get(i), stack);
                 platformSort.enqueue(new Platform(platforms.get(i),
@@ -58,26 +64,89 @@ public class ComputeSetup {
                         name.contains("CUDA") || version.contains("CUDA")
                 ));
             }
+            if (platformSort.isEmpty())
+                throw new UnavaliableDeviceError("No OpenCL devices available.");
             Platform platform = platformSort.first();
             CLCapabilities platformCapabilities = CL.createPlatformCapabilities(platform.pointer);
-            LOGGER.info("Selected OpenCL platform: {}", platform.name.trim());
-            LOGGER.info("Selecting OpenCL Devices");
-            PointerBuffer devices;
-            if (platform.cuda) {
-                IntBuffer deviceCount = stack.mallocInt(1);
-                CL10.clGetDeviceIDs(platform.pointer, CL10.CL_DEVICE_TYPE_GPU, null, deviceCount);
-                devices = stack.mallocPointer(deviceCount.get(0));
-                deviceCount.rewind();
-                CL10.clGetDeviceIDs(platform.pointer, CL10.CL_DEVICE_TYPE_GPU, devices, deviceCount);
-            } else {
-                devices = stack.mallocPointer(1);
-                CL10.clGetDeviceIDs(platform.pointer, CL10.CL_DEVICE_TYPE_DEFAULT, devices, new int[]{1});
+            IntBuffer erret = stack.mallocInt(1);
+            PointerBuffer devices = stack.mallocPointer(1);
+            long sharedContext = 0;
+            CLCapabilities sharedDevice = null;
+            if (client) {
+                boolean apple = org.lwjgl.system.Platform.get() == org.lwjgl.system.Platform.MACOSX;
+                PointerBuffer properties = stack.mallocPointer(7);
+                PointerBuffer size = stack.mallocPointer(1);
+                while (!platformSort.isEmpty()) {
+                    Platform candidate = platformSort.dequeue();
+                    CLCapabilities caps = candidate == platform ? platformCapabilities
+                            : CL.createPlatformCapabilities(candidate.pointer);
+                    if (apple ? !caps.cl_APPLE_gl_sharing || CL.getICD().clGetGLContextInfoAPPLE == 0
+                              : !caps.cl_khr_gl_sharing || CL.getICD().clGetGLContextInfoKHR == 0)
+                        continue;
+
+                    long context = 0;
+                    try {
+                        properties.clear();
+                        if (!apple)
+                            properties.put(CL10.CL_CONTEXT_PLATFORM).put(candidate.pointer);
+                        appendGLContexts(properties);
+                        properties.put(0).flip();
+                        int status;
+                        if (apple) {
+                            // CGL chooses the devices when creating the share-group context.
+                            context = CL10.nclCreateContext(properties.address(), 0, 0, 0, 0, MemoryUtil.memAddress(erret));
+                            if (context == 0 || erret.get(0) != CL10.CL_SUCCESS)
+                                continue;
+                            status = APPLEGLSharing.clGetGLContextInfoAPPLE(context, CGL.CGLGetCurrentContext(),
+                                    APPLEGLSharing.CL_CGL_DEVICE_FOR_CURRENT_VIRTUAL_SCREEN_APPLE, devices, size);
+                        } else {
+                            status = KHRGLSharing.clGetGLContextInfoKHR(properties,
+                                    KHRGLSharing.CL_CURRENT_DEVICE_FOR_GL_CONTEXT_KHR, devices, size);
+                        }
+                        // A successful query may still report that no device matches.
+                        if (status != CL10.CL_SUCCESS || size.get(0) != PointerBuffer.POINTER_SIZE || devices.get(0) == 0)
+                            continue;
+                        CLCapabilities owner = CL.createDeviceCapabilities(devices.get(0), caps);
+                        if (apple ? !owner.cl_APPLE_gl_sharing : !owner.cl_khr_gl_sharing)
+                            continue;
+                        if (!apple) {
+                            context = CL10.clCreateContext(properties, devices, null, 0, erret);
+                            if (context == 0 || erret.get(0) != CL10.CL_SUCCESS)
+                                continue;
+                        }
+                        platform = candidate;
+                        platformCapabilities = caps;
+                        sharedContext = context;
+                        sharedDevice = owner;
+                        break;
+                    } catch (IllegalStateException | LinkageError e) {
+                        LOGGER.debug("Could not share the OpenGL context on {}", candidate.name.trim(), e);
+                    } finally {
+                        if (context != 0 && sharedContext == 0)
+                            CL10.clReleaseContext(context);
+                    }
+                }
             }
-            devices.rewind();
+
+            // Preserve the usual device preference for servers and clients without a GL match.
+            if (sharedContext == 0) {
+                if (client)
+                    LOGGER.info("No matching OpenCL device for OpenGL, continuing without GL sharing");
+                long type = platform.cuda ? CL10.CL_DEVICE_TYPE_GPU : CL10.CL_DEVICE_TYPE_DEFAULT;
+                if (platform.cuda) {
+                    if (CL10.clGetDeviceIDs(platform.pointer, type, null, count) != CL10.CL_SUCCESS || count.get(0) == 0)
+                        throw new UnavaliableDeviceError("No OpenCL GPU available.");
+                    devices = stack.mallocPointer(count.get(0));
+                }
+                if (CL10.clGetDeviceIDs(platform.pointer, type, devices, (IntBuffer) null) != CL10.CL_SUCCESS)
+                    throw new UnavaliableDeviceError("Could not enumerate OpenCL devices.");
+            }
+            LOGGER.info("Selected OpenCL platform: {}", platform.name.trim());
             List<Device> deviceArray = new ObjectArrayList<>(devices.capacity());
             for (int i = 0; i < devices.capacity(); i++) {
                 long deviceHandle = devices.get(i);
-                CLCapabilities deviceCapabilities = CL.createDeviceCapabilities(deviceHandle, platformCapabilities);
+                CLCapabilities deviceCapabilities = sharedDevice != null ? sharedDevice
+                        : CL.createDeviceCapabilities(deviceHandle, platformCapabilities);
 
                 IntBuffer imageSupport = stack.mallocInt(1);
                 CL10.clGetDeviceInfo(deviceHandle, CL10.CL_DEVICE_IMAGE_SUPPORT, imageSupport, null);
@@ -109,38 +178,19 @@ public class ComputeSetup {
                     pipeSupport = error == CL10.CL_SUCCESS && supported.get(0) != 0;
                 }
 
-                boolean supportsGLSharing = deviceCapabilities.cl_khr_gl_sharing | deviceCapabilities.cl_khr_gl_sharing;
-
-                if (client && !supportsGLSharing) {
-                    deviceArray.add(new Device(deviceHandle,
-                            deviceCapabilities,
-                            maxWorkItemSizes,
-                            maxWorkGroupSize[0],
-                            imageSupport.get(0) != 0,
-                            deviceCapabilities.cl_khr_mipmap_image,
-                            pipeSupport,
-                            preferredDeviceQueueSize,
-                            maxDeviceQueueSize));
-                }
+                deviceArray.add(new Device(deviceHandle,
+                        deviceCapabilities,
+                        maxWorkItemSizes,
+                        maxWorkGroupSize[0],
+                        imageSupport.get(0) != 0,
+                        deviceCapabilities.cl_khr_mipmap_image,
+                        pipeSupport,
+                        preferredDeviceQueueSize,
+                        maxDeviceQueueSize));
             }
-            PointerBuffer devicesFiltered = stack.mallocPointer(deviceArray.size());
-            for (Device device : deviceArray) {
-                devicesFiltered.put(device.handle());
-            }
-            devicesFiltered.rewind();
-            LOGGER.info("Creating OpenCL Context");
-            IntBuffer erret = stack.mallocInt(1);
-            PointerBuffer properties = stack.mallocPointer(3 + (client ? 4 : 0));
-            properties.put(CL10.CL_CONTEXT_PLATFORM);
-            properties.put(platform.pointer);
-            if (client) {
-                LOGGER.info("Attaching OpenGL Context");
-                appendGLContexts(properties);
-            }
-            properties.put(0);
-            properties.rewind();
-            final long ctx = CL10.clCreateContext(properties, devicesFiltered, null, 0, erret);
-            if (ctx < 0) {
+            final long ctx = sharedContext != 0 ? sharedContext : CL10.clCreateContext(
+                    stack.pointers(CL10.CL_CONTEXT_PLATFORM, platform.pointer, 0), devices, null, 0, erret);
+            if (ctx == 0 || erret.get(0) != CL10.CL_SUCCESS) {
                 switch(erret.get(0)) {
                     case CL10.CL_INVALID_PLATFORM -> throw new InvalidPlatformError(String.format("Platform %s is invalid.", platform.name));
                     case CL10.CL_DEVICE_NOT_AVAILABLE -> throw new UnavaliableDeviceError("Device is not available.");
@@ -151,7 +201,7 @@ public class ComputeSetup {
             Compute.init(
                     LOGGER,
                     platformCapabilities,
-                    ctx, client,
+                    ctx, sharedContext != 0,
                     deviceArray.toArray(Device[]::new)
             );
             MinecraftForge.EVENT_BUS.post(new RegisterComputeProgramsEvent());
