@@ -7,7 +7,6 @@ import com.cleanroommc.compute.programs.ProgramCacheIntegrityTable;
 import com.cleanroommc.kirino.utils.MinecraftResourceUtils;
 import com.google.common.graph.GraphBuilder;
 import com.google.common.graph.MutableGraph;
-import com.google.common.graph.Traverser;
 import it.unimi.dsi.fastutil.Stack;
 import it.unimi.dsi.fastutil.longs.LongArraySet;
 import it.unimi.dsi.fastutil.objects.Object2ObjectAVLTreeMap;
@@ -22,6 +21,7 @@ import org.lwjgl.system.MemoryStack;
 
 import java.nio.IntBuffer;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
@@ -189,18 +189,22 @@ public class Compute {
      */
     public Long[] getOrCreateLibraries(ResourceLocation rl, MemoryStack stack) {
         Set<Long> found = new LongArraySet();
-        if (libraries.containsKey(rl)) {
-            Traverser<ResourceLocation> dependencies = Traverser.forGraph(dependencyGraph);
-            dependencies.breadthFirst(rl).forEach(dep -> found.add(libraries.get(dep)));
-            found.add(libraries.get(rl));
-            return found.toArray(new Long[0]);
-        }
+        Set<ResourceLocation> visited = new HashSet<>();
         Stack<ResourceLocation> browsable = new ReferenceArrayList<>();
         browsable.push(rl);
+        IntBuffer err_code = stack.mallocInt(1);
         while (!browsable.isEmpty()) {
             ResourceLocation curr = browsable.pop();
-            String src = ComputeProgram.getResourceAsString(new ResourceLocation(curr.getNamespace(), curr.getPath()));
-            IntBuffer err_code = stack.mallocInt(1);
+            if (!visited.add(curr))
+                continue;
+            Long cached = libraries.get(curr);
+            if (cached != null) {
+                found.add(cached);
+                dependencyGraph.successors(curr).forEach(browsable::push);
+                continue;
+            }
+            String src = ComputeProgram.getResourceAsString(curr);
+            Set<ResourceLocation> dependencies = ComputeProgram.getHeadersFromFile(src, curr);
             long program = CL10.clCreateProgramWithSource(Compute.instance().context, src, err_code);
             switch (err_code.get(0)) {
                 case CL10.CL_INVALID_VALUE -> throw new NullPointerException(String.format("Source code of %s is null. ", curr));
@@ -209,10 +213,12 @@ public class Compute {
             }
             libraries.put(curr, program);
             dependencyGraph.addNode(curr);
-            Set<ResourceLocation> dependencies = ComputeProgram.getHeadersFromFile(src, curr);
             for (ResourceLocation dep : dependencies) {
-                browsable.push(dep);
+                // A guarded self-include needs no edge in the dependency graph.
+                if (curr.equals(dep))
+                    continue;
                 dependencyGraph.putEdge(curr, dep);
+                browsable.push(dep);
             }
             found.add(program);
         }
