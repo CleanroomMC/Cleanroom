@@ -140,9 +140,10 @@ public class KernelTest {
         };
         byte[] results = new byte[vals1.length*vals2.length];
         assertDoesNotThrow(() -> {
-            Buffer parent = new Buffer(vals1.length + vals2.length, BufferFlags.READ_WRITE);
+            long secondOffset = Buffer.alignSubBufferOffset(vals1.length);
+            Buffer parent = new Buffer(Math.addExact(secondOffset, vals2.length), BufferFlags.READ_WRITE);
             Buffer v1 = new Buffer(parent, 0, vals1.length, BufferFlags.READ_WRITE);
-            Buffer v2 = new Buffer(parent, vals1.length, vals2.length, BufferFlags.READ_WRITE);
+            Buffer v2 = new Buffer(parent, secondOffset, vals2.length, BufferFlags.READ_WRITE);
             Buffer output = new Buffer(results.length, BufferFlags.READ_WRITE);
             Kernel kernel = program.kernel("byteTest");
             KernelParameterList paramList = new KernelParameterList(kernel);

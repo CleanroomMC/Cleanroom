@@ -7,6 +7,9 @@ import com.cleanroommc.compute.smrtptr.GarbageCollector;
 import com.cleanroommc.compute.smrtptr.SmartPointer;
 import com.cleanroommc.kirino.gl.buffer.GLBuffer;
 import com.google.common.base.Preconditions;
+import com.google.common.base.Supplier;
+import com.google.common.base.Suppliers;
+import com.google.common.math.LongMath;
 import it.unimi.dsi.fastutil.objects.ObjectArraySet;
 import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
 import org.jspecify.annotations.Nullable;
@@ -28,6 +31,26 @@ import java.util.Set;
  * @author EΣrie
  */
 public class Buffer extends SmartPointer {
+
+    // Compute owns one context. Query it lazily, after device selection.
+    private static final Supplier<Long> SUB_BUFFER_ALIGNMENT = Suppliers.memoize(() -> {
+        Preconditions.checkState(Compute.isAvailable(), "OpenCL is not initialized.");
+        var devices = Compute.instance().devices;
+        Preconditions.checkState(devices.length != 0, "No OpenCL devices available.");
+        int[] bits = new int[1];
+        // LCM in bits, including the requirement that the origin be a whole byte.
+        long alignmentBits = Byte.SIZE;
+        for (var device : devices) {
+            int error = CL10.clGetDeviceInfo(device.handle(), CL10.CL_DEVICE_MEM_BASE_ADDR_ALIGN, bits, null);
+            if (error != CL10.CL_SUCCESS)
+                throw new BufferError("Cannot query CL_DEVICE_MEM_BASE_ADDR_ALIGN (OpenCL error " + error + ").");
+            if (bits[0] == 0)
+                throw new BufferError("Device " + device.handle() + " reported zero sub-buffer alignment.");
+            long required = Integer.toUnsignedLong(bits[0]);
+            alignmentBits = Math.multiplyExact(alignmentBits / LongMath.gcd(alignmentBits, required), required);
+        }
+        return alignmentBits / Byte.SIZE;
+    });
 
     private final Cleaner.Cleanable cleanable;
     private final @Nullable Buffer parent;
@@ -165,10 +188,27 @@ public class Buffer extends SmartPointer {
     }
 
     /**
+     * Returns the first valid sub-buffer origin at or after the given byte offset.
+     * Use the result both to size the parent and to place the sub-buffer.
+     * Only the origin needs alignment. The length can be any positive byte count.
+     *
+     * @param offset Minimum byte offset from the beginning of the parent buffer.
+     * @return Aligned byte offset valid for all devices in the context.
+     * @throws IllegalArgumentException if the offset is negative
+     * @throws ArithmeticException if the aligned offset does not fit in a long
+     */
+    public static long alignSubBufferOffset(long offset) {
+        Preconditions.checkArgument(offset >= 0, "Negative sub-buffer offset.");
+        long alignment = SUB_BUFFER_ALIGNMENT.get();
+        long remainder = offset % alignment;
+        return remainder == 0 ? offset : Math.addExact(offset, alignment - remainder);
+    }
+
+    /**
      * Create a sub-buffer
      * @param stack MemoryStack
      * @param parent Parent buffer. This buffer will be divided from said parent.
-     * @param offset Offset in bytes from the beginning of the parent buffer.
+     * @param offset Exact byte offset in the parent. See {@link #alignSubBufferOffset(long)}.
      * @param size Size in bytes of the sub-buffer.
      * @param flags {@link BufferFlags Buffer memory flags}
      * @author EΣrie
@@ -176,8 +216,14 @@ public class Buffer extends SmartPointer {
     public Buffer(MemoryStack stack, Buffer parent, long offset, long size, BufferFlags... flags) {
         Preconditions.checkNotNull(stack);
         Preconditions.checkNotNull(parent);
-        Preconditions.checkArgument(offset + size <= parent.size, "Subbuffer goes outside parent buffer.");
-        Preconditions.checkArgument(size != 0, "Size can not be equal to 0.");
+        Preconditions.checkState(!parent.isClosed(), "Parent buffer is closed.");
+        Preconditions.checkArgument(parent.parent == null, "Cannot subdivide a sub-buffer.");
+        Preconditions.checkArgument(size > 0, "Sub-buffer size must be positive.");
+        Preconditions.checkArgument(offset >= 0 && offset <= (parent.isGLObject() ? Long.MAX_VALUE : parent.size) - size,
+                "Sub-buffer is outside its parent.");
+        long alignment = SUB_BUFFER_ALIGNMENT.get();
+        Preconditions.checkArgument(offset % alignment == 0,
+                "Sub-buffer offset %s must be a multiple of %s bytes. Use Buffer.alignSubBufferOffset(offset).", offset, alignment);
         Preconditions.checkNotNull(flags);
         Preconditions.checkArgument(flags.length != 0, "At least one flag must be provided.");
 
@@ -212,8 +258,14 @@ public class Buffer extends SmartPointer {
             handle = CL11.clCreateSubBuffer(parent.handle, openCLFlags, CL11.CL_BUFFER_CREATE_TYPE_REGION, region, err);
 
             switch (err.get(0)) {
+                case CL10.CL_SUCCESS -> Preconditions.checkState(handle != 0, "OpenCL returned a null sub-buffer.");
+                case CL11.CL_MISALIGNED_SUB_BUFFER_OFFSET ->
+                    throw new IllegalArgumentException("OpenCL rejected sub-buffer offset " + offset + " (alignment " + alignment + " bytes).");
+                case CL10.CL_INVALID_VALUE, CL10.CL_INVALID_BUFFER_SIZE, CL10.CL_INVALID_MEM_OBJECT ->
+                    throw new IllegalArgumentException("Invalid sub-buffer region, parent or flags (OpenCL error " + err.get(0) + ").");
                 case CL10.CL_MEM_OBJECT_ALLOCATION_FAILURE -> throw new BufferError("Can't create buffer, allocation failed.");
                 case CL10.CL_OUT_OF_RESOURCES, CL10.CL_OUT_OF_HOST_MEMORY -> throw new OutOfMemoryError("Not enough resources available to create a buffer.");
+                default -> throw new BufferError("clCreateSubBuffer failed with OpenCL error " + err.get(0));
             }
         }
 
@@ -338,15 +390,21 @@ public class Buffer extends SmartPointer {
     /**
      * Create a sub-buffer
      * @param parent Parent buffer. This buffer will be divided from said parent.
-     * @param offset Offset in bytes from the beginning of the parent buffer.
+     * @param offset Exact byte offset in the parent. See {@link #alignSubBufferOffset(long)}.
      * @param size Size in bytes of the sub-buffer.
      * @param flags {@link BufferFlags Buffer memory flags}
      * @author EΣrie
      */
     public Buffer(Buffer parent, long offset, long size, BufferFlags... flags) {
         Preconditions.checkNotNull(parent);
-        if (!parent.isGLObject()) Preconditions.checkArgument(offset + size <= parent.size, "Subbuffer goes outside parent buffer.");
-        Preconditions.checkArgument(size != 0, "Size can not be equal to 0.");
+        Preconditions.checkState(!parent.isClosed(), "Parent buffer is closed.");
+        Preconditions.checkArgument(parent.parent == null, "Cannot subdivide a sub-buffer.");
+        Preconditions.checkArgument(size > 0, "Sub-buffer size must be positive.");
+        Preconditions.checkArgument(offset >= 0 && offset <= (parent.isGLObject() ? Long.MAX_VALUE : parent.size) - size,
+                "Sub-buffer is outside its parent.");
+        long alignment = SUB_BUFFER_ALIGNMENT.get();
+        Preconditions.checkArgument(offset % alignment == 0,
+                "Sub-buffer offset %s must be a multiple of %s bytes. Use Buffer.alignSubBufferOffset(offset).", offset, alignment);
         Preconditions.checkNotNull(flags);
         Preconditions.checkArgument(flags.length != 0, "At least one flag must be provided.");
 
@@ -381,8 +439,14 @@ public class Buffer extends SmartPointer {
             handle = CL11.clCreateSubBuffer(parent.handle, openCLFlags, CL11.CL_BUFFER_CREATE_TYPE_REGION, region.rewind(), err);
 
             switch (err.get(0)) {
+                case CL10.CL_SUCCESS -> Preconditions.checkState(handle != 0, "OpenCL returned a null sub-buffer.");
+                case CL11.CL_MISALIGNED_SUB_BUFFER_OFFSET ->
+                    throw new IllegalArgumentException("OpenCL rejected sub-buffer offset " + offset + " (alignment " + alignment + " bytes).");
+                case CL10.CL_INVALID_VALUE, CL10.CL_INVALID_BUFFER_SIZE, CL10.CL_INVALID_MEM_OBJECT ->
+                    throw new IllegalArgumentException("Invalid sub-buffer region, parent or flags (OpenCL error " + err.get(0) + ").");
                 case CL10.CL_MEM_OBJECT_ALLOCATION_FAILURE -> throw new BufferError("Can't create buffer, allocation failed.");
                 case CL10.CL_OUT_OF_RESOURCES, CL10.CL_OUT_OF_HOST_MEMORY -> throw new OutOfMemoryError("Not enough resources available to create a buffer.");
+                default -> throw new BufferError("clCreateSubBuffer failed with OpenCL error " + err.get(0));
             }
         }
 

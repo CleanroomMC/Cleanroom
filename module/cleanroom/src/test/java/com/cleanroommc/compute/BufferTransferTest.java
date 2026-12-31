@@ -82,11 +82,11 @@ public class BufferTransferTest {
 
     @Test
     public void subbufferAliasingTest() {
-        int alignment = 1;
+        int alignment = Math.toIntExact(Buffer.alignSubBufferOffset(1));
         for (Device device : Compute.instance().devices) {
             int[] bits = new int[1];
             assertEquals(CL10.CL_SUCCESS, CL10.clGetDeviceInfo(device.handle(), CL10.CL_DEVICE_MEM_BASE_ADDR_ALIGN, bits, null));
-            alignment = Math.max(alignment, bits[0] / 8);
+            assertEquals(0L, (long) alignment * Byte.SIZE % Integer.toUnsignedLong(bits[0]));
         }
         try (MemoryStack stack = MemoryStack.stackPush();
              Buffer parent = new Buffer(stack, alignment + 16, BufferFlags.READ_WRITE);
@@ -101,6 +101,27 @@ public class BufferTransferTest {
                     .buffers.read(parent, result).execute();
             for (int i = 0; i < result.capacity(); i++)
                 assertEquals(i < alignment ? (byte) 0 : expected.get(i - alignment), result.get(i));
+        }
+    }
+
+    @Test
+    public void subBufferAlignmentTest() {
+        long alignment = Buffer.alignSubBufferOffset(1);
+        assertEquals(0, Buffer.alignSubBufferOffset(0));
+        assertEquals(alignment, Buffer.alignSubBufferOffset(alignment));
+        assertEquals(2 * alignment, Buffer.alignSubBufferOffset(alignment + 1));
+        assertThrows(IllegalArgumentException.class, () -> Buffer.alignSubBufferOffset(-1));
+        try (MemoryStack stack = MemoryStack.stackPush();
+             Buffer parent = new Buffer(alignment + 3, BufferFlags.READ_WRITE);
+             Buffer child = new Buffer(parent, alignment, 3, BufferFlags.READ_WRITE)) {
+            assertNotEquals(0L, child.handle);
+            assertEquals(3L, child.size);
+            if (alignment > 1) {
+                assertThrows(IllegalArgumentException.class, () -> new Buffer(parent, alignment - 1, 3, BufferFlags.READ_WRITE));
+                assertThrows(IllegalArgumentException.class, () -> new Buffer(stack, parent, alignment - 1, 3, BufferFlags.READ_WRITE));
+            }
+            assertThrows(IllegalArgumentException.class, () -> new Buffer(parent, alignment, 4, BufferFlags.READ_WRITE));
+            assertThrows(IllegalArgumentException.class, () -> new Buffer(stack, parent, alignment, Long.MAX_VALUE, BufferFlags.READ_WRITE));
         }
     }
 
