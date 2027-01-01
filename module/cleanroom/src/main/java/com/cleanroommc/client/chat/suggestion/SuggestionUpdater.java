@@ -40,17 +40,14 @@ public class SuggestionUpdater implements GuiPageButtonList.GuiResponder {
     private boolean paused;
     private String pausedText;
 
+    private boolean rootCommandsRequested;
+
     public SuggestionUpdater(
         SuggestionList suggestionList, TabCompleter tabCompleter, GuiTextField field, boolean commandBlockMode) {
         this.suggestionList = suggestionList;
         this.tabCompleter = tabCompleter;
         this.field = field;
         this.commandBlockMode = commandBlockMode;
-        Minecraft mc = Minecraft.getMinecraft();
-        if (mc.player != null && mc.player.connection != null) {
-            mc.player.connection.sendPacket(new CPacketTabComplete("/", null, false));
-            this.pendingRequests.add("/");
-        }
     }
 
     /**
@@ -106,6 +103,11 @@ public class SuggestionUpdater implements GuiPageButtonList.GuiResponder {
             this.lastRequest = prefix;
             this.suggestionList.hide();
             return;
+        }
+        if (!this.rootCommandsRequested && mc.player.connection != null) {
+            this.rootCommandsRequested = true;
+            mc.player.connection.sendPacket(new CPacketTabComplete("/", null, false));
+            this.pendingRequests.add("/");
         }
         if (prefix.equals(this.lastRequest)) {
             return;
