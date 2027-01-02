@@ -4,6 +4,8 @@ import com.cleanroommc.compute.programs.ComputeProgram;
 import com.cleanroommc.compute.types.OpenCLType;
 import com.google.gson.annotations.SerializedName;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.Map;
 
 /**
@@ -29,9 +31,8 @@ public class KernelMetadata {
     @SerializedName("work_group_dimensions")
     public int dimensions = 0;
     /**
-     * Key is argument name.
-     * Value is the type.
+     * Optional. Key is argument name, value is the type.
      */
     @SerializedName("arguments")
-    public Map<String, OpenCLType> arguments;
+    public @Nullable Map<String, OpenCLType> arguments;
 }

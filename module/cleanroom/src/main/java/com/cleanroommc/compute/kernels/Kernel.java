@@ -20,14 +20,15 @@ import java.util.stream.LongStream;
 /**
  * Represents an OpenCL kernel, that is: a function that can be executed on a device such as a GPU.
  * @param kernel kernel pointer/handle
- * @param arguments A map of kernel arguments, keyed by argument name.
+ * @param argumentCount number of arguments the compiled kernel takes
+ * @param arguments Argument types the JSON file declares, by name. Empty if it declares none.
  * @param dimensionality Number of dimensions of the NDRange. 0 if it's a task.
  * @param requiresImages Is the OpenCL Image feature required?
  * @param requiresMipmaps Is the OpenCL Mipmapped Image feature required?
  * @param requiresPipes Is the OpenCL Pipe feature required?
  * @author EΣrie
  */
-public record Kernel(long kernel, ImmutableMap<String, OpenCLType> arguments, int dimensionality, boolean requiresImages, boolean requiresMipmaps, boolean requiresPipes) {
+public record Kernel(long kernel, int argumentCount, ImmutableMap<String, OpenCLType> arguments, int dimensionality, boolean requiresImages, boolean requiresMipmaps, boolean requiresPipes) {
     /**
      * Create a kernel from metadata, calls {@link #createKernel(long, KernelMetadata)} internally.
      * @param program Handle of the OpenCL program
@@ -35,7 +36,8 @@ public record Kernel(long kernel, ImmutableMap<String, OpenCLType> arguments, in
      * @author EΣrie
      */
     public Kernel(long program, KernelMetadata meta) {
-        this(createKernel(program, meta), ImmutableMap.copyOf(meta.arguments), meta.dimensions,
+        long kernel = createKernel(program, meta);
+        this(kernel, argumentCount(kernel), meta.arguments == null ? ImmutableMap.of() : ImmutableMap.copyOf(meta.arguments), meta.dimensions,
             meta.parent.requirements.images, meta.parent.requirements.mipmaps, meta.parent.requirements.pipes);
     }
 
@@ -117,6 +119,12 @@ public record Kernel(long kernel, ImmutableMap<String, OpenCLType> arguments, in
             return Commands.enqueue(stack, commandQueue, "clEnqueueTask", glObjects(arguments), null, dependencies,
                     (frame, waitList, event) -> CL10.clEnqueueTask(commandQueue.commandQueue, kernel, waitList, event));
         }
+    }
+
+    private static int argumentCount(long kernel) {
+        int[] count = new int[1];
+        ErrorUtils.check(CL10.clGetKernelInfo(kernel, CL10.CL_KERNEL_NUM_ARGS, count, null), "clGetKernelInfo");
+        return count[0];
     }
 
     private void checkDevice(long device) {

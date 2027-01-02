@@ -130,6 +130,7 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
         Preconditions.checkState(Compute.instance().supportsImages, "Images are not supported.");
         Preconditions.checkState(!(mipLevel > 0) || Compute.instance().supportsMipmaps, "Mipmaps are not supported.");
         Preconditions.checkNotNull(texture);
+        Preconditions.checkState(Compute.instance().glSharing, "OpenCL does not share the OpenGL context.");
         Preconditions.checkNotNull(memoryFlags);
         Preconditions.checkArgument(memoryFlags.ordinal() < 3, "Flag %s is not allowed for GL buffers.", memoryFlags);
 

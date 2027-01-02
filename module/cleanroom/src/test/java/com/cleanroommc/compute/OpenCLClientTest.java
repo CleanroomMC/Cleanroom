@@ -44,7 +44,7 @@ public class OpenCLClientTest implements BeforeAllCallback, InvocationIntercepto
             Bootstrap.register();
             Configuration.OPENCL_EXPLICIT_INIT.set(true);
             ComputeSetup.initOpenCL(LogManager.getLogger("TestLogger"), true);
-            assumeTrue(Compute.isAvailable(), "OpenCL/OpenGL sharing is unavailable.");
+            assumeTrue(Compute.isAvailable() && Compute.instance().glSharing, "OpenCL/OpenGL sharing is unavailable.");
             Loader.instance().setupTestHarness(new DummyModContainer(new ModMetadata()
             {{
                 modId = "cleanroom";

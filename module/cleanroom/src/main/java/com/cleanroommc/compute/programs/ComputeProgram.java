@@ -1,6 +1,12 @@
 package com.cleanroommc.compute.programs;
 
-import com.cleanroommc.compute.errors.ComputeException;
+import java.nio.IntBuffer;
+import com.cleanroommc.compute.utils.ErrorUtils;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.util.StringJoiner;
+import org.lwjgl.system.MemoryUtil;
+import org.jspecify.annotations.Nullable;
 import com.cleanroommc.compute.Compute;
 import com.cleanroommc.compute.Device;
 import com.cleanroommc.compute.errors.CompilationException;
@@ -9,21 +15,14 @@ import com.cleanroommc.compute.kernels.Kernel;
 import com.cleanroommc.compute.kernels.KernelMetadata;
 import com.cleanroommc.compute.types.OpenCLType;
 import com.cleanroommc.compute.types.OpenCLTypeDeserializer;
-import com.cleanroommc.kirino.utils.MinecraftResourceUtils;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableMap;
-import com.google.common.graph.Traverser;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.annotations.SerializedName;
 import it.unimi.dsi.fastutil.objects.Object2ObjectAVLTreeMap;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectArraySet;
-import net.minecraft.launchwrapper.Launch;
 import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fml.common.Loader;
-import net.minecraftforge.fml.common.ModContainer;
-import org.apache.commons.io.IOUtils;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.opencl.CL10;
 import org.lwjgl.opencl.CL12;
@@ -31,13 +30,7 @@ import org.lwjgl.system.MemoryStack;
 
 import java.io.*;
 import java.nio.ByteBuffer;
-import java.nio.CharBuffer;
-import java.nio.IntBuffer;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.FileSystem;
-import java.nio.file.FileSystems;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.*;
 import java.util.List;
 
@@ -50,7 +43,7 @@ public class ComputeProgram implements Closeable {
     private final transient ResourceLocation resourceLocation;
     private final transient ProgramMetadata metadata;
     private transient long programHandle;
-    private transient Map<String, Kernel> kernels;
+    private transient @Nullable Map<String, Kernel> kernels;
 
     /**
      * Create a new ComputeProgram.
@@ -62,97 +55,79 @@ public class ComputeProgram implements Closeable {
     public ComputeProgram(ResourceLocation resourceLocation) {
         this.resourceLocation = resourceLocation;
 
-        try (Reader stream = getResourceUniversal(resourceLocation)) {
-            Gson gson = new GsonBuilder().registerTypeAdapter(OpenCLType.class, new OpenCLTypeDeserializer()).create();
-            metadata = gson.fromJson(stream, ProgramMetadata.class);
-            for (var kernel : metadata.kernels.entrySet()) {
-                kernel.getValue().kernelName = kernel.getKey();
-                kernel.getValue().parent = metadata;
-            }
-        } catch (IOException e) {
-            throw new RuntimeException(String.format("Problem loading compute program %s. ", resourceLocation));
+        String json = getResourceAsString(new ResourceLocation(resourceLocation.getNamespace(), resourceLocation.getPath() + ".json"));
+        Gson gson = new GsonBuilder().registerTypeAdapter(OpenCLType.class, new OpenCLTypeDeserializer()).create();
+        metadata = gson.fromJson(json, ProgramMetadata.class);
+        for (var kernel : metadata.kernels.entrySet()) {
+            kernel.getValue().kernelName = kernel.getKey();
+            kernel.getValue().parent = metadata;
         }
     }
 
     /**
-     * Compiles the program.
-     * @param cache [<i>Unused</i>] Used to check if the program matches the program in cache.
-     * @param stack MemoryStack for temporary variables.
-     * @author EΣrie
-     * @apiNote Write the fucking cache EΣrie.
+     * Compiles and links the program for every device that meets its requirements.
+     *
+     * @throws CompilationException if no device does, or the source does not compile
      */
-    public synchronized void compile(ProgramCacheIntegrityTable cache, MemoryStack stack) {
+    public synchronized void compile(ProgramHeaders headers) {
         if (kernels != null)
             return;
         List<Device> buildDevices = Arrays.stream(Compute.instance().devices)
                 .filter(metadata.requirements::supports).toList();
         if (buildDevices.isEmpty())
             throw new CompilationException("No device satisfies the requirements of " + resourceLocation);
-        IntBuffer err_code = stack.mallocInt(1);
-        String src = getResourceAsString(new ResourceLocation(resourceLocation.getNamespace(), metadata.fname));
-        long program = CL10.clCreateProgramWithSource(Compute.instance().context, src, err_code);
-        switch(err_code.get(0)) {
-            case CL10.CL_INVALID_VALUE -> throw new NullPointerException(String.format("Source code of %s is null. ", resourceLocation));
-            case CL10.CL_OUT_OF_RESOURCES, CL10.CL_OUT_OF_HOST_MEMORY -> throw new ComputeException("Not enough resources available to create OpenCL program.");
-        }
-        Set<ResourceLocation> dependencies = getHeadersFromFile(src, resourceLocation);
-        PointerBuffer paths = null;
-        PointerBuffer libraryHandles = null;
-        if (!dependencies.isEmpty()) {
-            Compute compute = Compute.instance();
-            for (ResourceLocation rl : dependencies)
-                compute.getOrCreateLibraries(rl, stack);
 
-            // clCompileProgram pairs each header with the include name at the same index.
-            List<ResourceLocation> headers = new ObjectArrayList<>();
-            Traverser.forGraph(compute.dependencyGraph).breadthFirst(dependencies).forEach(headers::add);
-            paths = stack.mallocPointer(headers.size());
-            libraryHandles = stack.mallocPointer(headers.size());
-            for (ResourceLocation header : headers) {
-                paths.put(stack.UTF8(header.getNamespace() + "/" + header.getPath()));
-                libraryHandles.put(compute.libraries.get(header).longValue());
+        long context = Compute.instance().context;
+        String source = getResourceAsString(new ResourceLocation(resourceLocation.getNamespace(), metadata.fname));
+        Map<ResourceLocation, Long> libraries = headers.resolve(getHeadersFromFile(source, resourceLocation));
+        long program = createProgram(source);
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            PointerBuffer devices = stack.pointers(buildDevices.stream().mapToLong(Device::handle).toArray());
+            PointerBuffer names = null;
+            PointerBuffer handles = null;
+            if (!libraries.isEmpty()) {
+                // clCompileProgram pairs each header with the include name at the same index
+                names = stack.mallocPointer(libraries.size());
+                handles = stack.mallocPointer(libraries.size());
+                for (var library : libraries.entrySet()) {
+                    names.put(stack.UTF8(library.getKey().getNamespace() + "/" + library.getKey().getPath()));
+                    handles.put(library.getValue().longValue());
+                }
+                names.flip();
+                handles.flip();
             }
-            libraryHandles.flip();
-            paths.flip();
+            checkBuild(CL12.clCompileProgram(program, devices, "", handles, names, null, 0), "compile", program, buildDevices);
+            IntBuffer error = stack.mallocInt(1);
+            programHandle = CL12.clLinkProgram(context, devices, "", program, null, 0, error);
+            checkBuild(error.get(0), "link", programHandle, buildDevices);
+
+            ImmutableMap.Builder<String, Kernel> created = ImmutableMap.builder();
+            for (KernelMetadata kernel : metadata.kernels.values())
+                created.put(kernel.kernelName, new Kernel(programHandle, kernel));
+            kernels = created.build();
+        } catch (RuntimeException e) {
+            close();
+            throw e;
+        } finally {
+            CL10.clReleaseProgram(program);
         }
-        PointerBuffer devices = stack.mallocPointer(buildDevices.size());
-        for (Device device : buildDevices) {
-            devices.put(device.handle());
+    }
+
+    static long createProgram(String source) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            IntBuffer error = stack.mallocInt(1);
+            long program = CL10.clCreateProgramWithSource(Compute.instance().context, source, error);
+            ErrorUtils.check(error.get(0), "clCreateProgramWithSource");
+            return program;
         }
-        devices.flip();
-        switch (CL12.clCompileProgram(program, devices, "", libraryHandles, paths, null, 0)) {
-            case CL12.CL_COMPILER_NOT_AVAILABLE -> throw new CompilationException("Compiler unavailable.");
-            case CL12.CL_COMPILE_PROGRAM_FAILURE -> throw new CompilationException(String.format("Failed to compile program %s. \nBuild Logs:\n%s", resourceLocation, combineStrings(getBuildLog(stack, program, buildDevices), "\n\t")));
-            case CL10.CL_INVALID_OPERATION -> throw new ComputeException("Invalid Operation. Program either has no source, already has kernel objects attached or has been compiled during program creation.");
-            case CL10.CL_INVALID_PROGRAM -> throw new RuntimeException("Invalid program.");
-            case CL10.CL_INVALID_DEVICE -> throw new RuntimeException("Invalid device.");
-            case CL10.CL_INVALID_VALUE -> throw new RuntimeException("Invalid value.");
-            case CL12.CL_INVALID_COMPILER_OPTIONS -> throw new CompilationException("Invalid compiler options");
-            case CL10.CL_OUT_OF_RESOURCES, CL10.CL_OUT_OF_HOST_MEMORY -> throw new ComputeException("Not enough resources available to compile OpenCL program.");
-        }
-        for (String log : getBuildLog(stack, program, buildDevices)) {
-            Compute.instance().LOGGER.info(log);
-        }
-        err_code.rewind();
-        programHandle = CL12.clLinkProgram(Compute.instance().context, devices, "", program, null, 0, err_code);
-        switch(err_code.get(0)) {
-            case CL10.CL_INVALID_PROGRAM -> throw new CompilationException(String.format("Program %s is invalid and therefore can't be linked.", resourceLocation));
-            case CL10.CL_INVALID_DEVICE -> throw new RuntimeException(String.format("A device unrelated to the context has been provided to the linker for program %s.", resourceLocation));
-            case CL12.CL_INVALID_LINKER_OPTIONS -> throw new CompilationException(String.format(String.format("Linker options for program %s are invalid.", resourceLocation)));
-            case CL10.CL_INVALID_OPERATION -> throw new CompilationException(String.format("Program %s hasn't finished building yet.", resourceLocation));
-            case CL12.CL_LINKER_NOT_AVAILABLE -> throw new RuntimeException("Linker is unavailable");
-            case CL12.CL_LINK_PROGRAM_FAILURE -> throw new CompilationException(String.format("Failed to link program %s. \nBuild Logs:\n\t%s", resourceLocation, combineStrings(getBuildLog(stack, programHandle, buildDevices), "\t\n")));
-            case CL10.CL_OUT_OF_RESOURCES, CL10.CL_OUT_OF_HOST_MEMORY -> throw new ComputeException("Not enough resources available to link OpenCL program.");
-        }
-        for (String log : getBuildLog(stack, programHandle, buildDevices)) {
-            Compute.instance().LOGGER.info(log);
-        }
-        CL10.clReleaseProgram(program);
-        ImmutableMap.Builder<String, Kernel> mapBuilder = new ImmutableMap.Builder<>();
-        for (Map.Entry<String, KernelMetadata> kernel : metadata.kernels.entrySet()) {
-            mapBuilder.put(kernel.getKey(), new Kernel(programHandle, kernel.getValue()));
-        }
-        kernels = mapBuilder.build();
+    }
+
+    private void checkBuild(int status, String step, long program, List<Device> devices) {
+        String log = program == 0 ? "" : getBuildLog(program, devices);
+        if (status != CL10.CL_SUCCESS)
+            throw new CompilationException(String.format("Could not %s program %s, status %d.%n%s", step, resourceLocation, status, log));
+        if (!log.isEmpty())
+            Compute.instance().LOGGER.info("Log of the {} step for {}:\n{}", step, resourceLocation, log);
     }
 
     /**
@@ -162,100 +137,45 @@ public class ComputeProgram implements Closeable {
      */
     public Kernel kernel(String name) {
         Preconditions.checkNotNull(name);
-        Preconditions.checkArgument(kernels.containsKey(name),
-                "Program has no kernel named \"%s\"", name);
-        return kernels.get(name);
+        Preconditions.checkState(kernels != null, "Program %s is not compiled.", resourceLocation);
+        Kernel kernel = kernels.get(name);
+        Preconditions.checkArgument(kernel != null, "Program has no kernel named \"%s\"", name);
+        return kernel;
     }
-
-    /**
-     * <p><i>Internal Function</i></p>
-     * <p>
-     *     Returns build logs of the program
-     * </p>
-     * @param stack MemoryStack for temporary variables.
-     * @param program the program
-     * @return logs in a list of strings.
-     * @apiNote Trim the fucking strings EΣrie
-     * @author EΣrie
-     */
-    private List<String> getBuildLog(MemoryStack stack, long program, List<Device> buildDevices) {
-        List<String> logs = new ObjectArrayList<>();
-        try (MemoryStack substack = stack.push()) {
-            PointerBuffer len = substack.mallocPointer(1);
-            for (Device device : buildDevices) {
-                CL10.clGetProgramBuildInfo(program, device.handle(), CL10.CL_PROGRAM_BUILD_LOG, (ByteBuffer) null, len);
-                ByteBuffer data = substack.malloc((int) len.get(0));
-                len.rewind();
-                CL10.clGetProgramBuildInfo(program, device.handle(), CL10.CL_PROGRAM_BUILD_LOG, data, len);
-                data.rewind();
-                StringBuilder builder = new StringBuilder();
-                CharBuffer dataDecoded = StandardCharsets.US_ASCII.decode(data);
-                while (dataDecoded.hasRemaining()) {
-                    builder.append(dataDecoded.get());
+    private static String getBuildLog(long program, List<Device> devices) {
+        StringJoiner logs = new StringJoiner("\n");
+        for (Device device : devices) {
+            try (MemoryStack stack = MemoryStack.stackPush()) {
+                PointerBuffer size = stack.callocPointer(1);
+                if (CL10.clGetProgramBuildInfo(program, device.handle(), CL10.CL_PROGRAM_BUILD_LOG, (ByteBuffer) null, size) != CL10.CL_SUCCESS)
+                    continue;
+                // Logs can be larger than the stack
+                ByteBuffer data = MemoryUtil.memAlloc((int) size.get(0));
+                try {
+                    CL10.clGetProgramBuildInfo(program, device.handle(), CL10.CL_PROGRAM_BUILD_LOG, data, null);
+                    String log = StandardCharsets.UTF_8.decode(data).toString().replace("\0", "").trim();
+                    if (!log.isEmpty())
+                        logs.add(log);
+                } finally {
+                    MemoryUtil.memFree(data);
                 }
-                String res = builder.toString().trim();
-                if (!res.isEmpty())
-                    logs.add(res);
             }
         }
-        return logs;
+        return logs.toString();
     }
-
     /**
-     * <p><i>Internal Function</i></p>
-     * <p>Combines strings with a delimeter.</p>
+     * @param location path under {@code assets/<namespace>/compute/}
+     * @throws MissingResourceException if no mod has the file
      */
-    private String combineStrings(List<String> strings, String delimiter) {
-        StringBuilder builder = new StringBuilder();
-        for (String string : strings) {
-            builder.append(string);
-            builder.append(delimiter);
+    public static String getResourceAsString(ResourceLocation location) {
+        String path = String.format("assets/%s/compute/%s", location.getNamespace(), location.getPath());
+        try (InputStream in = ComputeProgram.class.getClassLoader().getResourceAsStream(path)) {
+            if (in == null)
+                throw new MissingResourceException("There is no " + path, ComputeProgram.class.getName(), location.toString());
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not read " + path, e);
         }
-        return builder.toString();
-    }
-
-    private static Reader getResourceUniversal(ResourceLocation resourceLocation) throws IOException {
-        FileSystem fs = null;
-        try {
-            ModContainer owner = Loader.instance().getIndexedModList().get(resourceLocation.getNamespace());
-            fs = FileSystems.newFileSystem(owner.getResource().toPath(), Launch.classLoader);
-            Path path = fs.getPath(String.format("/assets/%s/compute/%s.json", resourceLocation.getNamespace(), resourceLocation.getPath()));
-            if (Files.exists(path)) {
-                return Files.newBufferedReader(path);
-            }
-        } catch (Exception e) {
-            return new InputStreamReader(MinecraftResourceUtils.getInputStream(new ResourceLocation(resourceLocation.getNamespace(), String.format("compute/%s.json", resourceLocation.getPath()))));
-        } finally {
-            IOUtils.closeQuietly(fs);
-        }
-        throw new MissingResourceException("There is no program. ",
-            "com.cleanroommc.cleanroom.compute.programs.ComputeProgram",
-            resourceLocation.toString());
-    }
-
-    public static String getResourceAsString(ResourceLocation resourceLocation) {
-        FileSystem fs = null;
-        try {
-            ModContainer owner = Loader.instance().getIndexedModList().get(resourceLocation.getNamespace());
-            fs = FileSystems.newFileSystem(owner.getResource().toPath(), Launch.classLoader);
-            Path path = fs.getPath(String.format("/assets/%s/compute/%s", resourceLocation.getNamespace(), resourceLocation.getPath()));
-            if (Files.exists(path)) {
-                return Files.readString(path);
-            }
-        } catch (Exception e) {
-            return MinecraftResourceUtils.readText(
-                new ResourceLocation(
-                    resourceLocation.getNamespace(),
-                    String.format("compute/%s", resourceLocation.getPath())
-                ),
-                MinecraftResourceUtils.NewLineType.BACK_SLASH_N
-            );
-        } finally {
-            IOUtils.closeQuietly(fs);
-        }
-        throw new MissingResourceException("There is no program. ",
-            "com.cleanroommc.cleanroom.compute.programs.ComputeProgram",
-            resourceLocation.toString());
     }
 
     /**
@@ -275,7 +195,7 @@ public class ComputeProgram implements Closeable {
         Set<ResourceLocation> headers = new ObjectArraySet<>();
         char[] buffer = new char[7]; // Only 7 chars are needed to fit "include", the # doesn't get stored.
         StringBuilder builder = new StringBuilder();
-        String namespace = null; // Obsolete variable setting to shut up IntelliJ
+        String namespace = null;
         int bufferIdx = 0;
         int line = 0;
         // States:

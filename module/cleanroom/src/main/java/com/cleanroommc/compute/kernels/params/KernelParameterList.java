@@ -40,7 +40,7 @@ public final class KernelParameterList implements Iterable<KernelParameter> {
 
     public KernelParameterList(Kernel kernel) {
         Preconditions.checkNotNull(kernel);
-        this.parameters = new KernelParameter[kernel.arguments().size()];
+        this.parameters = new KernelParameter[kernel.argumentCount()];
     }
 
     private void add(KernelParameter parameter) {

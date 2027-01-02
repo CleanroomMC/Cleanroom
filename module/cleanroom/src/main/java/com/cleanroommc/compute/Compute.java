@@ -1,26 +1,19 @@
 package com.cleanroommc.compute;
 
-import com.cleanroommc.compute.utils.ErrorUtils;
+import com.cleanroommc.compute.programs.ProgramHeaders;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import com.cleanroommc.compute.cmd.CommandQueueDispatch;
 import com.cleanroommc.compute.programs.ComputeProgram;
-import com.cleanroommc.compute.programs.ProgramCacheIntegrityTable;
-import com.google.common.graph.GraphBuilder;
-import com.google.common.graph.MutableGraph;
-import it.unimi.dsi.fastutil.Stack;
-import it.unimi.dsi.fastutil.longs.LongArraySet;
-import it.unimi.dsi.fastutil.objects.Object2ObjectAVLTreeMap;
-import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.ProgressManager;
 import org.apache.logging.log4j.Logger;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.opencl.CL10;
 import org.lwjgl.opencl.CLCapabilities;
-import org.lwjgl.system.MemoryStack;
 
-import java.nio.IntBuffer;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
@@ -31,7 +24,7 @@ import java.util.Set;
  */
 public class Compute {
 
-    private static @Nullable Compute INSTANCE = null;
+    private static @Nullable Compute INSTANCE;
 
     /**
      * Platform capabilities.
@@ -51,18 +44,12 @@ public class Compute {
      * All devices available to the platform.
      */
     public final Device[] devices;
+    private final Set<ResourceLocation> registered = new LinkedHashSet<>();
+    private final Map<ResourceLocation, ComputeProgram> compiled = new HashMap<>();
     /**
-     * How all the headers depend on eachother.
+     * Programs that compiled, by the location they were registered with. Read-only.
      */
-    public final MutableGraph<ResourceLocation> dependencyGraph = GraphBuilder.directed().build();
-    /**
-     * Cache of all the headers.
-     */
-    public final Map<ResourceLocation, Long> libraries = new Object2ObjectAVLTreeMap<>();
-    /**
-     * All programs.
-     */
-    public final Map<ResourceLocation, ComputeProgram> programs = new Object2ObjectAVLTreeMap<>();
+    public final Map<ResourceLocation, ComputeProgram> programs = Collections.unmodifiableMap(compiled);
     /**
      * Used for dispatching queues.
      */
@@ -86,21 +73,6 @@ public class Compute {
      */
     public final boolean glSharing;
 
-    /**
-     * Unused
-     */
-    private final ProgramCacheIntegrityTable programCacheIntegrityTable = new ProgramCacheIntegrityTable();
-
-    /** Releases queues, programs, and cached headers before the context is destroyed. */
-    public void close() {
-        queueDispatch.close();
-        for (ComputeProgram program : programs.values())
-            program.close();
-        programs.clear();
-        for (long library : libraries.values())
-            CL10.clReleaseProgram(library);
-        libraries.clear();
-    }
 
     /**
      * Initialize Compute.
@@ -140,83 +112,51 @@ public class Compute {
     }
 
     /**
-     * @return Singleton instance.
-     * @author EΣrie
+     * Releases the shared queues, the programs and the context. Objects that mods created stay theirs to close.
      */
-    @SuppressWarnings("DataFlowIssue")
+    void close() {
+        INSTANCE = null;
+        queueDispatch.close();
+        compiled.values().forEach(ComputeProgram::close);
+        compiled.clear();
+        CL10.clReleaseContext(context);
+    }
+
+    /**
+     * @throws IllegalStateException if {@link #isAvailable()} is false
+     */
     public static Compute instance() {
+        if (INSTANCE == null)
+            throw new IllegalStateException("OpenCL is not available, check Compute.isAvailable() first.");
         return INSTANCE;
     }
-
-    /**
-     * Register a program for compilation.
-     *
-     * @param location Where is the program in the "assets/modid/compute/" subfolder?
-     * @author EΣrie
-     */
-    public void registerProgram(ResourceLocation location) {
-        programs.put(location, new ComputeProgram(location));
+    void registerProgram(ResourceLocation location) {
+        registered.add(location);
     }
 
     /**
-     * Compile all programs.
-     *
-     * @author EΣrie
+     * Compiles the registered programs. One that fails is logged and left out of {@link #programs}.
      */
     void compilePrograms() {
-        int count = programs.size();
-        ProgressManager.ProgressBar progress = ProgressManager.push("Compiling OpenCL programs: ", count);
-        for (var entry : programs.entrySet()) {
-            ComputeProgram program = entry.getValue();
-            try (MemoryStack stack = MemoryStack.stackPush()) {
-                progress.step(entry.getKey().toString());
-                program.compile(programCacheIntegrityTable, stack);
+        ProgressManager.ProgressBar progress = ProgressManager.push("Compiling OpenCL programs", registered.size());
+        try (ProgramHeaders headers = new ProgramHeaders()) {
+            for (ResourceLocation location : registered) {
+                progress.step(location.toString());
+                try {
+                    ComputeProgram program = new ComputeProgram(location);
+                    program.compile(headers);
+                    compiled.put(location, program);
+                } catch (RuntimeException e) {
+                    LOGGER.error("Could not load OpenCL program {}", location, e);
+                }
             }
+        } finally {
+            registered.clear();
+            // pop() rejects a bar that did not reach its end
+            while (progress.getStep() < progress.getSteps())
+                progress.step("");
+            ProgressManager.pop(progress);
         }
-        ProgressManager.pop(progress);
-    }
-
-    /**
-     * Reads headers.
-     *
-     * @param rl    start header
-     * @param stack MemoryStack for temporary variables.
-     * @return OpenCL handles to all headers.
-     * @apiNote This caches headers, then puts them into a dependency graph to account for headers that include headers.
-     * @author EΣrie
-     */
-    public Long[] getOrCreateLibraries(ResourceLocation rl, MemoryStack stack) {
-        Set<Long> found = new LongArraySet();
-        Set<ResourceLocation> visited = new HashSet<>();
-        Stack<ResourceLocation> browsable = new ReferenceArrayList<>();
-        browsable.push(rl);
-        IntBuffer err_code = stack.mallocInt(1);
-        while (!browsable.isEmpty()) {
-            ResourceLocation curr = browsable.pop();
-            if (!visited.add(curr))
-                continue;
-            Long cached = libraries.get(curr);
-            if (cached != null) {
-                found.add(cached);
-                dependencyGraph.successors(curr).forEach(browsable::push);
-                continue;
-            }
-            String src = ComputeProgram.getResourceAsString(curr);
-            Set<ResourceLocation> dependencies = ComputeProgram.getHeadersFromFile(src, curr);
-            long program = CL10.clCreateProgramWithSource(Compute.instance().context, src, err_code);
-            ErrorUtils.check(err_code.get(0), "clCreateProgramWithSource");
-            libraries.put(curr, program);
-            dependencyGraph.addNode(curr);
-            for (ResourceLocation dep : dependencies) {
-                // A guarded self-include needs no edge in the dependency graph.
-                if (curr.equals(dep))
-                    continue;
-                dependencyGraph.putEdge(curr, dep);
-                browsable.push(dep);
-            }
-            found.add(program);
-        }
-        return found.toArray(new Long[0]);
     }
 
     /**
@@ -253,8 +193,8 @@ public class Compute {
     }
 
     /**
-     * @return Is OpenCL available
-     * @author EΣrie
+     * @return whether OpenCL started. It stays off when the machine has no driver, the config disables it, or no mod
+     * registered a program through {@link com.cleanroommc.compute.events.RegisterComputeProgramsEvent}.
      */
     public static boolean isAvailable() {
         return INSTANCE != null;

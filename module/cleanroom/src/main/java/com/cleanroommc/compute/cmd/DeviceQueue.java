@@ -30,7 +30,7 @@ public class DeviceQueue extends SmartPointer {
      */
     public DeviceQueue(Device device) {
         Preconditions.checkNotNull(device);
-        Preconditions.checkState(device.preferredDeviceQueueSize() != -1 && device.maxDeviceQueueSize() != -1, "Device does not support device queues.");
+        Preconditions.checkState(device.maxDeviceQueueSize() > 0, "Device does not support device queues.");
         this.device = device.handle();
 
         long[] properties = new long[] {

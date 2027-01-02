@@ -20,7 +20,8 @@ public class KernelParameterListTest {
         ImmutableMap.Builder<String, OpenCLType> arguments = ImmutableMap.builder();
         for (int i = 0; i < count; i++)
             arguments.put("arg" + i, OpenCLPrimitive.INT);
-        return new Kernel(0, arguments.build(), 1, false, false, false);
+        ImmutableMap<String, OpenCLType> types = arguments.build();
+        return new Kernel(0, types.size(), types, 1, false, false, false);
     }
 
     @Test

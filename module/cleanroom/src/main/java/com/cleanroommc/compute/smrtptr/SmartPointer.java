@@ -15,15 +15,15 @@ public abstract class SmartPointer implements Closeable {
     private final AtomicBoolean isClosed = new AtomicBoolean(false);
 
     /**
-     * @return Take a wild damn guess.
+     * @return whether {@link #close()} was called
      */
     public final boolean isClosed() {
         return this.isClosed.getAcquire();
     }
 
     /**
-     * Closes the smart pointer.
-     * @implSpec ALWAYS IMPLEMENT THIS, IT MUST RELEASE OPENCL OBJECTS. IT HAS TO USE {@link Cleaner.Cleanable#clean()}.
+     * Releases the OpenCL object. Later calls do nothing.
+     * @implSpec Call this method, then {@link Cleaner.Cleanable#clean()} so the object is released once.
      */
     @Override
     public void close() {

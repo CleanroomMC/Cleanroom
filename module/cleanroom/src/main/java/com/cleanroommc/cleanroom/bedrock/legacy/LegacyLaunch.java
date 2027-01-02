@@ -28,6 +28,7 @@ import com.cleanroommc.cleanroom.compatibility.JavaCompatibilityModule;
 import com.cleanroommc.cleanroom.config.ClientConfig;
 import com.cleanroommc.cleanroom.config.CompatibilityConfig;
 import com.cleanroommc.cleanroom.config.FixesConfig;
+import com.cleanroommc.compute.ComputeConfig;
 import com.cleanroommc.cleanroom.event.legacy.EventGetters;
 import com.cleanroommc.cleanroom.label.legacy.LabelCallSites;
 import com.cleanroommc.cleanroom.mod.ModLoading;
@@ -204,6 +205,7 @@ public final class LegacyLaunch {
         ConfigManager.register(ClientConfig.class);
         ConfigManager.register(CompatibilityConfig.class);
         ConfigManager.register(FixesConfig.class);
+        ConfigManager.register(ComputeConfig.class);
         loader.legacyVerdicts(Verdicts.load(loader.index(), home.toPath()));
         JavaCompatibilityModule.install(loader);
         loader.register(EventGetters.TRANSFORMER);

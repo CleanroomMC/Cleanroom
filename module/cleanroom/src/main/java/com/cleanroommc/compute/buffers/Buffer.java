@@ -415,6 +415,7 @@ public class Buffer extends SmartPointer {
      */
     public Buffer(GLBuffer glBuffer, BufferFlags... flags) {
         Preconditions.checkNotNull(glBuffer);
+        Preconditions.checkState(Compute.instance().glSharing, "OpenCL does not share the OpenGL context.");
         Preconditions.checkNotNull(flags);
         Preconditions.checkArgument(flags.length != 0, "At least one flag must be provided.");
         Preconditions.checkArgument(glBuffer.bufferID != 0, "Can't create buffer from a null GL buffer.");

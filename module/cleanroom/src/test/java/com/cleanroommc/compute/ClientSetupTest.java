@@ -21,6 +21,6 @@ public class ClientSetupTest {
             Logger testLogger = LogManager.getLogger("TestLogger");
             assertDoesNotThrow(() -> Configuration.OPENCL_EXPLICIT_INIT.set(true));
             assertDoesNotThrow(() -> ComputeSetup.initOpenCL(testLogger, true));
-        });
+        }).join();
     }
 }

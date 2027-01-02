@@ -1,11 +1,14 @@
 package com.cleanroommc.compute;
 
+import com.cleanroommc.cleanroom.event.Events;
+import com.cleanroommc.compute.utils.ErrorUtils;
+import org.apache.logging.log4j.LogManager;
+import org.lwjgl.system.Configuration;
 import com.cleanroommc.compute.errors.ComputeException;
 import com.cleanroommc.compute.events.RegisterComputeProgramsEvent;
 import it.unimi.dsi.fastutil.PriorityQueue;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectHeapPriorityQueue;
-import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.apache.logging.log4j.Logger;
@@ -32,12 +35,31 @@ import java.util.List;
  */
 public class ComputeSetup {
     /**
+     * Starts OpenCL and compiles the programs that mods register. The driver stays untouched when there are none.
+     *
+     * @param client whether to try sharing the current OpenGL context
+     */
+    public static void start(boolean client) {
+        if (!ComputeConfig.enabled)
+            return;
+        RegisterComputeProgramsEvent event = Events.post(new RegisterComputeProgramsEvent());
+        if (event.locations().isEmpty())
+            return;
+        Configuration.OPENCL_EXPLICIT_INIT.set(true);
+        initOpenCL(LogManager.getLogger("Compute"), client);
+        if (Compute.isAvailable()) {
+            event.locations().forEach(Compute.instance()::registerProgram);
+            Compute.instance().compilePrograms();
+        }
+    }
+
+    /**
      * Init function
      * @param LOGGER The logger
      * @param client Whether to try sharing the current OpenGL context.
      * @author EΣrie
      */
-    public static void initOpenCL(Logger LOGGER, boolean client) {
+    static void initOpenCL(Logger LOGGER, boolean client) {
         LOGGER.info("Initializing OpenCL");
         try (MemoryStack stack = MemoryStack.stackPush()) {
             CL.create();
@@ -88,7 +110,7 @@ public class ComputeSetup {
                         properties.clear();
                         if (!apple)
                             properties.put(CL10.CL_CONTEXT_PLATFORM).put(candidate.pointer);
-                        appendGLContexts(properties);
+                        appendGLContexts(properties, candidate.cuda);
                         properties.put(0).flip();
                         int status;
                         if (apple) {
@@ -152,7 +174,7 @@ public class ComputeSetup {
 
                 PointerBuffer len = stack.mallocPointer(1);
                 CL10.clGetDeviceInfo(deviceHandle, CL10.CL_DEVICE_MAX_WORK_ITEM_SIZES, (PointerBuffer) null, len);
-                long[] maxWorkItemSizes = new long[(int) len.get(0)];
+                long[] maxWorkItemSizes = new long[(int) len.get(0) / PointerBuffer.POINTER_SIZE];
                 CL10.clGetDeviceInfo(deviceHandle, CL10.CL_DEVICE_MAX_WORK_ITEM_SIZES, maxWorkItemSizes, len);
 
                 long[] maxWorkGroupSize = new long[1];
@@ -189,34 +211,20 @@ public class ComputeSetup {
             }
             final long ctx = sharedContext != 0 ? sharedContext : CL10.clCreateContext(
                     stack.pointers(CL10.CL_CONTEXT_PLATFORM, platform.pointer, 0), devices, null, 0, erret);
-            if (ctx == 0 || erret.get(0) != CL10.CL_SUCCESS) {
-                switch(erret.get(0)) {
-                    case CL10.CL_INVALID_PLATFORM -> throw new ComputeException(String.format("Platform %s is invalid.", platform.name));
-                    case CL10.CL_DEVICE_NOT_AVAILABLE -> throw new ComputeException("Device is not available.");
-                    case CL10.CL_OUT_OF_RESOURCES, CL10.CL_OUT_OF_HOST_MEMORY -> throw new ComputeException("Not enough resources available to create OpenCL context.");
-                    default -> throw new ComputeException(String.format("Could not initialize OpenCL, error code %d", erret.get(0)));
-                }
-            }
+            ErrorUtils.check(erret.get(0), "clCreateContext");
             Compute.init(
                     LOGGER,
                     platformCapabilities,
                     ctx, sharedContext != 0,
                     deviceArray.toArray(Device[]::new)
             );
-            MinecraftForge.EVENT_BUS.post(new RegisterComputeProgramsEvent());
-            Compute.instance().compilePrograms();
-            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-                try {
-                    Compute.instance().close();
-                } finally {
-                    CL10.clReleaseContext(ctx);
-                    CL.destroy();
-                }
-            }));
-        } catch (Throwable t) {
-            LOGGER.info("Failed to initialize OpenCL, Cleanroom will continue on without it", t);
+            // NVIDIA hangs the exiting process unless a shared context is released, and only after the OpenGL context is gone
+            if (sharedContext != 0)
+                Runtime.getRuntime().addShutdownHook(new Thread(Compute.instance()::close, "Compute shutdown"));
+            LOGGER.info("OpenCL is ready");
+        } catch (RuntimeException | LinkageError e) {
+            LOGGER.warn("Could not start OpenCL, continuing without it", e);
         }
-        LOGGER.info("OpenCL Setup completed successfully");
     }
 
     /**
@@ -238,10 +246,11 @@ public class ComputeSetup {
     /**
      * Adds OpenGL contexts to the OpenCL properties.
      * @param properties The properties to add OpenGL contexts to.
+     * @param nvidia Whether the platform is NVIDIA's.
      * @author EΣrie
      */
     @SideOnly(Side.CLIENT)
-    private static void appendGLContexts(PointerBuffer properties) {
+    private static void appendGLContexts(PointerBuffer properties, boolean nvidia) {
         long ctx;
         long display;
         switch (org.lwjgl.system.Platform.get()) {
@@ -267,6 +276,10 @@ public class ComputeSetup {
                         throw new IllegalStateException(
                                 "This machine failed to acquire a video context for both X11 (GLX/EGL) & Wayland (EGL)."
                         );
+                    }
+                    // NVIDIA accepts the EGL context, then crashes inside the driver on the first shared object
+                    if (nvidia) {
+                        throw new IllegalStateException("NVIDIA cannot share an EGL context.");
                     }
                     display = SDLVideo.SDL_EGL_GetCurrentDisplay();
                     if (display == 0) {
