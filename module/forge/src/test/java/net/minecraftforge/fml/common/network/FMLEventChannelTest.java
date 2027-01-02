@@ -18,6 +18,8 @@ import net.minecraftforge.fml.relauncher.Side;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -52,11 +54,14 @@ public class FMLEventChannelTest {
             var reply = new FMLProxyPacket(new PacketBuffer(Unpooled.EMPTY_BUFFER), name);
             var subscriber = new ReplySubscriber(packet, reply, Thread.currentThread());
             channel.register(subscriber);
+            var heard = new ArrayList<FMLProxyPacket>();
+            channel.events().on(ClientCustomPacketEvent.class).listen(event -> heard.add(event.getPacket()));
             // Capture the write at the Netty boundary without needing a connected remote peer.
             var transport = new EmbeddedChannel(new ChannelInboundHandlerAdapter());
             try {
                 channel.fireRead(packet, transport.pipeline().firstContext());
                 assertEquals(1, subscriber.calls);
+                assertEquals(List.of(packet), heard);
                 assertSame(FMLOutboundHandler.OutboundTarget.REPLY,
                     transport.attr(FMLOutboundHandler.FML_MESSAGETARGET).get());
                 assertSame(reply, transport.readOutbound());

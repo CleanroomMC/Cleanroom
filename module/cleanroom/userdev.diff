@@ -713,8 +713,8 @@
 ~ net.minecraftforge.fml.common.network.FMLEmbeddedChannel
     - new FMLEmbeddedChannel(net.minecraftforge.fml.common.ModContainer, java.lang.String, net.minecraftforge.fml.relauncher.Side, io.netty.channel.ChannelHandler[])
 ~ net.minecraftforge.fml.common.network.FMLEventChannel
-    - void register(java.lang.Object), use com.cleanroommc.cleanroom.event.Events
-    - void unregister(java.lang.Object), use com.cleanroommc.cleanroom.event.Events
+    - void register(java.lang.Object), use FMLEventChannel.events()
+    - void unregister(java.lang.Object), use FMLEventChannel.events()
 ~ net.minecraftforge.fml.common.network.FMLNetworkEvent
     extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
     + implements com.cleanroommc.cleanroom.event.Event

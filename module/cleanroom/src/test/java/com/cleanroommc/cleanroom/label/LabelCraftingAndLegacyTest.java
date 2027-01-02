@@ -187,13 +187,14 @@ public class LabelCraftingAndLegacyTest {
     }
 
     @Test
-    void onlyLateWritesAreTakenOnceOresSettle() {
+    void onlyRegistrationsAndLateWritesAreTakenOnceOresSettle() {
         ItemStack ore = new ItemStack(customItemB, 1, 0);
         ItemStack copper = new ItemStack(customItemA, 1, 5);
         OreDictionary.registerOre("blockCopper", copper);
         try {
             OreLabels.settle();
-            assertThatIllegalStateException().isThrownBy(() -> OreDictionary.registerOre("afterSettleOre", ore));
+            OreDictionary.registerOre("afterSettleOre", ore);
+            assertThatIllegalStateException().isThrownBy(() -> OreDictionary.getOres("afterSettleOre").clear());
             OreLabels.late(() -> {
                 OreDictionary.registerOre("lateOre", ore);
                 OreDictionary.registerOre("blockcopper", copper);
@@ -201,6 +202,7 @@ public class LabelCraftingAndLegacyTest {
         } finally {
             Index.get().set(null, Index.get().declaredField(OreLabels.class, "settled"), false);
         }
+        assertThat(OreDictionary.getOreIDs(ore)).contains(OreDictionary.getOreID("afterSettleOre"));
         assertThat(OreDictionary.getOres("lateOre"))
                 .singleElement()
                 .satisfies(late -> assertThat(late.getItem()).isSameAs(customItemB));

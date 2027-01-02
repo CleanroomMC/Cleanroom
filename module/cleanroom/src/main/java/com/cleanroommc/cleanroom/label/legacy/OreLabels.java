@@ -64,8 +64,9 @@ import java.util.stream.IntStream;
  * <p>
  * Code registrations reach the index through the item labelable's hook in the code band, so packs can remove or replace
  * them. Writes during mod loading show in the mirrors at once and reach the index on its next bake. Until then reads
- * join the index with every write after the index's {@link LabelIndex#stamp() stamp}. Later writes throw, except from
- * the script reloads that {@link #late} lets through.
+ * join the index with every write after the index's {@link LabelIndex#stamp() stamp}. Registrations may come later and
+ * reach labels on the next {@code /reload}. Later edits of a list throw, except from the script reloads that
+ * {@link #late} lets through.
  */
 @HideFromUserdev(replacement = "com.cleanroommc.cleanroom.label.Labels")
 public final class OreLabels {
@@ -113,7 +114,7 @@ public final class OreLabels {
     }
 
     /**
-     * Marks mod loading complete so subsequent facade writes throw outside {@link #late}.
+     * Marks mod loading complete so subsequent edits of a list throw outside {@link #late}.
      */
     public static void settle() {
         settled = true;
@@ -225,7 +226,6 @@ public final class OreLabels {
         if (settled && !LATE.isBound() && linked(name) && registered(name, ore)) {
             return;
         }
-        requireLoading("OreDictionary.registerOre(\"" + name + "\")");
         if (ore.getItem().getRegistryName() == null) {
             CleanroomLog.labels()
                     .error("Refusing ore dictionary entry '{}' for an item that isn't registered yet ({}). Register "

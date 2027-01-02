@@ -332,8 +332,11 @@ public final class LegacyLaunch {
 
     private void earlyMixins() {
         CleanMixHooks.loadMixinBooterEarlyMixins(plugins.stream().map(plugin -> plugin.coreModInstance).toList());
-        for (String config : list("cleanroom.bedrock.mixins")) {
-            Mixins.addConfiguration(config);
+        // `crl.dev.mixin` is the older name, which the buildscripts of Forge mods still pass
+        for (String property : List.of("cleanroom.bedrock.mixins", "crl.dev.mixin")) {
+            for (String config : list(property)) {
+                Mixins.addConfiguration(config);
+            }
         }
     }
 
