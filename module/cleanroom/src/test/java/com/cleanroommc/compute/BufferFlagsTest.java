@@ -1,14 +1,17 @@
 package com.cleanroommc.compute;
 
 import com.cleanroommc.compute.buffers.BufferFlags;
-import net.minecraftforge.fml.common.registry.ForgeTestRunner;
+
 import org.junit.jupiter.api.Test;
+
+import net.minecraftforge.fml.common.registry.ForgeTestRunner;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @ForgeTestRunner.Isolated
 public class BufferFlagsTest {
+
     @Test
     public void subbufferConflictsTest() {
         assertTrue(BufferFlags.READ_ONLY.isConflicting(BufferFlags.WRITE_ONLY));
@@ -24,4 +27,5 @@ public class BufferFlagsTest {
         assertTrue(BufferFlags.NO_ACCESS.isConflicting(BufferFlags.HOST_WRITE_ONLY));
         assertTrue(BufferFlags.NO_ACCESS.isConflicting(BufferFlags.HOST_READ_ONLY));
     }
+
 }

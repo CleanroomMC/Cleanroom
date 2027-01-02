@@ -2,13 +2,15 @@ package com.cleanroommc.compute;
 
 import com.cleanroommc.cleanroom.event.Events;
 import com.cleanroommc.compute.events.RegisterComputeProgramsEvent;
-import net.minecraftforge.fml.common.registry.ForgeTestRunner;
+
+import org.junit.jupiter.api.Test;
+
 import net.minecraft.init.Bootstrap;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.DummyModContainer;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ModMetadata;
-import org.junit.jupiter.api.Test;
+import net.minecraftforge.fml.common.registry.ForgeTestRunner;
 
 import java.util.Set;
 
@@ -39,4 +41,5 @@ class ComputeStartTest {
         assumeTrue(Compute.isAvailable(), "OpenCL is unavailable.");
         assertEquals(Set.of(program), Compute.instance().programs.keySet());
     }
+
 }

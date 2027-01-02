@@ -1,19 +1,21 @@
 package com.cleanroommc.compute.buffers;
 
-import com.cleanroommc.compute.utils.ErrorUtils;
 import com.cleanroommc.compute.Compute;
 import com.cleanroommc.compute.cmd.CommandQueue;
 import com.cleanroommc.compute.cmd.Commands;
 import com.cleanroommc.compute.errors.ComputeException;
 import com.cleanroommc.compute.smrtptr.GarbageCollector;
 import com.cleanroommc.compute.smrtptr.SmartPointer;
+import com.cleanroommc.compute.utils.ErrorUtils;
 import com.cleanroommc.kirino.gl.buffer.GLBuffer;
+
 import com.google.common.base.Preconditions;
 import com.google.common.base.Supplier;
 import com.google.common.base.Suppliers;
 import com.google.common.math.LongMath;
 import it.unimi.dsi.fastutil.objects.ObjectArraySet;
 import org.jspecify.annotations.Nullable;
+
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.opencl.CL10;
 import org.lwjgl.opencl.CL10GL;
@@ -21,13 +23,17 @@ import org.lwjgl.opencl.CL11;
 import org.lwjgl.opencl.CLBufferRegion;
 import org.lwjgl.system.MemoryStack;
 
-import java.awt.*;
 import java.lang.ref.Cleaner;
-import java.nio.*;
+import java.nio.ByteBuffer;
+import java.nio.DoubleBuffer;
+import java.nio.FloatBuffer;
+import java.nio.IntBuffer;
+import java.nio.ShortBuffer;
 import java.util.Set;
 
 /**
  * OpenCL Buffer
+ *
  * @author EΣrie
  */
 public class Buffer extends SmartPointer {
@@ -42,18 +48,18 @@ public class Buffer extends SmartPointer {
         long alignmentBits = Byte.SIZE;
         for (var device : devices) {
             int error = CL10.clGetDeviceInfo(device.handle(), CL10.CL_DEVICE_MEM_BASE_ADDR_ALIGN, bits, null);
-            if (error != CL10.CL_SUCCESS)
+            if (error != CL10.CL_SUCCESS) {
                 throw new ComputeException("Cannot query CL_DEVICE_MEM_BASE_ADDR_ALIGN (OpenCL error " + error + ").");
-            if (bits[0] == 0)
+            }
+            if (bits[0] == 0) {
                 throw new ComputeException("Device " + device.handle() + " reported zero sub-buffer alignment.");
+            }
             long required = Integer.toUnsignedLong(bits[0]);
             alignmentBits = Math.multiplyExact(alignmentBits / LongMath.gcd(alignmentBits, required), required);
         }
         return alignmentBits / Byte.SIZE;
     });
 
-    private final Cleaner.Cleanable cleanable;
-    private final @Nullable Buffer parent;
     /**
      * The actual OpenCL Buffer
      */
@@ -62,8 +68,6 @@ public class Buffer extends SmartPointer {
      * Size of this buffer.
      */
     public final long size;
-    private final Set<BufferFlags> flags = new ObjectArraySet<>();
-    private final @Nullable GLBuffer glBuffer;
     /**
      * Is this Buffer readable?
      */
@@ -73,8 +77,14 @@ public class Buffer extends SmartPointer {
      */
     public final boolean canWrite;
 
+    private final Cleaner.Cleanable cleanable;
+    private final @Nullable Buffer parent;
+    private final Set<BufferFlags> flags = new ObjectArraySet<>();
+    private final @Nullable GLBuffer glBuffer;
+
     /**
      * Creates an OpenCL Buffer
+     *
      * @param stack MemoryStack
      * @param size length of the buffer in bytes
      * @param flags {@link BufferFlags Buffer memory flags}
@@ -111,13 +121,12 @@ public class Buffer extends SmartPointer {
 
         final long tmp = handle;
 
-        this.cleanable = GarbageCollector.INSTANCE.cleaner.register(this,
-            () -> CL10.clReleaseMemObject(tmp)
-        );
+        this.cleanable = GarbageCollector.INSTANCE.cleaner.register(this, () -> CL10.clReleaseMemObject(tmp));
     }
 
     /**
      * Creates an OpenCL Buffer from host memory.
+     *
      * @param stack MemoryStack
      * @param hostMemoryBuffer NIO Buffer whose data will be copied to the OpenCL buffer.
      * @param flags {@link BufferFlags Buffer memory flags}
@@ -164,30 +173,12 @@ public class Buffer extends SmartPointer {
 
         final long tmp = handle;
 
-        this.cleanable = GarbageCollector.INSTANCE.cleaner.register(this,
-            () -> CL10.clReleaseMemObject(tmp)
-        );
-    }
-
-    /**
-     * Returns the first valid sub-buffer origin at or after the given byte offset.
-     * Use the result both to size the parent and to place the sub-buffer.
-     * Only the origin needs alignment. The length can be any positive byte count.
-     *
-     * @param offset Minimum byte offset from the beginning of the parent buffer.
-     * @return Aligned byte offset valid for all devices in the context.
-     * @throws IllegalArgumentException if the offset is negative
-     * @throws ArithmeticException if the aligned offset does not fit in a long
-     */
-    public static long alignSubBufferOffset(long offset) {
-        Preconditions.checkArgument(offset >= 0, "Negative sub-buffer offset.");
-        long alignment = SUB_BUFFER_ALIGNMENT.get();
-        long remainder = offset % alignment;
-        return remainder == 0 ? offset : Math.addExact(offset, alignment - remainder);
+        this.cleanable = GarbageCollector.INSTANCE.cleaner.register(this, () -> CL10.clReleaseMemObject(tmp));
     }
 
     /**
      * Create a sub-buffer
+     *
      * @param stack MemoryStack
      * @param parent Parent buffer. This buffer will be divided from said parent.
      * @param offset Exact byte offset in the parent. See {@link #alignSubBufferOffset(long)}.
@@ -202,11 +193,11 @@ public class Buffer extends SmartPointer {
         Preconditions.checkArgument(parent.parent == null, "Cannot subdivide a sub-buffer.");
         Preconditions.checkArgument(!parent.isGLObject(), "Cannot subdivide a shared GL buffer.");
         Preconditions.checkArgument(size > 0, "Sub-buffer size must be positive.");
-        Preconditions.checkArgument(offset >= 0 && offset <= parent.size - size,
-                "Sub-buffer is outside its parent.");
+        Preconditions.checkArgument(offset >= 0 && offset <= parent.size - size, "Sub-buffer is outside its parent.");
         long alignment = SUB_BUFFER_ALIGNMENT.get();
         Preconditions.checkArgument(offset % alignment == 0,
-                "Sub-buffer offset %s must be a multiple of %s bytes. Use Buffer.alignSubBufferOffset(offset).", offset, alignment);
+                "Sub-buffer offset %s must be a multiple of %s bytes. Use Buffer.alignSubBufferOffset(offset).", offset,
+                alignment);
         Preconditions.checkNotNull(flags);
         Preconditions.checkArgument(flags.length != 0, "At least one flag must be provided.");
 
@@ -228,8 +219,12 @@ public class Buffer extends SmartPointer {
         this.parent = parent;
         this.size = size;
         this.glBuffer = null;
-        this.canRead = parent.canRead && !this.flags.contains(BufferFlags.HOST_WRITE_ONLY) && !this.flags.contains(BufferFlags.NO_ACCESS);
-        this.canWrite = parent.canWrite && !this.flags.contains(BufferFlags.HOST_READ_ONLY) && !this.flags.contains(BufferFlags.NO_ACCESS);
+        this.canRead = parent.canRead
+                && !this.flags.contains(BufferFlags.HOST_WRITE_ONLY)
+                && !this.flags.contains(BufferFlags.NO_ACCESS);
+        this.canWrite = parent.canWrite
+                && !this.flags.contains(BufferFlags.HOST_READ_ONLY)
+                && !this.flags.contains(BufferFlags.NO_ACCESS);
 
         try (MemoryStack substack = stack.push()) {
             IntBuffer err = substack.mallocInt(1);
@@ -245,14 +240,13 @@ public class Buffer extends SmartPointer {
 
         final long tmp = handle;
 
-        this.cleanable = GarbageCollector.INSTANCE.cleaner.register(this,
-            () -> CL10.clReleaseMemObject(tmp)
-        );
+        this.cleanable = GarbageCollector.INSTANCE.cleaner.register(this, () -> CL10.clReleaseMemObject(tmp));
 
     }
 
     /**
      * Create an OpenCL Buffer.
+     *
      * @param size Size of the buffer in bytes.
      * @param flags {@link BufferFlags Buffer memory flags}
      * @author EΣrie
@@ -287,13 +281,12 @@ public class Buffer extends SmartPointer {
 
         final long tmp = handle;
 
-        this.cleanable = GarbageCollector.INSTANCE.cleaner.register(this,
-            () -> CL10.clReleaseMemObject(tmp)
-        );
+        this.cleanable = GarbageCollector.INSTANCE.cleaner.register(this, () -> CL10.clReleaseMemObject(tmp));
     }
 
     /**
      * Creates an OpenCL Buffer from host memory.
+     *
      * @param hostMemoryBuffer NIO Buffer whose data will be copied to the OpenCL buffer.
      * @param flags {@link BufferFlags Buffer memory flags}
      * @param <B> NIO Buffer type
@@ -338,13 +331,12 @@ public class Buffer extends SmartPointer {
 
         final long tmp = handle;
 
-        this.cleanable = GarbageCollector.INSTANCE.cleaner.register(this,
-            () -> CL10.clReleaseMemObject(tmp)
-        );
+        this.cleanable = GarbageCollector.INSTANCE.cleaner.register(this, () -> CL10.clReleaseMemObject(tmp));
     }
 
     /**
      * Create a sub-buffer
+     *
      * @param parent Parent buffer. This buffer will be divided from said parent.
      * @param offset Exact byte offset in the parent. See {@link #alignSubBufferOffset(long)}.
      * @param size Size in bytes of the sub-buffer.
@@ -357,11 +349,11 @@ public class Buffer extends SmartPointer {
         Preconditions.checkArgument(parent.parent == null, "Cannot subdivide a sub-buffer.");
         Preconditions.checkArgument(!parent.isGLObject(), "Cannot subdivide a shared GL buffer.");
         Preconditions.checkArgument(size > 0, "Sub-buffer size must be positive.");
-        Preconditions.checkArgument(offset >= 0 && offset <= parent.size - size,
-                "Sub-buffer is outside its parent.");
+        Preconditions.checkArgument(offset >= 0 && offset <= parent.size - size, "Sub-buffer is outside its parent.");
         long alignment = SUB_BUFFER_ALIGNMENT.get();
         Preconditions.checkArgument(offset % alignment == 0,
-                "Sub-buffer offset %s must be a multiple of %s bytes. Use Buffer.alignSubBufferOffset(offset).", offset, alignment);
+                "Sub-buffer offset %s must be a multiple of %s bytes. Use Buffer.alignSubBufferOffset(offset).", offset,
+                alignment);
         Preconditions.checkNotNull(flags);
         Preconditions.checkArgument(flags.length != 0, "At least one flag must be provided.");
 
@@ -382,8 +374,12 @@ public class Buffer extends SmartPointer {
 
         this.parent = parent;
         this.size = size;
-        this.canRead = parent.canRead && !this.flags.contains(BufferFlags.HOST_WRITE_ONLY) && !this.flags.contains(BufferFlags.NO_ACCESS);
-        this.canWrite = parent.canWrite && !this.flags.contains(BufferFlags.HOST_READ_ONLY) && !this.flags.contains(BufferFlags.NO_ACCESS);
+        this.canRead = parent.canRead
+                && !this.flags.contains(BufferFlags.HOST_WRITE_ONLY)
+                && !this.flags.contains(BufferFlags.NO_ACCESS);
+        this.canWrite = parent.canWrite
+                && !this.flags.contains(BufferFlags.HOST_READ_ONLY)
+                && !this.flags.contains(BufferFlags.NO_ACCESS);
         this.glBuffer = null;
 
         try (MemoryStack substack = MemoryStack.stackPush()) {
@@ -393,22 +389,22 @@ public class Buffer extends SmartPointer {
             // This view belongs to the MemoryStack; do not free it independently.
             new CLBufferRegion(region).set(offset, size);
 
-            handle = CL11.clCreateSubBuffer(parent.handle, openCLFlags, CL11.CL_BUFFER_CREATE_TYPE_REGION, region.rewind(), err);
+            handle = CL11.clCreateSubBuffer(parent.handle, openCLFlags, CL11.CL_BUFFER_CREATE_TYPE_REGION,
+                    region.rewind(), err);
 
             ErrorUtils.check(err.get(0), "clCreateSubBuffer");
         }
 
         final long tmp = handle;
 
-        this.cleanable = GarbageCollector.INSTANCE.cleaner.register(this,
-            () -> CL10.clReleaseMemObject(tmp)
-        );
+        this.cleanable = GarbageCollector.INSTANCE.cleaner.register(this, () -> CL10.clReleaseMemObject(tmp));
 
     }
 
     /**
      * Create an OpenCL Buffer from an OpenGL buffer.
      * This is necessary for GL sharing.
+     *
      * @param glBuffer The OpenGL buffer.
      * @param flags {@link BufferFlags Buffer memory flags}
      * @author EΣrie
@@ -440,20 +436,13 @@ public class Buffer extends SmartPointer {
 
         int[] err = new int[1];
 
-        this.handle = CL10GL.clCreateFromGLBuffer(
-            Compute.instance().context,
-            openCLFlags,
-            glBuffer.bufferID,
-            err
-        );
+        this.handle = CL10GL.clCreateFromGLBuffer(Compute.instance().context, openCLFlags, glBuffer.bufferID, err);
 
         ErrorUtils.check(err[0], "clCreateFromGLBuffer");
 
         final long tmp = handle;
 
-        this.cleanable = GarbageCollector.INSTANCE.cleaner.register(this,
-            () -> CL10.clReleaseMemObject(tmp)
-        );
+        this.cleanable = GarbageCollector.INSTANCE.cleaner.register(this, () -> CL10.clReleaseMemObject(tmp));
         try (MemoryStack substack = MemoryStack.stackPush()) {
             PointerBuffer bytes = substack.callocPointer(1);
             ErrorUtils.check(CL10.clGetMemObjectInfo(handle, CL10.CL_MEM_SIZE, bytes, null), "clGetMemObjectInfo");
@@ -462,7 +451,25 @@ public class Buffer extends SmartPointer {
     }
 
     /**
+     * Returns the first valid sub-buffer origin at or after the given byte offset.
+     * Use the result both to size the parent and to place the sub-buffer.
+     * Only the origin needs alignment. The length can be any positive byte count.
+     *
+     * @param offset Minimum byte offset from the beginning of the parent buffer.
+     * @return Aligned byte offset valid for all devices in the context.
+     * @throws IllegalArgumentException if the offset is negative
+     * @throws ArithmeticException if the aligned offset does not fit in a long
+     */
+    public static long alignSubBufferOffset(long offset) {
+        Preconditions.checkArgument(offset >= 0, "Negative sub-buffer offset.");
+        long alignment = SUB_BUFFER_ALIGNMENT.get();
+        long remainder = offset % alignment;
+        return remainder == 0 ? offset : Math.addExact(offset, alignment - remainder);
+    }
+
+    /**
      * <p>Write data to the buffer from a float array.</p>
+     *
      * @param stack MemoryStack
      * @param commandQueue The write operation will be enqueued on this {@link CommandQueue}.
      * @param data Data to write to the buffer.
@@ -487,14 +494,14 @@ public class Buffer extends SmartPointer {
      * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
-    public long write(MemoryStack stack, CommandQueue commandQueue,
-                      float [] data,
-                      long offset, CommandQueue.Event... events) {
+    public long write(MemoryStack stack, CommandQueue commandQueue, float[] data, long offset,
+            CommandQueue.Event... events) {
         return transfer(stack, commandQueue, true, data, true, offset, events);
     }
 
     /**
      * <p>Write data to the buffer from a double array.</p>
+     *
      * @param stack MemoryStack
      * @param commandQueue The write operation will be enqueued on this {@link CommandQueue}.
      * @param data Data to write to the buffer.
@@ -520,14 +527,14 @@ public class Buffer extends SmartPointer {
      * @author EΣrie
      * @throws ComputeException if OpenCL reports an error
      */
-    public long write(MemoryStack stack, CommandQueue commandQueue,
-                      double [] data,
-                      long offset, CommandQueue.Event... events) {
+    public long write(MemoryStack stack, CommandQueue commandQueue, double[] data, long offset,
+            CommandQueue.Event... events) {
         return transfer(stack, commandQueue, true, data, true, offset, events);
     }
 
     /**
      * <p>Write data to the buffer from a short array.</p>
+     *
      * @param stack MemoryStack
      * @param commandQueue The write operation will be enqueued on this {@link CommandQueue}.
      * @param data Data to write to the buffer.
@@ -552,12 +559,14 @@ public class Buffer extends SmartPointer {
      * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
-    public long write(MemoryStack stack, CommandQueue commandQueue, short [] data, long offset, CommandQueue.Event... events) {
+    public long write(MemoryStack stack, CommandQueue commandQueue, short[] data, long offset,
+            CommandQueue.Event... events) {
         return transfer(stack, commandQueue, true, data, true, offset, events);
     }
 
     /**
      * <p>Write data to the buffer from an int array.</p>
+     *
      * @param stack MemoryStack
      * @param commandQueue The write operation will be enqueued on this {@link CommandQueue}.
      * @param data Data to write to the buffer.
@@ -582,12 +591,14 @@ public class Buffer extends SmartPointer {
      * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
-    public long write(MemoryStack stack, CommandQueue commandQueue, int [] data, long offset, CommandQueue.Event... events) {
+    public long write(MemoryStack stack, CommandQueue commandQueue, int[] data, long offset,
+            CommandQueue.Event... events) {
         return transfer(stack, commandQueue, true, data, true, offset, events);
     }
 
     /**
      * <p>Write data to the buffer from a NIO Buffer.</p>
+     *
      * @param stack MemoryStack
      * @param commandQueue The write operation will be enqueued on this {@link CommandQueue}.
      * @param data Data to write to the buffer.
@@ -614,19 +625,14 @@ public class Buffer extends SmartPointer {
      * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
-    public <B extends java.nio.Buffer> long write(
-        MemoryStack stack,
-        CommandQueue commandQueue,
-        B data,
-        boolean blocking,
-        long offset,
-        CommandQueue.Event... events
-    ) {
+    public <B extends java.nio.Buffer> long write(MemoryStack stack, CommandQueue commandQueue, B data,
+            boolean blocking, long offset, CommandQueue.Event... events) {
         return transfer(stack, commandQueue, true, data, blocking, offset, events);
     }
 
     /**
      * <p>Read data from the buffer and write it to a NIO Buffer.</p>
+     *
      * @param stack MemoryStack
      * @param commandQueue The read operation will be enqueued on this {@link CommandQueue}.
      * @param target Buffer where data from the OpenCL buffer will be written to.
@@ -653,19 +659,14 @@ public class Buffer extends SmartPointer {
      * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
-    public <B extends java.nio.Buffer> long read(
-        MemoryStack stack,
-        CommandQueue commandQueue,
-        B target,
-        boolean blocking,
-        long offset,
-        CommandQueue.Event... events
-    ) {
+    public <B extends java.nio.Buffer> long read(MemoryStack stack, CommandQueue commandQueue, B target,
+            boolean blocking, long offset, CommandQueue.Event... events) {
         return transfer(stack, commandQueue, false, target, blocking, offset, events);
     }
 
     /**
      * <p>Read data from the buffer and write it to a short array.</p>
+     *
      * @param stack MemoryStack
      * @param commandQueue The read operation will be enqueued on this {@link CommandQueue}.
      * @param target Array where data from the OpenCL buffer will be written to.
@@ -690,12 +691,14 @@ public class Buffer extends SmartPointer {
      * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
-    public long read(MemoryStack stack, CommandQueue commandQueue, short [] target, long offset, CommandQueue.Event... events) {
+    public long read(MemoryStack stack, CommandQueue commandQueue, short[] target, long offset,
+            CommandQueue.Event... events) {
         return transfer(stack, commandQueue, false, target, true, offset, events);
     }
 
     /**
      * <p>Read data from the buffer and write it to an int array.</p>
+     *
      * @param stack MemoryStack
      * @param commandQueue The read operation will be enqueued on this {@link CommandQueue}.
      * @param target Array where data from the OpenCL buffer will be written to.
@@ -720,12 +723,14 @@ public class Buffer extends SmartPointer {
      * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
-    public long read(MemoryStack stack, CommandQueue commandQueue, int [] target, long offset, CommandQueue.Event... events) {
+    public long read(MemoryStack stack, CommandQueue commandQueue, int[] target, long offset,
+            CommandQueue.Event... events) {
         return transfer(stack, commandQueue, false, target, true, offset, events);
     }
 
     /**
      * <p>Read data from the buffer and write it to a float array.</p>
+     *
      * @param stack MemoryStack
      * @param commandQueue The read operation will be enqueued on this {@link CommandQueue}.
      * @param target Array where data from the OpenCL buffer will be written to.
@@ -750,12 +755,14 @@ public class Buffer extends SmartPointer {
      * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
-    public long read(MemoryStack stack, CommandQueue commandQueue, float [] target, long offset, CommandQueue.Event... events) {
+    public long read(MemoryStack stack, CommandQueue commandQueue, float[] target, long offset,
+            CommandQueue.Event... events) {
         return transfer(stack, commandQueue, false, target, true, offset, events);
     }
 
     /**
      * <p>Read data from the buffer and write it to a double array.</p>
+     *
      * @param stack MemoryStack
      * @param commandQueue The read operation will be enqueued on this {@link CommandQueue}.
      * @param target Array where data from the OpenCL buffer will be written to.
@@ -780,13 +787,15 @@ public class Buffer extends SmartPointer {
      * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
-    public long read(MemoryStack stack, CommandQueue commandQueue, double [] target, long offset, CommandQueue.Event... events) {
+    public long read(MemoryStack stack, CommandQueue commandQueue, double[] target, long offset,
+            CommandQueue.Event... events) {
         return transfer(stack, commandQueue, false, target, true, offset, events);
     }
 
     /**
      * <p>Closes the buffer and frees the memory.</p>
      * <p>The buffer will be removed from the reference graph.</p>
+     *
      * @see SmartPointer#close()
      * @author EΣrie
      */
@@ -803,45 +812,81 @@ public class Buffer extends SmartPointer {
         return glBuffer != null;
     }
 
-    private long transfer(MemoryStack stack, CommandQueue queue, boolean write, Object data, boolean blocking, long offset,
-                          CommandQueue.Event... dependencies) {
-        if (write)
+    private long transfer(MemoryStack stack, CommandQueue queue, boolean write, Object data, boolean blocking,
+            long offset, CommandQueue.Event... dependencies) {
+        if (write) {
             Preconditions.checkState(canWrite, "Attempted to write to a read-only or no-access buffer.");
-        else
+        } else {
             Preconditions.checkState(canRead, "Attempted to read from a write-only or no-access buffer.");
+        }
         long length = Commands.byteLength(data);
         Preconditions.checkArgument(length > 0, "Attempted to transfer no data.");
         Preconditions.checkArgument(offset >= 0 && offset <= size - length,
                 "A transfer of %s bytes at %s does not fit a buffer of %s bytes.", length, offset, size);
         long queueHandle = queue.commandQueue;
         return Commands.enqueue(stack, queue, write ? "clEnqueueWriteBuffer" : "clEnqueueReadBuffer",
-                isGLObject() ? new long[]{handle} : new long[0], blocking ? null : data, dependencies, (frame, waitList, event) -> {
-            if (write) {
-                return switch (data) {
-                    case ByteBuffer bytes -> CL10.clEnqueueWriteBuffer(queueHandle, handle, blocking, offset, bytes, waitList, event);
-                    case ShortBuffer shorts -> CL10.clEnqueueWriteBuffer(queueHandle, handle, blocking, offset, shorts, waitList, event);
-                    case IntBuffer ints -> CL10.clEnqueueWriteBuffer(queueHandle, handle, blocking, offset, ints, waitList, event);
-                    case FloatBuffer floats -> CL10.clEnqueueWriteBuffer(queueHandle, handle, blocking, offset, floats, waitList, event);
-                    case DoubleBuffer doubles -> CL10.clEnqueueWriteBuffer(queueHandle, handle, blocking, offset, doubles, waitList, event);
-                    case short[] shorts -> CL10.clEnqueueWriteBuffer(queueHandle, handle, blocking, offset, shorts, waitList, event);
-                    case int[] ints -> CL10.clEnqueueWriteBuffer(queueHandle, handle, blocking, offset, ints, waitList, event);
-                    case float[] floats -> CL10.clEnqueueWriteBuffer(queueHandle, handle, blocking, offset, floats, waitList, event);
-                    case double[] doubles -> CL10.clEnqueueWriteBuffer(queueHandle, handle, blocking, offset, doubles, waitList, event);
-                    default -> throw new IllegalArgumentException("Unsupported data type: " + data.getClass());
-                };
-            }
-            return switch (data) {
-                case ByteBuffer bytes -> CL10.clEnqueueReadBuffer(queueHandle, handle, blocking, offset, bytes, waitList, event);
-                case ShortBuffer shorts -> CL10.clEnqueueReadBuffer(queueHandle, handle, blocking, offset, shorts, waitList, event);
-                case IntBuffer ints -> CL10.clEnqueueReadBuffer(queueHandle, handle, blocking, offset, ints, waitList, event);
-                case FloatBuffer floats -> CL10.clEnqueueReadBuffer(queueHandle, handle, blocking, offset, floats, waitList, event);
-                case DoubleBuffer doubles -> CL10.clEnqueueReadBuffer(queueHandle, handle, blocking, offset, doubles, waitList, event);
-                case short[] shorts -> CL10.clEnqueueReadBuffer(queueHandle, handle, blocking, offset, shorts, waitList, event);
-                case int[] ints -> CL10.clEnqueueReadBuffer(queueHandle, handle, blocking, offset, ints, waitList, event);
-                case float[] floats -> CL10.clEnqueueReadBuffer(queueHandle, handle, blocking, offset, floats, waitList, event);
-                case double[] doubles -> CL10.clEnqueueReadBuffer(queueHandle, handle, blocking, offset, doubles, waitList, event);
-                default -> throw new IllegalArgumentException("Unsupported data type: " + data.getClass());
-            };
-        });
+                isGLObject() ? new long[] { handle } : new long[0], blocking ? null : data, dependencies, (frame,
+                        waitList, event) -> {
+                    if (write) {
+                        return switch (data) {
+                            case ByteBuffer bytes ->
+                                    CL10.clEnqueueWriteBuffer(queueHandle, handle, blocking, offset, bytes, waitList,
+                                            event);
+                            case ShortBuffer shorts ->
+                                    CL10.clEnqueueWriteBuffer(queueHandle, handle, blocking, offset, shorts, waitList,
+                                            event);
+                            case IntBuffer ints ->
+                                    CL10.clEnqueueWriteBuffer(queueHandle, handle, blocking, offset, ints, waitList,
+                                            event);
+                            case FloatBuffer floats ->
+                                    CL10.clEnqueueWriteBuffer(queueHandle, handle, blocking, offset, floats, waitList,
+                                            event);
+                            case DoubleBuffer doubles ->
+                                    CL10.clEnqueueWriteBuffer(queueHandle, handle, blocking, offset, doubles, waitList,
+                                            event);
+                            case short[] shorts ->
+                                    CL10.clEnqueueWriteBuffer(queueHandle, handle, blocking, offset, shorts, waitList,
+                                            event);
+                            case int[] ints ->
+                                    CL10.clEnqueueWriteBuffer(queueHandle, handle, blocking, offset, ints, waitList,
+                                            event);
+                            case float[] floats ->
+                                    CL10.clEnqueueWriteBuffer(queueHandle, handle, blocking, offset, floats, waitList,
+                                            event);
+                            case double[] doubles ->
+                                    CL10.clEnqueueWriteBuffer(queueHandle, handle, blocking, offset, doubles, waitList,
+                                            event);
+                            default -> throw new IllegalArgumentException("Unsupported data type: " + data.getClass());
+                        };
+                    }
+                    return switch (data) {
+                        case ByteBuffer bytes ->
+                                CL10.clEnqueueReadBuffer(queueHandle, handle, blocking, offset, bytes, waitList, event);
+                        case ShortBuffer shorts ->
+                                CL10.clEnqueueReadBuffer(queueHandle, handle, blocking, offset, shorts, waitList,
+                                        event);
+                        case IntBuffer ints ->
+                                CL10.clEnqueueReadBuffer(queueHandle, handle, blocking, offset, ints, waitList, event);
+                        case FloatBuffer floats ->
+                                CL10.clEnqueueReadBuffer(queueHandle, handle, blocking, offset, floats, waitList,
+                                        event);
+                        case DoubleBuffer doubles ->
+                                CL10.clEnqueueReadBuffer(queueHandle, handle, blocking, offset, doubles, waitList,
+                                        event);
+                        case short[] shorts ->
+                                CL10.clEnqueueReadBuffer(queueHandle, handle, blocking, offset, shorts, waitList,
+                                        event);
+                        case int[] ints ->
+                                CL10.clEnqueueReadBuffer(queueHandle, handle, blocking, offset, ints, waitList, event);
+                        case float[] floats ->
+                                CL10.clEnqueueReadBuffer(queueHandle, handle, blocking, offset, floats, waitList,
+                                        event);
+                        case double[] doubles ->
+                                CL10.clEnqueueReadBuffer(queueHandle, handle, blocking, offset, doubles, waitList,
+                                        event);
+                        default -> throw new IllegalArgumentException("Unsupported data type: " + data.getClass());
+                    };
+                });
     }
+
 }

@@ -2,8 +2,8 @@ package com.cleanroommc.compute.kernels;
 
 import com.cleanroommc.compute.programs.ComputeProgram;
 import com.cleanroommc.compute.types.OpenCLType;
-import com.google.gson.annotations.SerializedName;
 
+import com.google.gson.annotations.SerializedName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Map;
@@ -13,9 +13,11 @@ import java.util.Map;
  * <p>
  *     Kernel metadata. Used for the jsons.
  * </p>
+ *
  * @author EΣrie
  */
 public class KernelMetadata {
+
     /**
      * Kernel name. Filled by {@link ComputeProgram}.
      */
@@ -28,11 +30,10 @@ public class KernelMetadata {
      * 0 to device max work group dimensions, the dimensionality of the work groups.
      * 0 implies task
      */
-    @SerializedName("work_group_dimensions")
-    public int dimensions = 0;
+    @SerializedName("work_group_dimensions") public int dimensions = 0;
     /**
      * Optional. Key is argument name, value is the type.
      */
-    @SerializedName("arguments")
-    public @Nullable Map<String, OpenCLType> arguments;
+    @SerializedName("arguments") public @Nullable Map<String, OpenCLType> arguments;
+
 }

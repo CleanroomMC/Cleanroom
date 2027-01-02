@@ -1,4 +1,3 @@
-@NullMarked
-package com.cleanroommc.compute.images;
+@NullMarked package com.cleanroommc.compute.images;
 
 import org.jspecify.annotations.NullMarked;

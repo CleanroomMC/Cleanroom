@@ -5,8 +5,10 @@ import org.lwjgl.opencl.CL10;
 import static com.cleanroommc.compute.utils.ErrorUtils.handleKernelParamError;
 
 record Vector2lParameter(long x, long y) implements KernelParameter {
+
     @Override
     public void bindParameter(long kernel, int index) {
         handleKernelParamError(CL10.clSetKernelArg2l(kernel, index, x, y), index, String.format("{%d; %d}", x, y));
     }
+
 }

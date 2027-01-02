@@ -1,11 +1,13 @@
 package com.cleanroommc.compute.images.samplers;
 
-import com.cleanroommc.compute.utils.ErrorUtils;
 import com.cleanroommc.compute.Compute;
 import com.cleanroommc.compute.smrtptr.GarbageCollector;
 import com.cleanroommc.compute.smrtptr.SmartPointer;
+import com.cleanroommc.compute.utils.ErrorUtils;
+
 import com.google.common.base.Preconditions;
 import org.jspecify.annotations.Nullable;
+
 import org.lwjgl.opencl.CL10;
 import org.lwjgl.opencl.CL20;
 import org.lwjgl.opencl.KHRMipmapImage;
@@ -18,13 +20,13 @@ import java.nio.LongBuffer;
 
 /**
  * OpenCL sampler.
+ *
  * @apiNote I don't know why you would use that. There might be a reason, but I don't know it.
  * Unless you really need to use samplers created on the host side, you should create them directly in CL code.
  * @author EΣrie
  */
 public final class Sampler extends SmartPointer {
 
-    private final Cleaner.Cleanable cleanable;
     /**
      * Is coordinate [0;0] in the centre.
      */
@@ -39,16 +41,19 @@ public final class Sampler extends SmartPointer {
     public final FilteringMode filteringMode;
     /**
      * {@link FilteringMode} of the mipmaps of the sampled image.
+     *
      * @apiNote If sampling the mipmaps is not necessary, set to null.
      */
     public final @Nullable FilteringMode mipmapFilteringMode;
     /**
      * Minimum LOD.
+     *
      * @apiNote If sampling the mipmaps is not necessary, this stays unused, set it to something like 0 or -1.
      */
     public final float levelOfDetailMinimum;
     /**
      * Maximum LOD.
+     *
      * @apiNote If sampling the mipmaps is not necessary, this stays unused, set it to something like 0 or -1.
      */
     public final float levelOfDetailMaximum;
@@ -57,9 +62,12 @@ public final class Sampler extends SmartPointer {
      */
     public final long handle;
 
+    private final Cleaner.Cleanable cleanable;
+
     /**
      * <p>Create a sampler.</p>
      * <p>For more details on the parameters, look to the documentation of the variables.</p>
+     *
      * @param normalized Is coordinate [0;0] in the centre.
      * @param addressingMode {@link AddressingMode} of the sampled image.
      * @param filteringMode {@link FilteringMode} of the sampled image.
@@ -69,12 +77,8 @@ public final class Sampler extends SmartPointer {
      * @param levelOfDetailMaximum Maximum LOD. See: {@link #levelOfDetailMaximum}.
      * @author EΣrie
      */
-    public Sampler(boolean normalized,
-                   AddressingMode addressingMode,
-                   FilteringMode filteringMode,
-                   @Nullable FilteringMode mipmapFilteringMode,
-                   float levelOfDetailMinimum,
-                   float levelOfDetailMaximum) {
+    public Sampler(boolean normalized, AddressingMode addressingMode, FilteringMode filteringMode,
+            @Nullable FilteringMode mipmapFilteringMode, float levelOfDetailMinimum, float levelOfDetailMaximum) {
         Preconditions.checkNotNull(filteringMode);
         Preconditions.checkNotNull(addressingMode);
         Preconditions.checkState(mipmapFilteringMode == null || levelOfDetailMinimum <= levelOfDetailMaximum);
@@ -85,7 +89,7 @@ public final class Sampler extends SmartPointer {
         this.mipmapFilteringMode = mipmapFilteringMode;
         this.levelOfDetailMinimum = levelOfDetailMinimum;
         this.levelOfDetailMaximum = levelOfDetailMaximum;
-        Preconditions.checkState(mipmapFilteringMode == null || Compute.instance().PLATFORM_CAPABILITIES.OpenCL20,
+        Preconditions.checkState(mipmapFilteringMode == null || Compute.instance().platformCapabilities.OpenCL20,
                 "Mipmap sampler properties require OpenCL 2.0.");
         try (MemoryStack stack = MemoryStack.stackPush()) {
             LongBuffer buf = stack.callocLong((mipmapFilteringMode != null ? 12 : 6) + 1);
@@ -100,19 +104,18 @@ public final class Sampler extends SmartPointer {
             buf.put(MemoryUtil.NULL).rewind();
             IntBuffer err = stack.mallocInt(1);
             long res = mipmapFilteringMode == null
-                    ? CL10.clCreateSampler(Compute.instance().context, normalized,
-                    addressingMode.addressingMode, filteringMode.filteringMode, err)
+                    ? CL10.clCreateSampler(Compute.instance().context, normalized, addressingMode.addressingMode,
+                            filteringMode.filteringMode, err)
                     : CL20.clCreateSamplerWithProperties(Compute.instance().context, buf, err);
             ErrorUtils.check(err.get(0), "clCreateSamplerWithProperties");
             this.handle = res;
-            this.cleanable = GarbageCollector.INSTANCE.cleaner.register(this,
-                () -> CL20.clReleaseSampler(res)
-            );
+            this.cleanable = GarbageCollector.INSTANCE.cleaner.register(this, () -> CL20.clReleaseSampler(res));
         }
     }
 
     /**
      * Closes the sampler and releases memory.
+     *
      * @author EΣrie
      */
     @Override
@@ -120,4 +123,5 @@ public final class Sampler extends SmartPointer {
         super.close();
         cleanable.clean();
     }
+
 }

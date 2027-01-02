@@ -4,6 +4,7 @@ import org.lwjgl.opencl.CLCapabilities;
 
 /**
  * [<i>Internal Class</i>] OpenCL Device
+ *
  * @param handle the handle to the device
  * @param capabilities the capabilities of the device
  * @param maxWorkItemSizes the maximum work item sizes supported by the device
@@ -13,16 +14,18 @@ import org.lwjgl.opencl.CLCapabilities;
  * @author EΣrie
  */
 public record Device(long handle,
-                     CLCapabilities capabilities,
-                     long[] maxWorkItemSizes,
-                     long maxWorkGroupSize,
-                     boolean supportsImages,
-                     boolean supportsMipmaps,
-                     boolean supportsPipes,
-                     long preferredDeviceQueueSize,
-                     long maxDeviceQueueSize) implements Comparable<Device> {
+        CLCapabilities capabilities,
+        long[] maxWorkItemSizes,
+        long maxWorkGroupSize,
+        boolean supportsImages,
+        boolean supportsMipmaps,
+        boolean supportsPipes,
+        long preferredDeviceQueueSize,
+        long maxDeviceQueueSize) implements Comparable<Device> {
+
     @Override
     public int compareTo(Device o) {
         return Long.compare(handle, o.handle);
     }
+
 }

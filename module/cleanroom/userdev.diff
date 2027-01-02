@@ -291,6 +291,9 @@
 ~ com.cleanroommc.cleanroom.util.Blackboard
     - com.cleanroommc.cleanroom.util.Blackboard$Key legacy(java.lang.String, java.lang.Class)
     - java.util.Map legacyView()
+~ com.cleanroommc.compute.events.RegisterComputeProgramsEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
 ~ com.cleanroommc.kirino.KirinoCommonCore
     - void identifyMods(java.util.List)
 ~ com.cleanroommc.kirino.mod.KirinoECSModContainer

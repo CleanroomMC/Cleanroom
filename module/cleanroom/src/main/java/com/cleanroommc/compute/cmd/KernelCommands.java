@@ -1,25 +1,27 @@
 package com.cleanroommc.compute.cmd;
 
 import com.cleanroommc.compute.ComputeConfig;
+import com.cleanroommc.compute.cmd.CommandQueue.Event;
 import com.cleanroommc.compute.kernels.Kernel;
 import com.cleanroommc.compute.kernels.params.KernelParameterList;
+
 import com.google.common.base.Preconditions;
 import org.jspecify.annotations.Nullable;
+
 import org.lwjgl.system.MemoryStack;
-
-import java.nio.*;
-
-import com.cleanroommc.compute.cmd.CommandQueue.Event;
 
 /** KernelCommands: operations bound to one command queue. */
 public final class KernelCommands {
+
     private final CommandQueue queue;
 
     KernelCommands(CommandQueue queue) {
         this.queue = queue;
     }
+
     /**
      * Queues the execution of an OpenCL Kernel over an ND-Range.
+     *
      * @param kernel The kernel
      * @param arguments The arguments to the kernel
      * @param workGroupOffsets Which index will each dimension of the work group start at.
@@ -29,11 +31,8 @@ public final class KernelCommands {
      * @author EΣrie
      * @see Kernel#invoke(MemoryStack, CommandQueue, long, KernelParameterList, long[], long[], Event...)
      */
-    public Event dispatch(Kernel kernel,
-                                final KernelParameterList arguments,
-                                final long @Nullable [] workGroupOffsets,
-                                final long [] workGroupSizes,
-                                final Event... dependencies) {
+    public Event dispatch(Kernel kernel, final KernelParameterList arguments, final long @Nullable [] workGroupOffsets,
+            final long[] workGroupSizes, final Event... dependencies) {
         Preconditions.checkNotNull(workGroupSizes);
         Preconditions.checkNotNull(arguments);
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
@@ -49,6 +48,7 @@ public final class KernelCommands {
 
     /**
      * Queues the execution of an OpenCL Kernel over an ND-Range.
+     *
      * @param stack MemoryStack
      * @param kernel The kernel
      * @param arguments The arguments to the kernel
@@ -59,19 +59,19 @@ public final class KernelCommands {
      * @author EΣrie
      * @see Kernel#invoke(MemoryStack, CommandQueue, long, KernelParameterList, long[], long[], Event...)
      */
-    public Event dispatch(MemoryStack stack, Kernel kernel,
-                                final KernelParameterList arguments,
-                                final long @Nullable [] workGroupOffsets,
-                                final long [] workGroupSizes,
-                                final Event... dependencies) {
+    public Event dispatch(MemoryStack stack, Kernel kernel, final KernelParameterList arguments,
+            final long @Nullable [] workGroupOffsets, final long[] workGroupSizes, final Event... dependencies) {
         Preconditions.checkNotNull(stack);
         Preconditions.checkNotNull(workGroupSizes);
         Preconditions.checkNotNull(arguments);
-                    return queue.new Event(kernel.invoke(stack, queue, queue.device(), arguments, workGroupOffsets, workGroupSizes, dependencies), stack);
+        return queue.new Event(kernel.invoke(stack, queue, queue.device(), arguments, workGroupOffsets, workGroupSizes,
+                        dependencies),
+                stack);
     }
 
     /**
      * Queues the execution of an OpenCL Kernel as a task.
+     *
      * @param kernel The kernel
      * @param arguments The arguments to the kernel
      * @param dependencies What does this kernel depend on?
@@ -79,9 +79,7 @@ public final class KernelCommands {
      * @author EΣrie
      * @see Kernel#invoke(MemoryStack, CommandQueue, long, KernelParameterList, Event...)
      */
-    public Event dispatch(Kernel kernel,
-                                final KernelParameterList arguments,
-                                final Event... dependencies) {
+    public Event dispatch(Kernel kernel, final KernelParameterList arguments, final Event... dependencies) {
         Preconditions.checkNotNull(arguments);
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
         try {
@@ -96,6 +94,7 @@ public final class KernelCommands {
 
     /**
      * Queues the execution of an OpenCL Kernel as a task.
+     *
      * @param stack MemoryStack
      * @param kernel The kernel
      * @param arguments The arguments to the kernel
@@ -104,11 +103,11 @@ public final class KernelCommands {
      * @author EΣrie
      * @see Kernel#invoke(MemoryStack, CommandQueue, long, KernelParameterList, Event...)
      */
-    public Event dispatch(MemoryStack stack, Kernel kernel,
-                                final KernelParameterList arguments,
-                                final Event... dependencies) {
+    public Event dispatch(MemoryStack stack, Kernel kernel, final KernelParameterList arguments,
+            final Event... dependencies) {
         Preconditions.checkNotNull(stack);
         Preconditions.checkNotNull(arguments);
-                    return queue.new Event(kernel.invoke(stack, queue, queue.device(), arguments, dependencies), stack);
+        return queue.new Event(kernel.invoke(stack, queue, queue.device(), arguments, dependencies), stack);
     }
+
 }

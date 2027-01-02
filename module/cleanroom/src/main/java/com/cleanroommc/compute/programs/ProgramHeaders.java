@@ -16,27 +16,7 @@ import java.util.Set;
  */
 public final class ProgramHeaders implements Closeable {
 
-    private record Header(long program, Set<ResourceLocation> includes) {
-    }
-
     private final Map<ResourceLocation, Header> loaded = new HashMap<>();
-
-    /**
-     * @return the OpenCL program of every header that the given ones reach
-     */
-    Map<ResourceLocation, Long> resolve(Collection<ResourceLocation> includes) {
-        Map<ResourceLocation, Long> resolved = new LinkedHashMap<>();
-        ArrayDeque<ResourceLocation> open = new ArrayDeque<>(includes);
-        while (!open.isEmpty()) {
-            ResourceLocation location = open.poll();
-            if (resolved.containsKey(location))
-                continue;
-            Header header = loaded.computeIfAbsent(location, ProgramHeaders::load);
-            resolved.put(location, header.program());
-            open.addAll(header.includes());
-        }
-        return resolved;
-    }
 
     private static Header load(ResourceLocation location) {
         String source = ComputeProgram.getResourceAsString(location);
@@ -49,4 +29,25 @@ public final class ProgramHeaders implements Closeable {
         loaded.values().forEach(header -> CL10.clReleaseProgram(header.program()));
         loaded.clear();
     }
+
+    /**
+     * @return the OpenCL program of every header that the given ones reach
+     */
+    Map<ResourceLocation, Long> resolve(Collection<ResourceLocation> includes) {
+        Map<ResourceLocation, Long> resolved = new LinkedHashMap<>();
+        ArrayDeque<ResourceLocation> open = new ArrayDeque<>(includes);
+        while (!open.isEmpty()) {
+            ResourceLocation location = open.poll();
+            if (resolved.containsKey(location)) {
+                continue;
+            }
+            Header header = loaded.computeIfAbsent(location, ProgramHeaders::load);
+            resolved.put(location, header.program());
+            open.addAll(header.includes());
+        }
+        return resolved;
+    }
+
+    private record Header(long program, Set<ResourceLocation> includes) { }
+
 }

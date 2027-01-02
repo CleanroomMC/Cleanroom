@@ -1,14 +1,17 @@
 package com.cleanroommc.compute.buffers;
 
 import com.google.common.base.Preconditions;
+
 import org.lwjgl.opencl.CL10;
 import org.lwjgl.opencl.CL12;
 
 /**
  * Buffer Memory Flags
+ *
  * @author EΣrie
  */
 public enum BufferFlags {
+
     /**
      * This flag specifies that the memory object will be read and written by a kernel. This is the default.
      */
@@ -43,6 +46,8 @@ public enum BufferFlags {
      */
     NO_ACCESS(CL12.CL_MEM_HOST_NO_ACCESS, false, false);
 
+    private static final long SUBBUFFER_CONFLICTS = 0b000000101000110000000010000100000110; // Evil graph trick
+
     public final long flags;
     public final boolean canRead;
     public final boolean canWrite;
@@ -55,6 +60,7 @@ public enum BufferFlags {
 
     /**
      * Can the two flags coexist on a memory object?
+     *
      * @param flags The flag to test for compatibility with.
      * @return Is this flag compatible with flags?
      */
@@ -63,5 +69,4 @@ public enum BufferFlags {
         return ((SUBBUFFER_CONFLICTS >>> ((6 - this.ordinal()) * 6 - flags.ordinal() - 1)) & 1) == 1; // Because I trust in my evil
     }
 
-    private final static long SUBBUFFER_CONFLICTS = 0b000000101000110000000010000100000110; // Evil graph trick
 }

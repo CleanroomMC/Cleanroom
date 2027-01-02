@@ -1,12 +1,11 @@
 package com.cleanroommc.compute;
 
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DeviceOrderingTest {
-    private Device device(long handle) {
-        return new Device(handle, null, new long[0], 0, false, false, false, 0, 0);
-    }
 
     @Test
     void distantHandlesRemainDistinct() {
@@ -17,4 +16,9 @@ class DeviceOrderingTest {
         assertEquals(0, first.compareTo(device(1)));
         assertTrue(device(Long.MIN_VALUE).compareTo(device(Long.MAX_VALUE)) < 0);
     }
+
+    private Device device(long handle) {
+        return new Device(handle, null, new long[0], 0, false, false, false, 0, 0);
+    }
+
 }

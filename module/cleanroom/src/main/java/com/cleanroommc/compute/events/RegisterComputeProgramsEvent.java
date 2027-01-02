@@ -28,4 +28,5 @@ public class RegisterComputeProgramsEvent extends Event {
     public Set<ResourceLocation> locations() {
         return Collections.unmodifiableSet(locations);
     }
+
 }

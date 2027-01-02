@@ -2,26 +2,32 @@ package com.cleanroommc.compute;
 
 import com.cleanroommc.compute.images.ChannelOrder;
 import com.cleanroommc.compute.images.ChannelType;
-import com.cleanroommc.compute.types.*;
+import com.cleanroommc.compute.types.BufferType;
+import com.cleanroommc.compute.types.ImageType;
+import com.cleanroommc.compute.types.OpenCLPrimitive;
+import com.cleanroommc.compute.types.OpenCLType;
+import com.cleanroommc.compute.types.OpenCLTypeDeserializer;
+import com.cleanroommc.compute.types.PipeType;
+
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
-import net.minecraftforge.fml.common.registry.ForgeTestRunner;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class ComputeTypesTest {
 
-    private final Gson gson = new GsonBuilder().registerTypeAdapter(OpenCLType.class, new OpenCLTypeDeserializer()).create();
-
-    private OpenCLType parse(String type) {
-        return gson.fromJson(gson.toJson(type), OpenCLType.class);
-    }
+    private final Gson gson = new GsonBuilder()
+            .registerTypeAdapter(OpenCLType.class, new OpenCLTypeDeserializer())
+            .create();
 
     @ParameterizedTest
     @EnumSource(OpenCLPrimitive.class)
@@ -31,14 +37,12 @@ public class ComputeTypesTest {
 
     @ParameterizedTest
     @CsvSource({
-            "char2, 2", "char3, 4", "char4, 4", "char8, 8", "char16, 16",
-            "short2, 4", "short3, 8", "short4, 8", "short8, 16", "short16, 32",
-            "int2, 8", "int3, 16", "int4, 16", "int8, 32", "int16, 64",
-            "long2, 16", "long3, 32", "long4, 32", "long8, 64", "long16, 128",
-            "half2, 4", "half3, 8", "half4, 8", "half8, 16", "half16, 32",
-            "float2, 8", "float3, 16", "float4, 16", "float8, 32", "float16, 64",
-            "double2, 16", "double3, 32", "double4, 32", "double8, 64", "double16, 128"
-    })
+                    "char2, 2", "char3, 4", "char4, 4", "char8, 8", "char16, 16", "short2, 4", "short3, 8", "short4, 8",
+                    "short8, 16", "short16, 32", "int2, 8", "int3, 16", "int4, 16", "int8, 32", "int16, 64",
+                    "long2, 16", "long3, 32", "long4, 32", "long8, 64", "long16, 128", "half2, 4", "half3, 8",
+                    "half4, 8", "half8, 16", "half16, 32", "float2, 8", "float3, 16", "float4, 16", "float8, 32",
+                    "float16, 64", "double2, 16", "double3, 32", "double4, 32", "double8, 64", "double16, 128"
+            })
     public void vectorSizeTest(String name, int bytes) {
         OpenCLType vector = parse(name);
         assertEquals(bytes, vector.sizeof());
@@ -47,8 +51,10 @@ public class ComputeTypesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"image1d_t", "image2d_t", "image3d_t", "image1d_buffer_t", "image1d_array_t", "image2d_array_t",
-            "image2d_depth_t", "image2d_array_depth_t", "image2d_msaa_t", "image2d_array_msaa_t"})
+    @ValueSource(strings = {
+                    "image1d_t", "image2d_t", "image3d_t", "image1d_buffer_t", "image1d_array_t", "image2d_array_t",
+                    "image2d_depth_t", "image2d_array_depth_t", "image2d_msaa_t", "image2d_array_msaa_t"
+            })
     public void imageTypeRoundTripTest(String name) {
         ImageType image = assertInstanceOf(ImageType.class, parse(name));
         assertEquals(name, image.toString());
@@ -69,7 +75,7 @@ public class ComputeTypesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"float*", "int4*", "uchar*", "double2*"})
+    @ValueSource(strings = { "float*", "int4*", "uchar*", "double2*" })
     public void bufferTypeRoundTripTest(String name) {
         BufferType buffer = assertInstanceOf(BufferType.class, parse(name));
         assertEquals(8, buffer.sizeof());
@@ -86,13 +92,15 @@ public class ComputeTypesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "unknown", "float1", "float5", "float32", "bool4", "sampler_t2", "image4d_t", "int**"})
+    @ValueSource(strings = {
+                    "", "unknown", "float1", "float5", "float32", "bool4", "sampler_t2", "image4d_t", "int**"
+            })
     public void invalidTypeTest(String name) {
         assertThrows(JsonParseException.class, () -> parse(name));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"1", "true", "[]", "{}"})
+    @ValueSource(strings = { "1", "true", "[]", "{}" })
     public void invalidJsonTest(String json) {
         assertThrows(JsonParseException.class, () -> gson.fromJson(json, OpenCLType.class));
     }
@@ -121,4 +129,9 @@ public class ComputeTypesTest {
         assertThrows(IllegalArgumentException.class, () -> ChannelType.UNORM_SHORT_565.sizeof(ChannelOrder.RGBA));
         assertThrows(IllegalArgumentException.class, () -> ChannelType.UNORM_INT_101010_2.sizeof(ChannelOrder.RGB));
     }
+
+    private OpenCLType parse(String type) {
+        return gson.fromJson(gson.toJson(type), OpenCLType.class);
+    }
+
 }

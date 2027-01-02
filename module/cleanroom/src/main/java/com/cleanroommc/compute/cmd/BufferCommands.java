@@ -2,16 +2,16 @@ package com.cleanroommc.compute.cmd;
 
 import com.cleanroommc.compute.ComputeConfig;
 import com.cleanroommc.compute.buffers.Buffer;
-import com.cleanroommc.compute.errors.ComputeException;
-import com.google.common.base.Preconditions;
-import org.lwjgl.system.MemoryStack;
-
-import java.nio.*;
-
 import com.cleanroommc.compute.cmd.CommandQueue.Event;
+import com.cleanroommc.compute.errors.ComputeException;
+
+import com.google.common.base.Preconditions;
+
+import org.lwjgl.system.MemoryStack;
 
 /** BufferCommands: operations bound to one command queue. */
 public final class BufferCommands {
+
     private final CommandQueue queue;
 
     BufferCommands(CommandQueue queue) {
@@ -20,6 +20,7 @@ public final class BufferCommands {
 
     /**
      * <p>Write data to the buffer from a float array.</p>
+     *
      * @param stack MemoryStack
      * @param buffer The buffer to write to
      * @param data Data to write to the buffer.
@@ -35,10 +36,7 @@ public final class BufferCommands {
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public Event write(MemoryStack stack, Buffer buffer,
-                             final long offset,
-                             final float [] data,
-                             final Event... events) {
+    public Event write(MemoryStack stack, Buffer buffer, final long offset, final float[] data, final Event... events) {
         Preconditions.checkNotNull(stack);
         Preconditions.checkNotNull(data);
         Preconditions.checkNotNull(buffer);
@@ -47,6 +45,7 @@ public final class BufferCommands {
 
     /**
      * <p>Write data to the buffer from a float array.</p>
+     *
      * @param stack MemoryStack
      * @param buffer The buffer to write to
      * @param data Data to write to the buffer.
@@ -61,17 +60,16 @@ public final class BufferCommands {
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public Event write(MemoryStack stack, Buffer buffer,
-                             final float [] data,
-                             final Event... events) {
-                    Preconditions.checkNotNull(stack);
-            Preconditions.checkNotNull(data);
-            Preconditions.checkNotNull(buffer);
-            return queue.new Event(buffer.write(stack, queue, data, 0, events), stack);
+    public Event write(MemoryStack stack, Buffer buffer, final float[] data, final Event... events) {
+        Preconditions.checkNotNull(stack);
+        Preconditions.checkNotNull(data);
+        Preconditions.checkNotNull(buffer);
+        return queue.new Event(buffer.write(stack, queue, data, 0, events), stack);
     }
 
     /**
      * <p>Write data to the buffer from a float array.</p>
+     *
      * @param buffer The buffer to write to
      * @param data Data to write to the buffer.
      * @param offset Where to start the writing.
@@ -87,10 +85,7 @@ public final class BufferCommands {
      * @apiNote This is always a blocking operation.
      * @apiNote This is always a blocking write.
      */
-    public Event write(Buffer buffer,
-                             final long offset,
-                             final float [] data,
-                             final Event... events) {
+    public Event write(Buffer buffer, final long offset, final float[] data, final Event... events) {
         Preconditions.checkNotNull(data);
         Preconditions.checkNotNull(buffer);
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
@@ -106,6 +101,7 @@ public final class BufferCommands {
 
     /**
      * <p>Write data to the buffer from a float array.</p>
+     *
      * @param buffer The buffer to write to
      * @param data Data to write to the buffer.
      * @param events What this operation depends on.
@@ -119,9 +115,7 @@ public final class BufferCommands {
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public Event write(Buffer buffer,
-                             final float [] data,
-                             final Event... events) {
+    public Event write(Buffer buffer, final float[] data, final Event... events) {
         Preconditions.checkNotNull(data);
         Preconditions.checkNotNull(buffer);
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
@@ -137,6 +131,7 @@ public final class BufferCommands {
 
     /**
      * <p>Write data to the buffer from a double array.</p>
+     *
      * @param stack MemoryStack
      * @param buffer The buffer to write to
      * @param data Data to write to the buffer.
@@ -153,18 +148,17 @@ public final class BufferCommands {
      * @apiNote This is always a blocking operation.
      * @apiNote This is always a blocking write.
      */
-    public Event write(MemoryStack stack, Buffer buffer,
-                             final long offset,
-                             final double [] data,
-                             final Event... events) {
-                    Preconditions.checkNotNull(stack);
-            Preconditions.checkNotNull(data);
-            Preconditions.checkNotNull(buffer);
-            return queue.new Event(buffer.write(stack, queue, data, offset, events), stack);
+    public Event write(MemoryStack stack, Buffer buffer, final long offset, final double[] data,
+            final Event... events) {
+        Preconditions.checkNotNull(stack);
+        Preconditions.checkNotNull(data);
+        Preconditions.checkNotNull(buffer);
+        return queue.new Event(buffer.write(stack, queue, data, offset, events), stack);
     }
 
     /**
      * <p>Write data to the buffer from a double array.</p>
+     *
      * @param stack MemoryStack
      * @param buffer The buffer to write to
      * @param data Data to write to the buffer.
@@ -179,17 +173,16 @@ public final class BufferCommands {
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public Event write(MemoryStack stack, Buffer buffer,
-                             final double [] data,
-                             final Event... events) {
-                    Preconditions.checkNotNull(stack);
-            Preconditions.checkNotNull(data);
-            Preconditions.checkNotNull(buffer);
-            return queue.new Event(buffer.write(stack, queue, data, 0, events), stack);
+    public Event write(MemoryStack stack, Buffer buffer, final double[] data, final Event... events) {
+        Preconditions.checkNotNull(stack);
+        Preconditions.checkNotNull(data);
+        Preconditions.checkNotNull(buffer);
+        return queue.new Event(buffer.write(stack, queue, data, 0, events), stack);
     }
 
     /**
      * <p>Write data to the buffer from a double array.</p>
+     *
      * @param buffer The buffer to write to
      * @param data Data to write to the buffer.
      * @param offset Where to start the writing.
@@ -205,10 +198,7 @@ public final class BufferCommands {
      * @apiNote This is always a blocking operation.
      * @apiNote This is always a blocking write.
      */
-    public Event write(Buffer buffer,
-                             final long offset,
-                             final double [] data,
-                             final Event... events) {
+    public Event write(Buffer buffer, final long offset, final double[] data, final Event... events) {
         Preconditions.checkNotNull(data);
         Preconditions.checkNotNull(buffer);
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
@@ -224,6 +214,7 @@ public final class BufferCommands {
 
     /**
      * <p>Write data to the buffer from a double array.</p>
+     *
      * @param buffer The buffer to write to
      * @param data Data to write to the buffer.
      * @param events What this operation depends on.
@@ -237,9 +228,7 @@ public final class BufferCommands {
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public Event write(Buffer buffer,
-                             final double [] data,
-                             final Event... events) {
+    public Event write(Buffer buffer, final double[] data, final Event... events) {
         Preconditions.checkNotNull(data);
         Preconditions.checkNotNull(buffer);
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
@@ -255,6 +244,7 @@ public final class BufferCommands {
 
     /**
      * <p>Write data to the buffer from a NIOBuffer.</p>
+     *
      * @param stack MemoryStack
      * @param buffer The buffer to write to
      * @param data Data to write to the buffer.
@@ -271,14 +261,8 @@ public final class BufferCommands {
      * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
-    public <B extends java.nio.Buffer> Event write(
-        MemoryStack stack,
-        Buffer buffer,
-        B data,
-        long offset,
-        boolean blocking,
-        Event... events
-    ) {
+    public <B extends java.nio.Buffer> Event write(MemoryStack stack, Buffer buffer, B data, long offset,
+            boolean blocking, Event... events) {
         Preconditions.checkNotNull(stack);
         Preconditions.checkNotNull(data);
         Preconditions.checkNotNull(buffer);
@@ -288,6 +272,7 @@ public final class BufferCommands {
 
     /**
      * <p>Write data to the buffer from a NIO Buffer.</p>
+     *
      * @param stack MemoryStack
      * @param buffer The buffer to write to
      * @param data Data to write to the buffer.
@@ -305,18 +290,14 @@ public final class BufferCommands {
      * @apiNote This is always a blocking operation.
      * @apiNote This is always a blocking write.
      */
-    public <B extends java.nio.Buffer> Event write(
-        MemoryStack stack,
-        Buffer buffer,
-        long offset,
-        B data,
-        Event... events
-    ) {
+    public <B extends java.nio.Buffer> Event write(MemoryStack stack, Buffer buffer, long offset, B data,
+            Event... events) {
         return write(stack, buffer, data, offset, true, events);
     }
 
     /**
      * <p>Write data to the buffer from a NIO Buffer.</p>
+     *
      * @param stack MemoryStack
      * @param buffer The buffer to write to
      * @param data Data to write to the buffer.
@@ -333,18 +314,14 @@ public final class BufferCommands {
      * @author EΣrie
      * @apiNote This always writes at offset 0.
      */
-    public <B extends java.nio.Buffer> Event write(
-        MemoryStack stack,
-        Buffer buffer,
-        B data,
-        boolean blocking,
-        Event... events
-    ) {
+    public <B extends java.nio.Buffer> Event write(MemoryStack stack, Buffer buffer, B data, boolean blocking,
+            Event... events) {
         return write(stack, buffer, data, 0, blocking, events);
     }
 
     /**
      * <p>Write data to the buffer from a NIO Buffer.</p>
+     *
      * @param stack MemoryStack
      * @param buffer The buffer to write to
      * @param data Data to write to the buffer.
@@ -360,17 +337,13 @@ public final class BufferCommands {
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public <B extends java.nio.Buffer> Event write(
-        MemoryStack stack,
-        Buffer buffer,
-        B data,
-        Event... events
-    ) {
+    public <B extends java.nio.Buffer> Event write(MemoryStack stack, Buffer buffer, B data, Event... events) {
         return write(stack, buffer, data, 0, true, events);
     }
 
     /**
      * <p>Write data to the buffer from a NIO Buffer.</p>
+     *
      * @param buffer The buffer to write to
      * @param data Data to write to the buffer.
      * @param blocking Is this a blocking operation?
@@ -386,27 +359,15 @@ public final class BufferCommands {
      * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
-    public <B extends java.nio.Buffer> Event write(
-        Buffer buffer,
-        B data,
-        long offset,
-        boolean blocking,
-        Event... events
-    ) {
+    public <B extends java.nio.Buffer> Event write(Buffer buffer, B data, long offset, boolean blocking,
+            Event... events) {
         Preconditions.checkNotNull(data);
         Preconditions.checkNotNull(buffer);
 
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
 
         try {
-            Event event = write(
-                stack,
-                buffer,
-                data,
-                offset,
-                blocking,
-                events
-            );
+            Event event = write(stack, buffer, data, offset, blocking, events);
 
             event.ownsStack = true;
             return event;
@@ -418,6 +379,7 @@ public final class BufferCommands {
 
     /**
      * <p>Write data to the buffer from a double array.</p>
+     *
      * @param buffer The buffer to write to
      * @param data Data to write to the buffer.
      * @param offset Where to start the writing.
@@ -433,17 +395,13 @@ public final class BufferCommands {
      * @apiNote This is always a blocking operation.
      * @apiNote This is always a blocking write.
      */
-    public <B extends java.nio.Buffer> Event write(
-        Buffer buffer,
-        long offset,
-        B data,
-        Event... events
-    ) {
+    public <B extends java.nio.Buffer> Event write(Buffer buffer, long offset, B data, Event... events) {
         return write(buffer, data, offset, true, events);
     }
 
     /**
      * <p>Write data to the buffer from a NIO Buffer.</p>
+     *
      * @param buffer The buffer to write to
      * @param data Data to write to the buffer.
      * @param blocking Is this a blocking operation?
@@ -459,17 +417,13 @@ public final class BufferCommands {
      * @author EΣrie
      * @apiNote This always writes at offset 0.
      */
-    public <B extends java.nio.Buffer> Event write(
-        Buffer buffer,
-        B data,
-        boolean blocking,
-        Event... events
-    ) {
+    public <B extends java.nio.Buffer> Event write(Buffer buffer, B data, boolean blocking, Event... events) {
         return write(buffer, data, 0, blocking, events);
     }
 
     /**
      * <p>Write data to the buffer from a NIO Array.</p>
+     *
      * @param buffer The buffer to write to
      * @param data Data to write to the buffer.
      * @param events What this operation depends on.
@@ -484,16 +438,13 @@ public final class BufferCommands {
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public <B extends java.nio.Buffer> Event write(
-        Buffer buffer,
-        B data,
-        Event... events
-    ) {
+    public <B extends java.nio.Buffer> Event write(Buffer buffer, B data, Event... events) {
         return write(buffer, data, 0, true, events);
     }
 
     /**
      * <p>Write data to the buffer from a short array.</p>
+     *
      * @param stack MemoryStack
      * @param buffer The buffer to write to
      * @param data Data to write to the buffer.
@@ -510,18 +461,16 @@ public final class BufferCommands {
      * @apiNote This is always a blocking operation.
      * @apiNote This is always a blocking write.
      */
-    public Event write(MemoryStack stack, Buffer buffer,
-                             final long offset,
-                             final short [] data,
-                             final Event... events) {
-                    Preconditions.checkNotNull(stack);
-            Preconditions.checkNotNull(data);
-            Preconditions.checkNotNull(buffer);
-            return queue.new Event(buffer.write(stack, queue, data, offset, events), stack);
+    public Event write(MemoryStack stack, Buffer buffer, final long offset, final short[] data, final Event... events) {
+        Preconditions.checkNotNull(stack);
+        Preconditions.checkNotNull(data);
+        Preconditions.checkNotNull(buffer);
+        return queue.new Event(buffer.write(stack, queue, data, offset, events), stack);
     }
 
     /**
      * <p>Write data to the buffer from a short array.</p>
+     *
      * @param stack MemoryStack
      * @param buffer The buffer to write to
      * @param data Data to write to the buffer.
@@ -536,17 +485,16 @@ public final class BufferCommands {
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public Event write(MemoryStack stack, Buffer buffer,
-                             final short [] data,
-                             final Event... events) {
-                    Preconditions.checkNotNull(stack);
-            Preconditions.checkNotNull(data);
-            Preconditions.checkNotNull(buffer);
-            return queue.new Event(buffer.write(stack, queue, data, 0, events), stack);
+    public Event write(MemoryStack stack, Buffer buffer, final short[] data, final Event... events) {
+        Preconditions.checkNotNull(stack);
+        Preconditions.checkNotNull(data);
+        Preconditions.checkNotNull(buffer);
+        return queue.new Event(buffer.write(stack, queue, data, 0, events), stack);
     }
 
     /**
      * <p>Write data to the buffer from a short array.</p>
+     *
      * @param buffer The buffer to write to
      * @param data Data to write to the buffer.
      * @param offset Where to start the writing.
@@ -561,10 +509,7 @@ public final class BufferCommands {
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public Event write(Buffer buffer,
-                             final long offset,
-                             final short [] data,
-                             final Event... events) {
+    public Event write(Buffer buffer, final long offset, final short[] data, final Event... events) {
         Preconditions.checkNotNull(data);
         Preconditions.checkNotNull(buffer);
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
@@ -580,6 +525,7 @@ public final class BufferCommands {
 
     /**
      * <p>Write data to the buffer from a short array.</p>
+     *
      * @param buffer The buffer to write to
      * @param data Data to write to the buffer.
      * @param events What this operation depends on.
@@ -593,9 +539,7 @@ public final class BufferCommands {
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public Event write(Buffer buffer,
-                             final short [] data,
-                             final Event... events) {
+    public Event write(Buffer buffer, final short[] data, final Event... events) {
         Preconditions.checkNotNull(data);
         Preconditions.checkNotNull(buffer);
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
@@ -611,6 +555,7 @@ public final class BufferCommands {
 
     /**
      * <p>Write data to the buffer from an int array.</p>
+     *
      * @param stack MemoryStack
      * @param buffer The buffer to write to
      * @param data Data to write to the buffer.
@@ -627,18 +572,16 @@ public final class BufferCommands {
      * @apiNote This is always a blocking operation.
      * @apiNote This is always a blocking write.
      */
-    public Event write(MemoryStack stack, Buffer buffer,
-                             final long offset,
-                             final int [] data,
-                             final Event... events) {
-                    Preconditions.checkNotNull(stack);
-            Preconditions.checkNotNull(data);
-            Preconditions.checkNotNull(buffer);
-            return queue.new Event(buffer.write(stack, queue, data, offset, events), stack);
+    public Event write(MemoryStack stack, Buffer buffer, final long offset, final int[] data, final Event... events) {
+        Preconditions.checkNotNull(stack);
+        Preconditions.checkNotNull(data);
+        Preconditions.checkNotNull(buffer);
+        return queue.new Event(buffer.write(stack, queue, data, offset, events), stack);
     }
 
     /**
      * <p>Write data to the buffer from an int array.</p>
+     *
      * @param stack MemoryStack
      * @param buffer The buffer to write to
      * @param data Data to write to the buffer.
@@ -653,17 +596,16 @@ public final class BufferCommands {
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public Event write(MemoryStack stack, Buffer buffer,
-                             final int [] data,
-                             final Event... events) {
-                    Preconditions.checkNotNull(stack);
-            Preconditions.checkNotNull(data);
-            Preconditions.checkNotNull(buffer);
-            return queue.new Event(buffer.write(stack, queue, data, 0, events), stack);
+    public Event write(MemoryStack stack, Buffer buffer, final int[] data, final Event... events) {
+        Preconditions.checkNotNull(stack);
+        Preconditions.checkNotNull(data);
+        Preconditions.checkNotNull(buffer);
+        return queue.new Event(buffer.write(stack, queue, data, 0, events), stack);
     }
 
     /**
      * <p>Write data to the buffer from an int array.</p>
+     *
      * @param buffer The buffer to write to
      * @param data Data to write to the buffer.
      * @param offset Where to start the writing.
@@ -678,10 +620,7 @@ public final class BufferCommands {
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public Event write(Buffer buffer,
-                             final long offset,
-                             final int [] data,
-                             final Event... events) {
+    public Event write(Buffer buffer, final long offset, final int[] data, final Event... events) {
         Preconditions.checkNotNull(data);
         Preconditions.checkNotNull(buffer);
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
@@ -697,6 +636,7 @@ public final class BufferCommands {
 
     /**
      * <p>Write data to the buffer from a int array.</p>
+     *
      * @param buffer The buffer to write to
      * @param data Data to write to the buffer.
      * @param events What this operation depends on.
@@ -710,9 +650,7 @@ public final class BufferCommands {
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public Event write(Buffer buffer,
-                             final int [] data,
-                             final Event... events) {
+    public Event write(Buffer buffer, final int[] data, final Event... events) {
         Preconditions.checkNotNull(data);
         Preconditions.checkNotNull(buffer);
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
@@ -728,6 +666,7 @@ public final class BufferCommands {
 
     /**
      * <p>Read data from the buffer into a float array.</p>
+     *
      * @param stack MemoryStack used for temporary native allocations.
      * @param buffer The buffer involved in the operation.
      * @param offset Byte offset at which the operation starts.
@@ -742,18 +681,16 @@ public final class BufferCommands {
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public Event read(MemoryStack stack, Buffer buffer,
-                            final long offset,
-                            float [] target,
-                            final Event... events) {
-                    Preconditions.checkNotNull(stack);
-            Preconditions.checkNotNull(target);
-            Preconditions.checkNotNull(buffer);
-            return queue.new Event(buffer.read(stack, queue, target, offset, events), stack);
+    public Event read(MemoryStack stack, Buffer buffer, final long offset, float[] target, final Event... events) {
+        Preconditions.checkNotNull(stack);
+        Preconditions.checkNotNull(target);
+        Preconditions.checkNotNull(buffer);
+        return queue.new Event(buffer.read(stack, queue, target, offset, events), stack);
     }
 
     /**
      * <p>Read data from the buffer into a float array.</p>
+     *
      * @param stack MemoryStack used for temporary native allocations.
      * @param buffer The buffer involved in the operation.
      * @param target Destination for the data read from the buffer.
@@ -768,17 +705,16 @@ public final class BufferCommands {
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
      */
-    public Event read(MemoryStack stack, Buffer buffer,
-                            float [] target,
-                            final Event... events) {
-                    Preconditions.checkNotNull(stack);
-            Preconditions.checkNotNull(target);
-            Preconditions.checkNotNull(buffer);
-            return queue.new Event(buffer.read(stack, queue, target, 0, events), stack);
+    public Event read(MemoryStack stack, Buffer buffer, float[] target, final Event... events) {
+        Preconditions.checkNotNull(stack);
+        Preconditions.checkNotNull(target);
+        Preconditions.checkNotNull(buffer);
+        return queue.new Event(buffer.read(stack, queue, target, 0, events), stack);
     }
 
     /**
      * <p>Read data from the buffer into a float array.</p>
+     *
      * @param buffer The buffer involved in the operation.
      * @param offset Byte offset at which the operation starts.
      * @param target Destination for the data read from the buffer.
@@ -792,10 +728,7 @@ public final class BufferCommands {
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public Event read(Buffer buffer,
-                            final long offset,
-                            float [] target,
-                            final Event... events) {
+    public Event read(Buffer buffer, final long offset, float[] target, final Event... events) {
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
         try {
             Event event = this.read(stack, buffer, offset, target, events);
@@ -809,6 +742,7 @@ public final class BufferCommands {
 
     /**
      * <p>Read data from the buffer into a float array.</p>
+     *
      * @param buffer The buffer involved in the operation.
      * @param target Destination for the data read from the buffer.
      * @param events OpenCL event IDs this operation depends on.
@@ -822,9 +756,7 @@ public final class BufferCommands {
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
      */
-    public Event read(Buffer buffer,
-                            float [] target,
-                            final Event... events) {
+    public Event read(Buffer buffer, float[] target, final Event... events) {
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
         try {
             Event event = this.read(stack, buffer, target, events);
@@ -838,6 +770,7 @@ public final class BufferCommands {
 
     /**
      * <p>Read data from the buffer into a double array.</p>
+     *
      * @param stack MemoryStack used for temporary native allocations.
      * @param buffer The buffer involved in the operation.
      * @param offset Byte offset at which the operation starts.
@@ -852,18 +785,16 @@ public final class BufferCommands {
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public Event read(MemoryStack stack, Buffer buffer,
-                            final long offset,
-                            double [] target,
-                            final Event... events) {
-                    Preconditions.checkNotNull(stack);
-            Preconditions.checkNotNull(target);
-            Preconditions.checkNotNull(buffer);
-            return queue.new Event(buffer.read(stack, queue, target, offset, events), stack);
+    public Event read(MemoryStack stack, Buffer buffer, final long offset, double[] target, final Event... events) {
+        Preconditions.checkNotNull(stack);
+        Preconditions.checkNotNull(target);
+        Preconditions.checkNotNull(buffer);
+        return queue.new Event(buffer.read(stack, queue, target, offset, events), stack);
     }
 
     /**
      * <p>Read data from the buffer into a double array.</p>
+     *
      * @param stack MemoryStack used for temporary native allocations.
      * @param buffer The buffer involved in the operation.
      * @param target Destination for the data read from the buffer.
@@ -878,17 +809,16 @@ public final class BufferCommands {
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
      */
-    public Event read(MemoryStack stack, Buffer buffer,
-                            double [] target,
-                            final Event... events) {
-                    Preconditions.checkNotNull(stack);
-            Preconditions.checkNotNull(target);
-            Preconditions.checkNotNull(buffer);
-            return queue.new Event(buffer.read(stack, queue, target, 0, events), stack);
+    public Event read(MemoryStack stack, Buffer buffer, double[] target, final Event... events) {
+        Preconditions.checkNotNull(stack);
+        Preconditions.checkNotNull(target);
+        Preconditions.checkNotNull(buffer);
+        return queue.new Event(buffer.read(stack, queue, target, 0, events), stack);
     }
 
     /**
      * <p>Read data from the buffer into a double array.</p>
+     *
      * @param buffer The buffer involved in the operation.
      * @param offset Byte offset at which the operation starts.
      * @param target Destination for the data read from the buffer.
@@ -902,10 +832,7 @@ public final class BufferCommands {
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public Event read(Buffer buffer,
-                            final long offset,
-                            double [] target,
-                            final Event... events) {
+    public Event read(Buffer buffer, final long offset, double[] target, final Event... events) {
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
         try {
             Event event = this.read(stack, buffer, offset, target, events);
@@ -919,6 +846,7 @@ public final class BufferCommands {
 
     /**
      * <p>Read data from the buffer into a double array.</p>
+     *
      * @param buffer The buffer involved in the operation.
      * @param target Destination for the data read from the buffer.
      * @param events OpenCL event IDs this operation depends on.
@@ -932,9 +860,7 @@ public final class BufferCommands {
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
      */
-    public Event read(Buffer buffer,
-                            double [] target,
-                            final Event... events) {
+    public Event read(Buffer buffer, double[] target, final Event... events) {
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
         try {
             Event event = this.read(stack, buffer, target, events);
@@ -948,6 +874,7 @@ public final class BufferCommands {
 
     /**
      * <p>Read data from the buffer into a NIO buffer.</p>
+     *
      * @param stack MemoryStack used for temporary native allocations.
      * @param buffer The buffer involved in the operation.
      * @param target Destination for the data read from the buffer.
@@ -963,26 +890,18 @@ public final class BufferCommands {
      * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
-    public <B extends java.nio.Buffer> Event read(
-        MemoryStack stack,
-        Buffer buffer,
-        B target,
-        long offset,
-        boolean blocking,
-        Event... events
-    ) {
+    public <B extends java.nio.Buffer> Event read(MemoryStack stack, Buffer buffer, B target, long offset,
+            boolean blocking, Event... events) {
         Preconditions.checkNotNull(stack);
         Preconditions.checkNotNull(target);
         Preconditions.checkNotNull(buffer);
 
-        return queue.new Event(
-            buffer.read(stack, queue, target, blocking, offset, events),
-            stack
-        );
+        return queue.new Event(buffer.read(stack, queue, target, blocking, offset, events), stack);
     }
 
     /**
      * <p>Read data from the buffer into a NIO buffer.</p>
+     *
      * @param stack MemoryStack used for temporary native allocations.
      * @param buffer The buffer involved in the operation.
      * @param offset Byte offset at which the operation starts.
@@ -998,18 +917,14 @@ public final class BufferCommands {
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public <B extends java.nio.Buffer> Event read(
-        MemoryStack stack,
-        Buffer buffer,
-        long offset,
-        B target,
-        Event... events
-    ) {
+    public <B extends java.nio.Buffer> Event read(MemoryStack stack, Buffer buffer, long offset, B target,
+            Event... events) {
         return read(stack, buffer, target, offset, true, events);
     }
 
     /**
      * <p>Read data from the buffer into a NIO buffer.</p>
+     *
      * @param stack MemoryStack used for temporary native allocations.
      * @param buffer The buffer involved in the operation.
      * @param target Destination for the data read from the buffer.
@@ -1025,18 +940,14 @@ public final class BufferCommands {
      * @author EΣrie
      * @apiNote This operates at offset 0.
      */
-    public <B extends java.nio.Buffer> Event read(
-        MemoryStack stack,
-        Buffer buffer,
-        B target,
-        boolean blocking,
-        Event... events
-    ) {
+    public <B extends java.nio.Buffer> Event read(MemoryStack stack, Buffer buffer, B target, boolean blocking,
+            Event... events) {
         return read(stack, buffer, target, 0, blocking, events);
     }
 
     /**
      * <p>Read data from the buffer into a NIO buffer.</p>
+     *
      * @param stack MemoryStack used for temporary native allocations.
      * @param buffer The buffer involved in the operation.
      * @param target Destination for the data read from the buffer.
@@ -1052,17 +963,13 @@ public final class BufferCommands {
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
      */
-    public <B extends java.nio.Buffer> Event read(
-        MemoryStack stack,
-        Buffer buffer,
-        B target,
-        Event... events
-    ) {
+    public <B extends java.nio.Buffer> Event read(MemoryStack stack, Buffer buffer, B target, Event... events) {
         return read(stack, buffer, target, 0, true, events);
     }
 
     /**
      * <p>Read data from the buffer into a NIO buffer.</p>
+     *
      * @param buffer The buffer involved in the operation.
      * @param target Destination for the data read from the buffer.
      * @param offset Byte offset at which the operation starts.
@@ -1077,27 +984,15 @@ public final class BufferCommands {
      * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
-    public <B extends java.nio.Buffer> Event read(
-        Buffer buffer,
-        B target,
-        long offset,
-        boolean blocking,
-        Event... events
-    ) {
+    public <B extends java.nio.Buffer> Event read(Buffer buffer, B target, long offset, boolean blocking,
+            Event... events) {
         Preconditions.checkNotNull(target);
         Preconditions.checkNotNull(buffer);
 
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
 
         try {
-            Event event = read(
-                stack,
-                buffer,
-                target,
-                offset,
-                blocking,
-                events
-            );
+            Event event = read(stack, buffer, target, offset, blocking, events);
 
             event.ownsStack = true;
             return event;
@@ -1109,6 +1004,7 @@ public final class BufferCommands {
 
     /**
      * <p>Read data from the buffer into a NIO buffer.</p>
+     *
      * @param buffer The buffer involved in the operation.
      * @param offset Byte offset at which the operation starts.
      * @param target Destination for the data read from the buffer.
@@ -1123,17 +1019,13 @@ public final class BufferCommands {
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public <B extends java.nio.Buffer> Event read(
-        Buffer buffer,
-        long offset,
-        B target,
-        Event... events
-    ) {
+    public <B extends java.nio.Buffer> Event read(Buffer buffer, long offset, B target, Event... events) {
         return read(buffer, target, offset, true, events);
     }
 
     /**
      * <p>Read data from the buffer into a NIO buffer.</p>
+     *
      * @param buffer The buffer involved in the operation.
      * @param target Destination for the data read from the buffer.
      * @param blocking Whether the operation blocks until the transfer is complete.
@@ -1148,17 +1040,13 @@ public final class BufferCommands {
      * @author EΣrie
      * @apiNote This operates at offset 0.
      */
-    public <B extends java.nio.Buffer> Event read(
-        Buffer buffer,
-        B target,
-        boolean blocking,
-        Event... events
-    ) {
+    public <B extends java.nio.Buffer> Event read(Buffer buffer, B target, boolean blocking, Event... events) {
         return read(buffer, target, 0, blocking, events);
     }
 
     /**
      * <p>Read data from the buffer into a NIO buffer.</p>
+     *
      * @param buffer The buffer involved in the operation.
      * @param target Destination for the data read from the buffer.
      * @param events OpenCL event IDs this operation depends on.
@@ -1173,16 +1061,13 @@ public final class BufferCommands {
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
      */
-    public <B extends java.nio.Buffer> Event read(
-        Buffer buffer,
-        B target,
-        Event... events
-    ) {
+    public <B extends java.nio.Buffer> Event read(Buffer buffer, B target, Event... events) {
         return read(buffer, target, 0, true, events);
     }
 
     /**
      * <p>Read data from the buffer into a short array.</p>
+     *
      * @param stack MemoryStack used for temporary native allocations.
      * @param buffer The buffer involved in the operation.
      * @param offset Byte offset at which the operation starts.
@@ -1197,18 +1082,16 @@ public final class BufferCommands {
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public Event read(MemoryStack stack, Buffer buffer,
-                            final long offset,
-                            short [] target,
-                            final Event... events) {
-                    Preconditions.checkNotNull(stack);
-            Preconditions.checkNotNull(target);
-            Preconditions.checkNotNull(buffer);
-            return queue.new Event(buffer.read(stack, queue, target, offset, events), stack);
+    public Event read(MemoryStack stack, Buffer buffer, final long offset, short[] target, final Event... events) {
+        Preconditions.checkNotNull(stack);
+        Preconditions.checkNotNull(target);
+        Preconditions.checkNotNull(buffer);
+        return queue.new Event(buffer.read(stack, queue, target, offset, events), stack);
     }
 
     /**
      * <p>Read data from the buffer into a short array.</p>
+     *
      * @param stack MemoryStack used for temporary native allocations.
      * @param buffer The buffer involved in the operation.
      * @param target Destination for the data read from the buffer.
@@ -1223,17 +1106,16 @@ public final class BufferCommands {
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
      */
-    public Event read(MemoryStack stack, Buffer buffer,
-                            short [] target,
-                            final Event... events) {
-                    Preconditions.checkNotNull(stack);
-            Preconditions.checkNotNull(target);
-            Preconditions.checkNotNull(buffer);
-            return queue.new Event(buffer.read(stack, queue, target, 0, events), stack);
+    public Event read(MemoryStack stack, Buffer buffer, short[] target, final Event... events) {
+        Preconditions.checkNotNull(stack);
+        Preconditions.checkNotNull(target);
+        Preconditions.checkNotNull(buffer);
+        return queue.new Event(buffer.read(stack, queue, target, 0, events), stack);
     }
 
     /**
      * <p>Read data from the buffer into a short array.</p>
+     *
      * @param buffer The buffer involved in the operation.
      * @param offset Byte offset at which the operation starts.
      * @param target Destination for the data read from the buffer.
@@ -1247,10 +1129,7 @@ public final class BufferCommands {
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public Event read(Buffer buffer,
-                            final long offset,
-                            short [] target,
-                            final Event... events) {
+    public Event read(Buffer buffer, final long offset, short[] target, final Event... events) {
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
         try {
             Event event = this.read(stack, buffer, offset, target, events);
@@ -1264,6 +1143,7 @@ public final class BufferCommands {
 
     /**
      * <p>Read data from the buffer into a short array.</p>
+     *
      * @param buffer The buffer involved in the operation.
      * @param target Destination for the data read from the buffer.
      * @param events OpenCL event IDs this operation depends on.
@@ -1277,9 +1157,7 @@ public final class BufferCommands {
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
      */
-    public Event read(Buffer buffer,
-                            short [] target,
-                            final Event... events) {
+    public Event read(Buffer buffer, short[] target, final Event... events) {
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
         try {
             Event event = this.read(stack, buffer, target, events);
@@ -1293,6 +1171,7 @@ public final class BufferCommands {
 
     /**
      * <p>Read data from the buffer into a int array.</p>
+     *
      * @param stack MemoryStack used for temporary native allocations.
      * @param buffer The buffer involved in the operation.
      * @param offset Byte offset at which the operation starts.
@@ -1307,18 +1186,16 @@ public final class BufferCommands {
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public Event read(MemoryStack stack, Buffer buffer,
-                            final long offset,
-                            int [] target,
-                            final Event... events) {
-                    Preconditions.checkNotNull(stack);
-            Preconditions.checkNotNull(target);
-            Preconditions.checkNotNull(buffer);
-            return queue.new Event(buffer.read(stack, queue, target, offset, events), stack);
+    public Event read(MemoryStack stack, Buffer buffer, final long offset, int[] target, final Event... events) {
+        Preconditions.checkNotNull(stack);
+        Preconditions.checkNotNull(target);
+        Preconditions.checkNotNull(buffer);
+        return queue.new Event(buffer.read(stack, queue, target, offset, events), stack);
     }
 
     /**
      * <p>Read data from the buffer into a int array.</p>
+     *
      * @param stack MemoryStack used for temporary native allocations.
      * @param buffer The buffer involved in the operation.
      * @param target Destination for the data read from the buffer.
@@ -1333,17 +1210,16 @@ public final class BufferCommands {
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
      */
-    public Event read(MemoryStack stack, Buffer buffer,
-                            int [] target,
-                            final Event... events) {
-                    Preconditions.checkNotNull(stack);
-            Preconditions.checkNotNull(target);
-            Preconditions.checkNotNull(buffer);
-            return queue.new Event(buffer.read(stack, queue, target, 0, events), stack);
+    public Event read(MemoryStack stack, Buffer buffer, int[] target, final Event... events) {
+        Preconditions.checkNotNull(stack);
+        Preconditions.checkNotNull(target);
+        Preconditions.checkNotNull(buffer);
+        return queue.new Event(buffer.read(stack, queue, target, 0, events), stack);
     }
 
     /**
      * <p>Read data from the buffer into a int array.</p>
+     *
      * @param buffer The buffer involved in the operation.
      * @param offset Byte offset at which the operation starts.
      * @param target Destination for the data read from the buffer.
@@ -1357,10 +1233,7 @@ public final class BufferCommands {
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public Event read(Buffer buffer,
-                            final long offset,
-                            int [] target,
-                            final Event... events) {
+    public Event read(Buffer buffer, final long offset, int[] target, final Event... events) {
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
         try {
             Event event = this.read(stack, buffer, offset, target, events);
@@ -1374,6 +1247,7 @@ public final class BufferCommands {
 
     /**
      * <p>Read data from the buffer into a int array.</p>
+     *
      * @param buffer The buffer involved in the operation.
      * @param target Destination for the data read from the buffer.
      * @param events OpenCL event IDs this operation depends on.
@@ -1387,9 +1261,7 @@ public final class BufferCommands {
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
      */
-    public Event read(Buffer buffer,
-                            int [] target,
-                            final Event... events) {
+    public Event read(Buffer buffer, int[] target, final Event... events) {
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
         try {
             Event event = this.read(stack, buffer, target, events);
@@ -1400,4 +1272,5 @@ public final class BufferCommands {
             throw exception;
         }
     }
+
 }

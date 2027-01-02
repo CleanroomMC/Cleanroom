@@ -2,7 +2,8 @@ package com.cleanroommc.compute.types;
 
 import com.google.common.base.Preconditions;
 
-public record ImageType(int dimensions, boolean fromBuffer, boolean array, boolean msaa, boolean depth) implements OpenCLType {
+public record ImageType(int dimensions, boolean fromBuffer, boolean array, boolean msaa, boolean depth)
+        implements OpenCLType {
 
     public ImageType {
         Preconditions.checkArgument(dimensions >= 1 && dimensions <= 3, "Dimensions must be between 1 & 3.");
@@ -19,6 +20,8 @@ public record ImageType(int dimensions, boolean fromBuffer, boolean array, boole
 
     @Override
     public String toString() {
-        return String.format("image%dd%s%s%st", dimensions, array ? "_array" : (fromBuffer ? "_buffer" : ""), msaa ? "_msaa" : "", depth ? "_depth_" : "_");
+        return String.format("image%dd%s%s%st", dimensions, array ? "_array" : (fromBuffer ? "_buffer" : ""),
+                msaa ? "_msaa" : "", depth ? "_depth_" : "_");
     }
+
 }

@@ -1,6 +1,7 @@
 package com.cleanroommc.compute.utils;
 
 import com.cleanroommc.compute.errors.ComputeException;
+
 import org.lwjgl.opencl.CL10;
 import org.lwjgl.opencl.CL10GL;
 import org.lwjgl.opencl.CL11;
@@ -14,8 +15,7 @@ import java.util.Map;
 
 public final class ErrorUtils {
 
-    private ErrorUtils() {
-    }
+    private ErrorUtils() { }
 
     /**
      * @param status status an OpenCL call returned
@@ -23,15 +23,20 @@ public final class ErrorUtils {
      * @throws ComputeException if OpenCL reports an error
      */
     public static void check(int status, String operation) {
-        if (status != CL10.CL_SUCCESS)
+        if (status != CL10.CL_SUCCESS) {
             throw new ComputeException(operation + " failed with " + name(status), status);
+        }
     }
 
     public static <T> void handleKernelParamError(int status, int index, T value) {
-        if (status == CL10.CL_INVALID_ARG_SIZE)
+        if (status == CL10.CL_INVALID_ARG_SIZE) {
             throw new IllegalArgumentException(String.format("Invalid size of argument %d=%s", index, value));
-        if (status != CL10.CL_SUCCESS)
-            throw new ComputeException(String.format("Setting kernel argument %d to %s failed with %s", index, value, name(status)), status);
+        }
+        if (status != CL10.CL_SUCCESS) {
+            throw new ComputeException(String.format("Setting kernel argument %d to %s failed with %s", index, value,
+                            name(status)),
+                    status);
+        }
     }
 
     /**
@@ -40,8 +45,9 @@ public final class ErrorUtils {
      * @throws IllegalArgumentException if the buffer is on the heap
      */
     public static <B extends Buffer> B requireDirect(B buffer) {
-        if (!buffer.isDirect())
+        if (!buffer.isDirect()) {
             throw new IllegalArgumentException("OpenCL needs a direct buffer, got " + buffer);
+        }
         return buffer;
     }
 
@@ -50,4 +56,5 @@ public final class ErrorUtils {
                 CL10.class, CL10GL.class, CL11.class, CL12.class, CL20.class, CL22.class);
         return names.getOrDefault(status, "OpenCL status") + " (" + status + ")";
     }
+
 }

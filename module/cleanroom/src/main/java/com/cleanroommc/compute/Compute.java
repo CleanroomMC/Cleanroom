@@ -1,40 +1,43 @@
 package com.cleanroommc.compute;
 
-import com.cleanroommc.compute.programs.ProgramHeaders;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.LinkedHashSet;
 import com.cleanroommc.compute.cmd.CommandQueueDispatch;
 import com.cleanroommc.compute.programs.ComputeProgram;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fml.common.ProgressManager;
+import com.cleanroommc.compute.programs.ProgramHeaders;
+
 import org.apache.logging.log4j.Logger;
 import org.jspecify.annotations.Nullable;
+
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.ProgressManager;
 import org.lwjgl.opencl.CL10;
 import org.lwjgl.opencl.CLCapabilities;
 
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
 /**
  * Hub of the API.
+ *
  * @author EΣrie
  * @apiNote Singleton.
  */
-public class Compute {
+public final class Compute {
 
     private static @Nullable Compute INSTANCE;
 
     /**
      * Platform capabilities.
      */
-    public final CLCapabilities PLATFORM_CAPABILITIES;
+    public final CLCapabilities platformCapabilities;
 
     /**
      * Logging.
      */
-    public final Logger LOGGER;
+    public final Logger logger;
 
     /**
      * The OpenCL context.
@@ -73,7 +76,6 @@ public class Compute {
      */
     public final boolean glSharing;
 
-
     /**
      * Initialize Compute.
      *
@@ -85,8 +87,8 @@ public class Compute {
      * @author EΣrie
      */
     private Compute(Logger log, CLCapabilities platformCapabilities, long context, Device[] devices, boolean isClient) {
-        this.LOGGER = log;
-        this.PLATFORM_CAPABILITIES = platformCapabilities;
+        this.logger = log;
+        this.platformCapabilities = platformCapabilities;
         this.context = context;
         this.devices = devices;
 
@@ -97,11 +99,18 @@ public class Compute {
         boolean supportsPipes = false;
 
         for (Device device : devices) {
-            if (device.supportsImages()) supportsImages = true;
-            if (device.supportsMipmaps()) supportsMipmaps = true;
-            if (device.supportsPipes()) supportsPipes = true;
-            if (supportsImages && supportsMipmaps && supportsPipes)
+            if (device.supportsImages()) {
+                supportsImages = true;
+            }
+            if (device.supportsMipmaps()) {
+                supportsMipmaps = true;
+            }
+            if (device.supportsPipes()) {
+                supportsPipes = true;
+            }
+            if (supportsImages && supportsMipmaps && supportsPipes) {
                 break;
+            }
         }
 
         this.supportsImages = supportsImages;
@@ -126,10 +135,12 @@ public class Compute {
      * @throws IllegalStateException if {@link #isAvailable()} is false
      */
     public static Compute instance() {
-        if (INSTANCE == null)
+        if (INSTANCE == null) {
             throw new IllegalStateException("OpenCL is not available, check Compute.isAvailable() first.");
+        }
         return INSTANCE;
     }
+
     void registerProgram(ResourceLocation location) {
         registered.add(location);
     }
@@ -147,14 +158,15 @@ public class Compute {
                     program.compile(headers);
                     compiled.put(location, program);
                 } catch (RuntimeException e) {
-                    LOGGER.error("Could not load OpenCL program {}", location, e);
+                    logger.error("Could not load OpenCL program {}", location, e);
                 }
             }
         } finally {
             registered.clear();
             // pop() rejects a bar that did not reach its end
-            while (progress.getStep() < progress.getSteps())
+            while (progress.getStep() < progress.getSteps()) {
                 progress.step("");
+            }
             ProgressManager.pop(progress);
         }
     }
@@ -168,8 +180,9 @@ public class Compute {
      */
     public Device getDevice(long handle) {
         for (Device device : devices) {
-            if (device.handle() == handle)
+            if (device.handle() == handle) {
                 return device;
+            }
         }
         throw new IllegalArgumentException("Device not present.");
     }
@@ -199,4 +212,5 @@ public class Compute {
     public static boolean isAvailable() {
         return INSTANCE != null;
     }
+
 }

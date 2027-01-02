@@ -6,26 +6,21 @@ import com.cleanroommc.compute.cmd.CommandQueue;
 import com.cleanroommc.compute.kernels.Kernel;
 import com.cleanroommc.compute.kernels.params.KernelParameterList;
 import com.cleanroommc.compute.programs.ComputeProgram;
-import net.minecraft.init.Bootstrap;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fml.common.DummyModContainer;
-import net.minecraftforge.fml.common.Loader;
-import net.minecraftforge.fml.common.ModMetadata;
-import net.minecraftforge.fml.common.registry.ForgeTestRunner;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIf;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.lwjgl.system.Configuration;
+
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.registry.ForgeTestRunner;
 import org.lwjgl.system.MemoryStack;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @ForgeTestRunner.Isolated
 @ExtendWith(OpenCLTest.class)
@@ -42,11 +37,14 @@ public class KernelTest {
         program = Compute.instance().programs.get(new ResourceLocation("cleanroom", "program"));
     }
 
+    @AfterAll
+    public static void cleanup() throws IOException {
+        queue.close();
+    }
+
     @Test
     public void testSingleExecution() {
-        final float[] values = new float[]{
-                1.f,2.f,3.f,4.f,5.f,6.f,2.f,3.f,1.f,6.f,7.f
-        };
+        final float[] values = new float[] { 1.F, 2.F, 3.F, 4.F, 5.F, 6.F, 2.F, 3.F, 1.F, 6.F, 7.F };
         float[] results = new float[values.length];
         assertDoesNotThrow(() -> {
             try (MemoryStack stack = MemoryStack.stackPush()) {
@@ -54,21 +52,24 @@ public class KernelTest {
                 Kernel kernel = program.kernel("test");
                 KernelParameterList paramList = new KernelParameterList(kernel);
                 paramList.add(buffer);
-                queue.buffers.write(stack, buffer, values)
-                        .kernels.dispatch(kernel, paramList, null, new long[]{values.length})
-                        .buffers.read(buffer, results).execute();
+                queue.buffers
+                        .write(stack, buffer, values)
+                        .kernels
+                        .dispatch(kernel, paramList, null, new long[] { values.length })
+                        .buffers
+                        .read(buffer, results)
+                        .execute();
                 buffer.close();
             }
         });
-        for (int i = 0; i < values.length; i++)
-            assertEquals(values[i]+1.f, results[i]);
+        for (int i = 0; i < values.length; i++) {
+            assertEquals(values[i] + 1.F, results[i]);
+        }
     }
 
     @Test
     public void testConsequentExecution() {
-        final float[] values = new float[]{
-                1.f,2.f,3.f,4.f,5.f,6.f,2.f,3.f,1.f,6.f,7.f
-        };
+        final float[] values = new float[] { 1.F, 2.F, 3.F, 4.F, 5.F, 6.F, 2.F, 3.F, 1.F, 6.F, 7.F };
         float[] results = new float[values.length];
         assertDoesNotThrow(() -> {
             try (MemoryStack stack = MemoryStack.stackPush()) {
@@ -76,69 +77,80 @@ public class KernelTest {
                 Kernel kernel = program.kernel("test");
                 KernelParameterList paramList = new KernelParameterList(kernel);
                 paramList.add(buffer);
-                queue.buffers.write(stack, buffer, values)
-                        .kernels.dispatch(kernel, paramList, null, new long[]{values.length})
-                        .kernels.dispatch(kernel, paramList, null, new long[]{values.length})
-                        .kernels.dispatch(kernel, paramList, null, new long[]{values.length})
-                        .buffers.read(buffer, results).execute();
+                queue.buffers
+                        .write(stack, buffer, values)
+                        .kernels
+                        .dispatch(kernel, paramList, null, new long[] { values.length })
+                        .kernels
+                        .dispatch(kernel, paramList, null, new long[] { values.length })
+                        .kernels
+                        .dispatch(kernel, paramList, null, new long[] { values.length })
+                        .buffers
+                        .read(buffer, results)
+                        .execute();
                 buffer.close();
             }
         });
-        for (int i = 0; i < values.length; i++)
-            assertEquals(values[i]+3.f, results[i]);
+        for (int i = 0; i < values.length; i++) {
+            assertEquals(values[i] + 3.F, results[i]);
+        }
     }
 
     @Test
     public void testSingleExecutionStackless() {
-        final float[] values = new float[]{
-                1.f,2.f,3.f,4.f,5.f,6.f,2.f,3.f,1.f,6.f,7.f
-        };
+        final float[] values = new float[] { 1.F, 2.F, 3.F, 4.F, 5.F, 6.F, 2.F, 3.F, 1.F, 6.F, 7.F };
         float[] results = new float[values.length];
         assertDoesNotThrow(() -> {
             Buffer buffer = new Buffer(values.length * 4, BufferFlags.READ_WRITE);
             Kernel kernel = program.kernel("test");
             KernelParameterList paramList = new KernelParameterList(kernel);
             paramList.add(buffer);
-            queue.buffers.write(buffer, values)
-                    .kernels.dispatch(kernel, paramList, null, new long[]{values.length})
-                    .buffers.read(buffer, results).execute();
+            queue.buffers
+                    .write(buffer, values)
+                    .kernels
+                    .dispatch(kernel, paramList, null, new long[] { values.length })
+                    .buffers
+                    .read(buffer, results)
+                    .execute();
             buffer.close();
         });
-        for (int i = 0; i < values.length; i++)
-            assertEquals(values[i]+1.f, results[i]);
+        for (int i = 0; i < values.length; i++) {
+            assertEquals(values[i] + 1.F, results[i]);
+        }
     }
 
     @Test
     public void testConsequentExecutionStackless() {
-        final float[] values = new float[]{
-                1.f,2.f,3.f,4.f,5.f,6.f,2.f,3.f,1.f,6.f,7.f
-        };
+        final float[] values = new float[] { 1.F, 2.F, 3.F, 4.F, 5.F, 6.F, 2.F, 3.F, 1.F, 6.F, 7.F };
         float[] results = new float[values.length];
         assertDoesNotThrow(() -> {
             Buffer buffer = new Buffer(values.length * 4, BufferFlags.READ_WRITE);
             Kernel kernel = program.kernel("test");
             KernelParameterList paramList = new KernelParameterList(kernel);
             paramList.add(buffer);
-            queue.buffers.write(buffer, values)
-                    .kernels.dispatch(kernel, paramList, null, new long[]{values.length})
-                    .kernels.dispatch(kernel, paramList, null, new long[]{values.length})
-                    .kernels.dispatch(kernel, paramList, null, new long[]{values.length})
-                    .buffers.read(buffer, results).execute();
+            queue.buffers
+                    .write(buffer, values)
+                    .kernels
+                    .dispatch(kernel, paramList, null, new long[] { values.length })
+                    .kernels
+                    .dispatch(kernel, paramList, null, new long[] { values.length })
+                    .kernels
+                    .dispatch(kernel, paramList, null, new long[] { values.length })
+                    .buffers
+                    .read(buffer, results)
+                    .execute();
             buffer.close();
         });
-        for (int i = 0; i < values.length; i++)
-            assertEquals(values[i]+3.f, results[i]);
+        for (int i = 0; i < values.length; i++) {
+            assertEquals(values[i] + 3.F, results[i]);
+        }
     }
 
     @Test
     public void testByteArguments2D() {
-        final byte[] vals1 = new byte[] {
-                1,2,3,2,4,5,1,3,2,6,7,1,8,9,10
-        };
-        final byte[] vals2 = new byte[] {
-                3,2,1,4,5,0,1,4,3,2,1,0
-        };
-        byte[] results = new byte[vals1.length*vals2.length];
+        final byte[] vals1 = new byte[] { 1, 2, 3, 2, 4, 5, 1, 3, 2, 6, 7, 1, 8, 9, 10 };
+        final byte[] vals2 = new byte[] { 3, 2, 1, 4, 5, 0, 1, 4, 3, 2, 1, 0 };
+        byte[] results = new byte[vals1.length * vals2.length];
         assertDoesNotThrow(() -> {
             long secondOffset = Buffer.alignSubBufferOffset(vals1.length);
             Buffer parent = new Buffer(Math.addExact(secondOffset, vals2.length), BufferFlags.READ_WRITE);
@@ -158,33 +170,37 @@ public class KernelTest {
                 ByteBuffer out = stack.malloc(results.length);
                 CommandQueue.Event wv1 = queue.buffers.write(v1, 0, bv1);
                 CommandQueue.Event wv2 = queue.buffers.write(v2, 0, bv2);
-                queue.kernels.dispatch(kernel, paramList, null, new long[]{vals1.length, vals2.length}, wv1, wv2)
-                        .buffers.read(output, out).execute();
+                queue.kernels
+                        .dispatch(kernel, paramList, null, new long[] { vals1.length, vals2.length }, wv1, wv2)
+                        .buffers
+                        .read(output, out)
+                        .execute();
                 out.rewind();
-                for (int i = 0; i < results.length; i++)
+                for (int i = 0; i < results.length; i++) {
                     results[i] = out.get(i);
+                }
             }
 
             parent.close();
             output.close();
         });
 
-        for (int x = 0; x < vals1.length; x++)
-            for (int y = 0; y < vals2.length; y++)
-                assertEquals(vals1[x]+vals2[y], results[(x*vals2.length)+y]);
+        for (int x = 0; x < vals1.length; x++) {
+            for (int y = 0; y < vals2.length; y++) {
+                assertEquals(vals1[x] + vals2[y], results[(x * vals2.length) + y]);
+            }
+        }
     }
 
     @Test
     public void testShortArgumentTaskVectors() {
         final short arg1x = 5;
         final short arg1y = 6;
-        final short[] arg2 = new short[] {
-                1, 2, 3, 4
-        };
+        final short[] arg2 = new short[] { 1, 2, 3, 4 };
         short[] results = new short[6];
 
         assertDoesNotThrow(() -> {
-            Buffer out = new Buffer(results.length*2, BufferFlags.READ_WRITE);
+            Buffer out = new Buffer(results.length * 2, BufferFlags.READ_WRITE);
             Kernel kernel = program.kernel("shortTest");
             KernelParameterList parameters = new KernelParameterList(kernel);
             parameters.add(arg1x, arg1y);
@@ -194,13 +210,9 @@ public class KernelTest {
             out.close();
         });
 
-        for (int i = 1; i <= 6; i++)
-            assertEquals(i, results[i-1]);
-    }
-
-    @AfterAll
-    public static void cleanup() throws IOException {
-        queue.close();
+        for (int i = 1; i <= 6; i++) {
+            assertEquals(i, results[i - 1]);
+        }
     }
 
 }

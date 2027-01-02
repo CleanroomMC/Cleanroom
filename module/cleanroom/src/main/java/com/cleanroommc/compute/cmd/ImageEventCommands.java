@@ -1,14 +1,13 @@
 package com.cleanroommc.compute.cmd;
 
-import com.cleanroommc.compute.images.Image;
-import com.google.common.base.Preconditions;
-
-import java.nio.*;
-
 import com.cleanroommc.compute.cmd.CommandQueue.Event;
+import com.cleanroommc.compute.images.Image;
+
+import com.google.common.base.Preconditions;
 
 /** ImageEventCommands: operations bound to one event chain. */
 public final class ImageEventCommands {
+
     private final CommandQueue queue;
     private final Event event;
 
@@ -16,27 +15,25 @@ public final class ImageEventCommands {
         this.queue = queue;
         this.event = event;
     }
+
     /**
      * Fills an image region after this event and returns the next event in the chain.
+     *
      * @param image The image to fill.
      * @param color Colour used to fill the image region.
      * @param from Origin of the image region.
      * @param size Size of the image region.
      * @param mipmap Mipmap level of the image.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @param <B> Type of NIO buffer.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      */
-    public <CT, B extends java.nio.Buffer> Event fill(Image<CT> image, B color,
-                                                               CT from, CT size, int mipmap,
-                                                               final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C, B extends java.nio.Buffer> Event fill(Image<C> image, B color, C from, C size, int mipmap,
+            final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
         Event next = queue.images.fill(event.stack, image, color, from, size, mipmap, dependencyEvents);
         return event.transferOwnership(next);
@@ -44,25 +41,22 @@ public final class ImageEventCommands {
 
     /**
      * Fills an image region after this event and returns the next event in the chain.
+     *
      * @param image The image to fill.
      * @param color Colour used to fill the image region.
      * @param from Origin of the image region.
      * @param size Size of the image region.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @param <B> Type of NIO buffer.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      * @apiNote This operates on mipmap level 0.
      */
-    public <CT, B extends java.nio.Buffer> Event fill(Image<CT> image, B color,
-                                                               CT from, CT size,
-                                                               final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C, B extends java.nio.Buffer> Event fill(Image<C> image, B color, C from, C size,
+            final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
         Event next = queue.images.fill(event.stack, image, color, from, size, dependencyEvents);
         return event.transferOwnership(next);
@@ -70,24 +64,20 @@ public final class ImageEventCommands {
 
     /**
      * Fills an image region after this event and returns the next event in the chain.
+     *
      * @param image The image to fill.
      * @param color Colour used to fill the image region.
      * @param from Origin of the image region.
      * @param size Size of the image region.
      * @param mipmap Mipmap level of the image.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      */
-    public <CT> Event fill(Image<CT> image, int [] color,
-                                    CT from, CT size, int mipmap,
-                                    final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C> Event fill(Image<C> image, int[] color, C from, C size, int mipmap, final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
         Event next = queue.images.fill(event.stack, image, color, from, size, mipmap, dependencyEvents);
         return event.transferOwnership(next);
@@ -95,24 +85,20 @@ public final class ImageEventCommands {
 
     /**
      * Fills an image region after this event and returns the next event in the chain.
+     *
      * @param image The image to fill.
      * @param color Colour used to fill the image region.
      * @param from Origin of the image region.
      * @param size Size of the image region.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      * @apiNote This operates on mipmap level 0.
      */
-    public <CT> Event fill(Image<CT> image, int [] color,
-                                    CT from, CT size,
-                                    final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C> Event fill(Image<C> image, int[] color, C from, C size, final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
         Event next = queue.images.fill(event.stack, image, color, from, size, dependencyEvents);
         return event.transferOwnership(next);
@@ -120,24 +106,20 @@ public final class ImageEventCommands {
 
     /**
      * Fills an image region after this event and returns the next event in the chain.
+     *
      * @param image The image to fill.
      * @param color Colour used to fill the image region.
      * @param from Origin of the image region.
      * @param size Size of the image region.
      * @param mipmap Mipmap level of the image.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      */
-    public <CT> Event fill(Image<CT> image, float [] color,
-                                    CT from, CT size, int mipmap,
-                                    final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C> Event fill(Image<C> image, float[] color, C from, C size, int mipmap, final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
         Event next = queue.images.fill(event.stack, image, color, from, size, mipmap, dependencyEvents);
         return event.transferOwnership(next);
@@ -145,24 +127,20 @@ public final class ImageEventCommands {
 
     /**
      * Fills an image region after this event and returns the next event in the chain.
+     *
      * @param image The image to fill.
      * @param color Colour used to fill the image region.
      * @param from Origin of the image region.
      * @param size Size of the image region.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      * @apiNote This operates on mipmap level 0.
      */
-    public <CT> Event fill(Image<CT> image, float [] color,
-                                    CT from, CT size,
-                                    final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C> Event fill(Image<C> image, float[] color, C from, C size, final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
         Event next = queue.images.fill(event.stack, image, color, from, size, dependencyEvents);
         return event.transferOwnership(next);
@@ -170,6 +148,7 @@ public final class ImageEventCommands {
 
     /**
      * Copies an image region after this event and returns the next event in the chain.
+     *
      * @param start Source image.
      * @param destination Destination image.
      * @param from Origin of the image region.
@@ -178,30 +157,26 @@ public final class ImageEventCommands {
      * @param mipmapTo Mipmap level of the destination image.
      * @param size Size of the image region.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT1> Source image coordinate type.
-     * @param <CT2> Destination image coordinate type.
+     * @param <C1> Source image coordinate type.
+     * @param <C2> Destination image coordinate type.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      */
-    public <CT1, CT2> Event copy(Image<CT1> start, Image<CT2> destination,
-                                          CT1 from, int mipmapFrom,
-                                          CT2 to, int mipmapTo, CT2 size,
-                                          final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C1, C2> Event copy(Image<C1> start, Image<C2> destination, C1 from, int mipmapFrom, C2 to, int mipmapTo,
+            C2 size, final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
         Event next;
 
-
-        next = queue.images.copy(event.stack, start, destination, from, mipmapFrom, to, mipmapTo, size, dependencyEvents);
+        next = queue.images.copy(event.stack, start, destination, from, mipmapFrom, to, mipmapTo, size,
+                dependencyEvents);
         return event.transferOwnership(next);
     }
 
     /**
      * Copies an image region after this event and returns the next event in the chain.
+     *
      * @param start Source image.
      * @param destination Destination image.
      * @param from Origin of the image region.
@@ -209,24 +184,18 @@ public final class ImageEventCommands {
      * @param mipmapTo Mipmap level of the destination image.
      * @param size Size of the image region.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT1> Source image coordinate type.
-     * @param <CT2> Destination image coordinate type.
+     * @param <C1> Source image coordinate type.
+     * @param <C2> Destination image coordinate type.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      * @apiNote The source uses mipmap level 0.
      */
-    public <CT1, CT2> Event copy(Image<CT1> start, Image<CT2> destination,
-                                          CT1 from,
-                                          CT2 to, int mipmapTo, CT2 size,
-                                          final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C1, C2> Event copy(Image<C1> start, Image<C2> destination, C1 from, C2 to, int mipmapTo, C2 size,
+            final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
         Event next;
-
 
         next = queue.images.copy(event.stack, start, destination, from, to, mipmapTo, size, dependencyEvents);
         return event.transferOwnership(next);
@@ -234,6 +203,7 @@ public final class ImageEventCommands {
 
     /**
      * Copies an image region after this event and returns the next event in the chain.
+     *
      * @param start Source image.
      * @param destination Destination image.
      * @param from Origin of the image region.
@@ -241,24 +211,18 @@ public final class ImageEventCommands {
      * @param to Origin in the destination image.
      * @param size Size of the image region.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT1> Source image coordinate type.
-     * @param <CT2> Destination image coordinate type.
+     * @param <C1> Source image coordinate type.
+     * @param <C2> Destination image coordinate type.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      * @apiNote The destination uses mipmap level 0.
      */
-    public <CT1, CT2> Event copy(Image<CT1> start, Image<CT2> destination,
-                                          CT1 from, int mipmapFrom,
-                                          CT2 to, CT2 size,
-                                          final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C1, C2> Event copy(Image<C1> start, Image<C2> destination, C1 from, int mipmapFrom, C2 to, C2 size,
+            final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
         Event next;
-
 
         next = queue.images.copy(event.stack, start, destination, from, mipmapFrom, to, size, dependencyEvents);
         return event.transferOwnership(next);
@@ -266,30 +230,25 @@ public final class ImageEventCommands {
 
     /**
      * Copies an image region after this event and returns the next event in the chain.
+     *
      * @param start Source image.
      * @param destination Destination image.
      * @param from Origin of the image region.
      * @param to Origin in the destination image.
      * @param size Size of the image region.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT1> Source image coordinate type.
-     * @param <CT2> Destination image coordinate type.
+     * @param <C1> Source image coordinate type.
+     * @param <C2> Destination image coordinate type.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      * @apiNote Both source and destination use mipmap level 0.
      */
-    public <CT1, CT2> Event copy(Image<CT1> start, Image<CT2> destination,
-                                          CT1 from,
-                                          CT2 to, CT2 size,
-                                          final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C1, C2> Event copy(Image<C1> start, Image<C2> destination, C1 from, C2 to, C2 size,
+            final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
         Event next;
-
 
         next = queue.images.copy(event.stack, start, destination, from, to, size, dependencyEvents);
         return event.transferOwnership(next);
@@ -297,6 +256,7 @@ public final class ImageEventCommands {
 
     /**
      * Reads an image region into a NIO buffer after this event and returns the next event in the chain.
+     *
      * @param image The image involved in the operation.
      * @param from Origin of the image region.
      * @param mipmap Mipmap level of the image.
@@ -306,27 +266,24 @@ public final class ImageEventCommands {
      * @param buffer Destination NIO buffer for the image data.
      * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @param <B> Type of NIO buffer.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      */
-    public <CT, B extends java.nio.Buffer> Event read(Image<CT> image,
-                                                      CT from, int mipmap, CT size,
-                                                      long rowPitch, long slicePitch, B buffer,
-                                                      boolean blocking, final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C, B extends java.nio.Buffer> Event read(Image<C> image, C from, int mipmap, C size, long rowPitch,
+            long slicePitch, B buffer, boolean blocking, final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next = queue.images.read(event.stack, image, from, mipmap, size, rowPitch, slicePitch, buffer, blocking, dependencyEvents);
+        Event next = queue.images.read(event.stack, image, from, mipmap, size, rowPitch, slicePitch, buffer, blocking,
+                dependencyEvents);
         return event.transferOwnership(next);
     }
 
     /**
      * Reads an image region into a NIO buffer after this event and returns the next event in the chain.
+     *
      * @param image The image involved in the operation.
      * @param from Origin of the image region.
      * @param mipmap Mipmap level of the image.
@@ -335,28 +292,25 @@ public final class ImageEventCommands {
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param buffer Destination NIO buffer for the image data.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @param <B> Type of NIO buffer.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public <CT, B extends java.nio.Buffer> Event read(Image<CT> image,
-                                                      CT from, int mipmap, CT size,
-                                                      long rowPitch, long slicePitch, B buffer,
-                                                      final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C, B extends java.nio.Buffer> Event read(Image<C> image, C from, int mipmap, C size, long rowPitch,
+            long slicePitch, B buffer, final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next = queue.images.read(event.stack, image, from, mipmap, size, rowPitch, slicePitch, buffer, true, dependencyEvents);
+        Event next = queue.images.read(event.stack, image, from, mipmap, size, rowPitch, slicePitch, buffer, true,
+                dependencyEvents);
         return event.transferOwnership(next);
     }
 
     /**
      * Reads an image region into a NIO buffer after this event and returns the next event in the chain.
+     *
      * @param image The image involved in the operation.
      * @param from Origin of the image region.
      * @param size Size of the image region.
@@ -365,28 +319,25 @@ public final class ImageEventCommands {
      * @param buffer Destination NIO buffer for the image data.
      * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @param <B> Type of NIO buffer.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      * @apiNote This operates on mipmap level 0.
      */
-    public <CT, B extends java.nio.Buffer> Event read(Image<CT> image,
-                                                      CT from, CT size,
-                                                      long rowPitch, long slicePitch, B buffer,
-                                                      boolean blocking, final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C, B extends java.nio.Buffer> Event read(Image<C> image, C from, C size, long rowPitch, long slicePitch,
+            B buffer, boolean blocking, final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next = queue.images.read(event.stack, image, from, size, rowPitch, slicePitch, buffer, blocking, dependencyEvents);
+        Event next = queue.images.read(event.stack, image, from, size, rowPitch, slicePitch, buffer, blocking,
+                dependencyEvents);
         return event.transferOwnership(next);
     }
 
     /**
      * Reads an image region into a NIO buffer after this event and returns the next event in the chain.
+     *
      * @param image The image involved in the operation.
      * @param from Origin of the image region.
      * @param size Size of the image region.
@@ -394,7 +345,7 @@ public final class ImageEventCommands {
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param buffer Destination NIO buffer for the image data.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @param <B> Type of NIO buffer.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
@@ -402,21 +353,18 @@ public final class ImageEventCommands {
      * @apiNote This is always a blocking operation.
      * @apiNote This operates on mipmap level 0.
      */
-    public <CT, B extends java.nio.Buffer> Event read(Image<CT> image,
-                                                      CT from, CT size,
-                                                      long rowPitch, long slicePitch, B buffer,
-                                                      final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C, B extends java.nio.Buffer> Event read(Image<C> image, C from, C size, long rowPitch, long slicePitch,
+            B buffer, final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next = queue.images.read(event.stack, image, from, size, rowPitch, slicePitch, buffer, true, dependencyEvents);
+        Event next = queue.images.read(event.stack, image, from, size, rowPitch, slicePitch, buffer, true,
+                dependencyEvents);
         return event.transferOwnership(next);
     }
 
     /**
      * Reads an image region into a short array after this event and returns the next event in the chain.
+     *
      * @param image The image involved in the operation.
      * @param from Origin of the image region.
      * @param mipmap Mipmap level of the image.
@@ -425,27 +373,24 @@ public final class ImageEventCommands {
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public <CT> Event read(Image<CT> image,
-                           CT from, int mipmap, CT size,
-                           long rowPitch, long slicePitch, short [] array,
-                           final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C> Event read(Image<C> image, C from, int mipmap, C size, long rowPitch, long slicePitch, short[] array,
+            final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next = queue.images.read(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array, dependencyEvents);
+        Event next = queue.images.read(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array,
+                dependencyEvents);
         return event.transferOwnership(next);
     }
 
     /**
      * Reads an image region into a short array after this event and returns the next event in the chain.
+     *
      * @param image The image involved in the operation.
      * @param from Origin of the image region.
      * @param size Size of the image region.
@@ -453,21 +398,16 @@ public final class ImageEventCommands {
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates on mipmap level 0.
      */
-    public <CT> Event read(Image<CT> image,
-                           CT from, CT size,
-                           long rowPitch, long slicePitch, short [] array,
-                           final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C> Event read(Image<C> image, C from, C size, long rowPitch, long slicePitch, short[] array,
+            final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
         Event next = queue.images.read(event.stack, image, from, size, rowPitch, slicePitch, array, dependencyEvents);
         return event.transferOwnership(next);
@@ -475,6 +415,7 @@ public final class ImageEventCommands {
 
     /**
      * Reads an image region into an int array after this event and returns the next event in the chain.
+     *
      * @param image The image involved in the operation.
      * @param from Origin of the image region.
      * @param mipmap Mipmap level of the image.
@@ -483,27 +424,24 @@ public final class ImageEventCommands {
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public <CT> Event read(Image<CT> image,
-                           CT from, int mipmap, CT size,
-                           long rowPitch, long slicePitch, int [] array,
-                           final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C> Event read(Image<C> image, C from, int mipmap, C size, long rowPitch, long slicePitch, int[] array,
+            final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next = queue.images.read(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array, dependencyEvents);
+        Event next = queue.images.read(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array,
+                dependencyEvents);
         return event.transferOwnership(next);
     }
 
     /**
      * Reads an image region into an int array after this event and returns the next event in the chain.
+     *
      * @param image The image involved in the operation.
      * @param from Origin of the image region.
      * @param size Size of the image region.
@@ -511,21 +449,16 @@ public final class ImageEventCommands {
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates on mipmap level 0.
      */
-    public <CT> Event read(Image<CT> image,
-                           CT from, CT size,
-                           long rowPitch, long slicePitch, int [] array,
-                           final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C> Event read(Image<C> image, C from, C size, long rowPitch, long slicePitch, int[] array,
+            final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
         Event next = queue.images.read(event.stack, image, from, size, rowPitch, slicePitch, array, dependencyEvents);
         return event.transferOwnership(next);
@@ -533,6 +466,7 @@ public final class ImageEventCommands {
 
     /**
      * Reads an image region into a float array after this event and returns the next event in the chain.
+     *
      * @param image The image involved in the operation.
      * @param from Origin of the image region.
      * @param mipmap Mipmap level of the image.
@@ -541,27 +475,24 @@ public final class ImageEventCommands {
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public <CT> Event read(Image<CT> image,
-                           CT from, int mipmap, CT size,
-                           long rowPitch, long slicePitch, float [] array,
-                           final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C> Event read(Image<C> image, C from, int mipmap, C size, long rowPitch, long slicePitch, float[] array,
+            final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next = queue.images.read(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array, dependencyEvents);
+        Event next = queue.images.read(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array,
+                dependencyEvents);
         return event.transferOwnership(next);
     }
 
     /**
      * Reads an image region into a float array after this event and returns the next event in the chain.
+     *
      * @param image The image involved in the operation.
      * @param from Origin of the image region.
      * @param size Size of the image region.
@@ -569,21 +500,16 @@ public final class ImageEventCommands {
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates on mipmap level 0.
      */
-    public <CT> Event read(Image<CT> image,
-                           CT from, CT size,
-                           long rowPitch, long slicePitch, float [] array,
-                           final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C> Event read(Image<C> image, C from, C size, long rowPitch, long slicePitch, float[] array,
+            final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
         Event next = queue.images.read(event.stack, image, from, size, rowPitch, slicePitch, array, dependencyEvents);
         return event.transferOwnership(next);
@@ -591,6 +517,7 @@ public final class ImageEventCommands {
 
     /**
      * Reads an image region into a double array after this event and returns the next event in the chain.
+     *
      * @param image The image involved in the operation.
      * @param from Origin of the image region.
      * @param mipmap Mipmap level of the image.
@@ -599,27 +526,24 @@ public final class ImageEventCommands {
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public <CT> Event read(Image<CT> image,
-                           CT from, int mipmap, CT size,
-                           long rowPitch, long slicePitch, double [] array,
-                           final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C> Event read(Image<C> image, C from, int mipmap, C size, long rowPitch, long slicePitch, double[] array,
+            final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next = queue.images.read(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array, dependencyEvents);
+        Event next = queue.images.read(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array,
+                dependencyEvents);
         return event.transferOwnership(next);
     }
 
     /**
      * Reads an image region into a double array after this event and returns the next event in the chain.
+     *
      * @param image The image involved in the operation.
      * @param from Origin of the image region.
      * @param size Size of the image region.
@@ -627,21 +551,16 @@ public final class ImageEventCommands {
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Destination array for the image data.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates on mipmap level 0.
      */
-    public <CT> Event read(Image<CT> image,
-                           CT from, CT size,
-                           long rowPitch, long slicePitch, double [] array,
-                           final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C> Event read(Image<C> image, C from, C size, long rowPitch, long slicePitch, double[] array,
+            final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
         Event next = queue.images.read(event.stack, image, from, size, rowPitch, slicePitch, array, dependencyEvents);
         return event.transferOwnership(next);
@@ -649,6 +568,7 @@ public final class ImageEventCommands {
 
     /**
      * Writes data from a NIO buffer to an image region after this event and returns the next event in the chain.
+     *
      * @param image The image involved in the operation.
      * @param from Origin of the image region.
      * @param mipmap Mipmap level of the image.
@@ -658,27 +578,25 @@ public final class ImageEventCommands {
      * @param buffer Source NIO buffer containing the image data.
      * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @param <B> Type of NIO buffer.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      */
-    public <CT, B extends java.nio.Buffer> Event write(Image<CT> image,
-                                                       CT from, int mipmap, CT size,
-                                                       long rowPitch, long slicePitch, B buffer,
-                                                       boolean blocking, final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C, B extends java.nio.Buffer> Event write(Image<C> image, C from, int mipmap, C size, long rowPitch,
+            long slicePitch, B buffer, boolean blocking, final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next = queue.new Event(image.write(event.stack, queue, from, mipmap, size, rowPitch, slicePitch, buffer, blocking, dependencyEvents), event.stack);
+        Event next = queue.new Event(image.write(event.stack, queue, from, mipmap, size, rowPitch, slicePitch, buffer,
+                        blocking, dependencyEvents),
+                event.stack);
         return event.transferOwnership(next);
     }
 
     /**
      * Writes data from a NIO buffer to an image region after this event and returns the next event in the chain.
+     *
      * @param image The image involved in the operation.
      * @param from Origin of the image region.
      * @param mipmap Mipmap level of the image.
@@ -687,28 +605,25 @@ public final class ImageEventCommands {
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param buffer Source NIO buffer containing the image data.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @param <B> Type of NIO buffer.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public <CT, B extends java.nio.Buffer> Event write(Image<CT> image,
-                                                       CT from, int mipmap, CT size,
-                                                       long rowPitch, long slicePitch, B buffer,
-                                                       final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C, B extends java.nio.Buffer> Event write(Image<C> image, C from, int mipmap, C size, long rowPitch,
+            long slicePitch, B buffer, final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next = queue.images.write(event.stack, image, from, mipmap, size, rowPitch, slicePitch, buffer, true, dependencyEvents);
+        Event next = queue.images.write(event.stack, image, from, mipmap, size, rowPitch, slicePitch, buffer, true,
+                dependencyEvents);
         return event.transferOwnership(next);
     }
 
     /**
      * Writes data from a NIO buffer to an image region after this event and returns the next event in the chain.
+     *
      * @param image The image involved in the operation.
      * @param from Origin of the image region.
      * @param size Size of the image region.
@@ -717,28 +632,26 @@ public final class ImageEventCommands {
      * @param buffer Source NIO buffer containing the image data.
      * @param blocking Whether the operation blocks until the transfer is complete.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @param <B> Type of NIO buffer.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      * @apiNote This operates on mipmap level 0.
      */
-    public <CT, B extends java.nio.Buffer> Event write(Image<CT> image,
-                                                       CT from, CT size,
-                                                       long rowPitch, long slicePitch, B buffer,
-                                                       boolean blocking, final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C, B extends java.nio.Buffer> Event write(Image<C> image, C from, C size, long rowPitch, long slicePitch,
+            B buffer, boolean blocking, final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next = queue.new Event(image.write(event.stack, queue, from, size, rowPitch, slicePitch, buffer, blocking, dependencyEvents), event.stack);
+        Event next = queue.new Event(image.write(event.stack, queue, from, size, rowPitch, slicePitch, buffer, blocking,
+                        dependencyEvents),
+                event.stack);
         return event.transferOwnership(next);
     }
 
     /**
      * Writes data from a NIO buffer to an image region after this event and returns the next event in the chain.
+     *
      * @param image The image involved in the operation.
      * @param from Origin of the image region.
      * @param size Size of the image region.
@@ -746,7 +659,7 @@ public final class ImageEventCommands {
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param buffer Source NIO buffer containing the image data.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @param <B> Type of NIO buffer.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
@@ -754,21 +667,18 @@ public final class ImageEventCommands {
      * @apiNote This is always a blocking operation.
      * @apiNote This operates on mipmap level 0.
      */
-    public <CT, B extends java.nio.Buffer> Event write(Image<CT> image,
-                                                       CT from, CT size,
-                                                       long rowPitch, long slicePitch, B buffer,
-                                                       final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C, B extends java.nio.Buffer> Event write(Image<C> image, C from, C size, long rowPitch, long slicePitch,
+            B buffer, final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next = queue.images.write(event.stack, image, from, size, rowPitch, slicePitch, buffer, true, dependencyEvents);
+        Event next = queue.images.write(event.stack, image, from, size, rowPitch, slicePitch, buffer, true,
+                dependencyEvents);
         return event.transferOwnership(next);
     }
 
     /**
      * Writes data from a short array to an image region after this event and returns the next event in the chain.
+     *
      * @param image The image involved in the operation.
      * @param from Origin of the image region.
      * @param mipmap Mipmap level of the image.
@@ -777,27 +687,24 @@ public final class ImageEventCommands {
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public <CT> Event write(Image<CT> image,
-                            CT from, int mipmap, CT size,
-                            long rowPitch, long slicePitch, short [] array,
-                            final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C> Event write(Image<C> image, C from, int mipmap, C size, long rowPitch, long slicePitch, short[] array,
+            final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next = queue.images.write(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array, dependencyEvents);
+        Event next = queue.images.write(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array,
+                dependencyEvents);
         return event.transferOwnership(next);
     }
 
     /**
      * Writes data from a short array to an image region after this event and returns the next event in the chain.
+     *
      * @param image The image involved in the operation.
      * @param from Origin of the image region.
      * @param size Size of the image region.
@@ -805,21 +712,16 @@ public final class ImageEventCommands {
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates on mipmap level 0.
      */
-    public <CT> Event write(Image<CT> image,
-                            CT from, CT size,
-                            long rowPitch, long slicePitch, short [] array,
-                            final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C> Event write(Image<C> image, C from, C size, long rowPitch, long slicePitch, short[] array,
+            final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
         Event next = queue.images.write(event.stack, image, from, size, rowPitch, slicePitch, array, dependencyEvents);
         return event.transferOwnership(next);
@@ -827,6 +729,7 @@ public final class ImageEventCommands {
 
     /**
      * Writes data from an int array to an image region after this event and returns the next event in the chain.
+     *
      * @param image The image involved in the operation.
      * @param from Origin of the image region.
      * @param mipmap Mipmap level of the image.
@@ -835,27 +738,24 @@ public final class ImageEventCommands {
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public <CT> Event write(Image<CT> image,
-                            CT from, int mipmap, CT size,
-                            long rowPitch, long slicePitch, int [] array,
-                            final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C> Event write(Image<C> image, C from, int mipmap, C size, long rowPitch, long slicePitch, int[] array,
+            final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next = queue.images.write(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array, dependencyEvents);
+        Event next = queue.images.write(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array,
+                dependencyEvents);
         return event.transferOwnership(next);
     }
 
     /**
      * Writes data from an int array to an image region after this event and returns the next event in the chain.
+     *
      * @param image The image involved in the operation.
      * @param from Origin of the image region.
      * @param size Size of the image region.
@@ -863,21 +763,16 @@ public final class ImageEventCommands {
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates on mipmap level 0.
      */
-    public <CT> Event write(Image<CT> image,
-                            CT from, CT size,
-                            long rowPitch, long slicePitch, int [] array,
-                            final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C> Event write(Image<C> image, C from, C size, long rowPitch, long slicePitch, int[] array,
+            final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
         Event next = queue.images.write(event.stack, image, from, size, rowPitch, slicePitch, array, dependencyEvents);
         return event.transferOwnership(next);
@@ -885,6 +780,7 @@ public final class ImageEventCommands {
 
     /**
      * Writes data from a float array to an image region after this event and returns the next event in the chain.
+     *
      * @param image The image involved in the operation.
      * @param from Origin of the image region.
      * @param mipmap Mipmap level of the image.
@@ -893,27 +789,24 @@ public final class ImageEventCommands {
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public <CT> Event write(Image<CT> image,
-                            CT from, int mipmap, CT size,
-                            long rowPitch, long slicePitch, float [] array,
-                            final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C> Event write(Image<C> image, C from, int mipmap, C size, long rowPitch, long slicePitch, float[] array,
+            final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next = queue.images.write(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array, dependencyEvents);
+        Event next = queue.images.write(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array,
+                dependencyEvents);
         return event.transferOwnership(next);
     }
 
     /**
      * Writes data from a float array to an image region after this event and returns the next event in the chain.
+     *
      * @param image The image involved in the operation.
      * @param from Origin of the image region.
      * @param size Size of the image region.
@@ -921,21 +814,16 @@ public final class ImageEventCommands {
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates on mipmap level 0.
      */
-    public <CT> Event write(Image<CT> image,
-                            CT from, CT size,
-                            long rowPitch, long slicePitch, float [] array,
-                            final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C> Event write(Image<C> image, C from, C size, long rowPitch, long slicePitch, float[] array,
+            final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
         Event next = queue.images.write(event.stack, image, from, size, rowPitch, slicePitch, array, dependencyEvents);
         return event.transferOwnership(next);
@@ -943,6 +831,7 @@ public final class ImageEventCommands {
 
     /**
      * Writes data from a double array to an image region after this event and returns the next event in the chain.
+     *
      * @param image The image involved in the operation.
      * @param from Origin of the image region.
      * @param mipmap Mipmap level of the image.
@@ -951,27 +840,24 @@ public final class ImageEventCommands {
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
-    public <CT> Event write(Image<CT> image,
-                            CT from, int mipmap, CT size,
-                            long rowPitch, long slicePitch, double [] array,
-                            final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C> Event write(Image<C> image, C from, int mipmap, C size, long rowPitch, long slicePitch, double[] array,
+            final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next = queue.images.write(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array, dependencyEvents);
+        Event next = queue.images.write(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array,
+                dependencyEvents);
         return event.transferOwnership(next);
     }
 
     /**
      * Writes data from a double array to an image region after this event and returns the next event in the chain.
+     *
      * @param image The image involved in the operation.
      * @param from Origin of the image region.
      * @param size Size of the image region.
@@ -979,23 +865,19 @@ public final class ImageEventCommands {
      * @param slicePitch Slice pitch in bytes. A value of 0 lets OpenCL derive it.
      * @param array Source array containing the image data.
      * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
-     * @param <CT> Image coordinate type.
+     * @param <C> Image coordinate type.
      * @return The next event in the chain.
      * @throws IllegalStateException If this event can no longer be chained.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates on mipmap level 0.
      */
-    public <CT> Event write(Image<CT> image,
-                            CT from, CT size,
-                            long rowPitch, long slicePitch, double [] array,
-                            final Event... dependencies) {
-        Preconditions.checkState(
-            event.chainable,
-            "This Event has already transferred or released its MemoryStack."
-        );
+    public <C> Event write(Image<C> image, C from, C size, long rowPitch, long slicePitch, double[] array,
+            final Event... dependencies) {
+        Preconditions.checkState(event.chainable, "This Event has already transferred or released its MemoryStack.");
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
         Event next = queue.images.write(event.stack, image, from, size, rowPitch, slicePitch, array, dependencyEvents);
         return event.transferOwnership(next);
     }
+
 }

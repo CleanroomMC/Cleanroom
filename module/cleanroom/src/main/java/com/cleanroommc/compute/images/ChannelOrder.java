@@ -2,6 +2,7 @@ package com.cleanroommc.compute.images;
 
 import it.unimi.dsi.fastutil.ints.Int2ReferenceMap;
 import it.unimi.dsi.fastutil.ints.Int2ReferenceOpenHashMap;
+
 import org.lwjgl.opencl.CL10;
 import org.lwjgl.opencl.CL11;
 import org.lwjgl.opencl.CL20;
@@ -9,9 +10,11 @@ import org.lwjgl.opencl.KHRDepthImages;
 
 /**
  * Order of channels in an image.
+ *
  * @author EΣrie
  */
 public enum ChannelOrder {
+
     /**
      * Single channel image format where the single channel represents a RED component.
      */
@@ -99,6 +102,14 @@ public enum ChannelOrder {
      */
     sRGBx(CL20.CL_sRGBx, 4);
 
+    private static final Int2ReferenceMap<ChannelOrder> BY_CONSTANT = new Int2ReferenceOpenHashMap<>();
+
+    static {
+        for (ChannelOrder value : values()) {
+            BY_CONSTANT.put(value.order, value);
+        }
+    }
+
     public final int order;
     public final int channels;
 
@@ -107,20 +118,15 @@ public enum ChannelOrder {
         this.channels = channels;
     }
 
-    private static final Int2ReferenceMap<ChannelOrder> BY_CONSTANT = new Int2ReferenceOpenHashMap<>();
-
-    static {
-        for (ChannelOrder value : values())
-            BY_CONSTANT.put(value.order, value);
-    }
-
     /**
      * @throws IllegalArgumentException if the constant is unknown
      */
     public static ChannelOrder findFromOpenCL(long val) {
         ChannelOrder value = BY_CONSTANT.get((int) val);
-        if (value == null)
+        if (value == null) {
             throw new IllegalArgumentException(String.format("Unknown ChannelOrder constant 0x%X", val));
+        }
         return value;
     }
+
 }

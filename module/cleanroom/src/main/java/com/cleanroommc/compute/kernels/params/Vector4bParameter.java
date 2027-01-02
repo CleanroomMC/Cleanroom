@@ -1,13 +1,16 @@
 package com.cleanroommc.compute.kernels.params;
 
 import org.joml.Vector4i;
+
 import org.lwjgl.opencl.CL10;
 
 import static com.cleanroommc.compute.utils.ErrorUtils.handleKernelParamError;
 
 record Vector4bParameter(byte x, byte y, byte z, byte w) implements KernelParameter {
+
     @Override
     public void bindParameter(long kernel, int index) {
-        handleKernelParamError(CL10.clSetKernelArg4b(kernel, index, x, y, z, w), index, new Vector4i(x,y,z,w));
+        handleKernelParamError(CL10.clSetKernelArg4b(kernel, index, x, y, z, w), index, new Vector4i(x, y, z, w));
     }
+
 }

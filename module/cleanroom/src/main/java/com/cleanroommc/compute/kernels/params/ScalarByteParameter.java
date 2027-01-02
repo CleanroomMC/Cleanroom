@@ -5,8 +5,10 @@ import org.lwjgl.opencl.CL10;
 import static com.cleanroommc.compute.utils.ErrorUtils.handleKernelParamError;
 
 record ScalarByteParameter(byte value) implements KernelParameter {
+
     @Override
     public void bindParameter(long kernel, int index) {
         handleKernelParamError(CL10.clSetKernelArg1b(kernel, index, value), index, value);
     }
+
 }

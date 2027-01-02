@@ -3,6 +3,7 @@ package com.cleanroommc.compute.cmd;
 import com.cleanroommc.compute.Compute;
 import com.cleanroommc.compute.Device;
 import com.cleanroommc.compute.errors.ComputeException;
+
 import com.google.common.base.Preconditions;
 import it.unimi.dsi.fastutil.objects.Object2ObjectAVLTreeMap;
 
@@ -12,15 +13,18 @@ import java.util.Optional;
 
 /**
  * Allows for the selection of CommandQueues based on device capabilities.
+ *
  * @author EΣrie
  */
 public final class CommandQueueDispatch implements Closeable {
 
     private int currDevice = 0;
+
     private final Map<String, CommandQueue> commandQueues = new Object2ObjectAVLTreeMap<>();
 
     /**
      * Select any device and return a CommandQueue.
+     *
      * @param name name of the CommandQueue
      * @return the CommandQueue
      * @author EΣrie
@@ -31,6 +35,7 @@ public final class CommandQueueDispatch implements Closeable {
 
     /**
      * Select a device based on the given capabilities and return a CommandQueue.
+     *
      * @param name name of the CommandQueue
      * @param images should the device support images?
      * @param mipmaps should the device support mipmapped images?
@@ -45,19 +50,21 @@ public final class CommandQueueDispatch implements Closeable {
         if (existing != null && !existing.isClosed()) {
             Device device = Compute.instance().getDevice(existing.device());
             Preconditions.checkArgument((!images || device.supportsImages())
-                    && (!mipmaps || device.supportsMipmaps()) && (!pipes || device.supportsPipes()),
+                            && (!mipmaps || device.supportsMipmaps())
+                            && (!pipes || device.supportsPipes()),
                     "Queue %s already exists on a device that does not meet these requirements.", name);
             return existing;
         }
-        if (Compute.instance().devices.length == 0)
+        if (Compute.instance().devices.length == 0) {
             throw new ComputeException("No OpenCL devices available.");
+        }
         int startDevice = currDevice;
         do {
             Device device = Compute.instance().devices[currDevice];
             currDevice = (currDevice + 1) % Compute.instance().devices.length;
-            if ((!images || device.supportsImages()) &&
-                    (!mipmaps || device.supportsMipmaps()) &&
-                    (!pipes || device.supportsPipes())) {
+            if ((!images || device.supportsImages())
+                    && (!mipmaps || device.supportsMipmaps())
+                    && (!pipes || device.supportsPipes())) {
                 CommandQueue queue = new CommandQueue(device.handle());
                 commandQueues.put(name, queue);
                 return queue;
@@ -68,6 +75,7 @@ public final class CommandQueueDispatch implements Closeable {
 
     /**
      * Get CommandQueue by name.
+     *
      * @param name name of the CommandQueue
      * @return the CommandQueue, or empty if it doesn't exist.
      * @author EΣrie
@@ -79,6 +87,7 @@ public final class CommandQueueDispatch implements Closeable {
 
     /**
      * Close all CommandQueues.
+     *
      * @author EΣrie
      */
     @Override
@@ -88,4 +97,5 @@ public final class CommandQueueDispatch implements Closeable {
         }
         commandQueues.clear();
     }
+
 }

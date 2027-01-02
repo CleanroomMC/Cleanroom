@@ -12,4 +12,5 @@ public class CompilationException extends ComputeException {
     public CompilationException(String message, Throwable cause) {
         super(message, cause);
     }
+
 }

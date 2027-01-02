@@ -12,28 +12,32 @@ import com.cleanroommc.compute.images.samplers.Sampler;
 import com.cleanroommc.compute.kernels.Kernel;
 import com.cleanroommc.compute.kernels.params.KernelParameterList;
 import com.cleanroommc.compute.programs.ComputeProgram;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fml.common.registry.ForgeTestRunner;
+
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.registry.ForgeTestRunner;
 import org.lwjgl.opencl.CL10;
 import org.lwjgl.system.MemoryStack;
 
 import java.nio.FloatBuffer;
 
-import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 @ForgeTestRunner.Isolated
 @ExtendWith(OpenCLTest.class)
 public class SamplerTest {
+
     private static CommandQueue queue;
     private static ComputeProgram program;
 
@@ -49,17 +53,11 @@ public class SamplerTest {
         assertNotNull(program);
     }
 
-    protected ImageTest.ImageResource createImage(MemoryStack stack) {
-        // Initialize every texel, including the edge used by REPEAT and MIRROR.
-        ImageTest.Shape shape = ImageTest.Shape.IMAGE_2D;
-        var hostMemory = stack.malloc(shape.elements() * Float.BYTES);
-        FloatBuffer values = hostMemory.asFloatBuffer();
-        for (int py = 0; py < shape.height; py++)
-            for (int px = 0; px < shape.width; px++)
-                for (int c = 0; c < 4; c++)
-                    values.put((py * shape.width + px) * 4 + c, py * 10.f + px + c);
-        return new ImageTest.ImageResource(new Image2D(stack, BufferFlags.READ_WRITE,
-            shape.width, shape.height, 0, ChannelType.FLOAT, ChannelOrder.RGBA, hostMemory), null);
+    @AfterAll
+    public static void cleanup() {
+        if (queue != null) {
+            queue.close();
+        }
     }
 
     @ParameterizedTest
@@ -68,11 +66,14 @@ public class SamplerTest {
         try (Sampler sampler = new Sampler(true, addressing, FilteringMode.NEAREST, null, 0, 0)) {
             assertNotEquals(0, sampler.handle);
             int[] value = new int[1];
-            assertEquals(CL10.CL_SUCCESS, CL10.clGetSamplerInfo(sampler.handle, CL10.CL_SAMPLER_NORMALIZED_COORDS, value, null));
+            assertEquals(CL10.CL_SUCCESS, CL10.clGetSamplerInfo(sampler.handle, CL10.CL_SAMPLER_NORMALIZED_COORDS,
+                            value, null));
             assertEquals(CL10.CL_TRUE, value[0]);
-            assertEquals(CL10.CL_SUCCESS, CL10.clGetSamplerInfo(sampler.handle, CL10.CL_SAMPLER_ADDRESSING_MODE, value, null));
+            assertEquals(CL10.CL_SUCCESS, CL10.clGetSamplerInfo(sampler.handle, CL10.CL_SAMPLER_ADDRESSING_MODE, value,
+                            null));
             assertEquals(addressing.addressingMode, value[0]);
-            assertEquals(CL10.CL_SUCCESS, CL10.clGetSamplerInfo(sampler.handle, CL10.CL_SAMPLER_FILTER_MODE, value, null));
+            assertEquals(CL10.CL_SUCCESS, CL10.clGetSamplerInfo(sampler.handle, CL10.CL_SAMPLER_FILTER_MODE, value,
+                            null));
             assertEquals(FilteringMode.NEAREST.filteringMode, value[0]);
             assertFalse(sampler.isClosed());
         }
@@ -80,68 +81,83 @@ public class SamplerTest {
 
     @Test
     public void samplerNearestTest() {
-        sample(false, AddressingMode.NONE, FilteringMode.NEAREST, 2.2f, 1.2f, 12.f, false);
+        sample(false, AddressingMode.NONE, FilteringMode.NEAREST, 2.2F, 1.2F, 12.F, false);
     }
 
     @Test
     public void samplerNormalizedTest() {
-        sample(true, AddressingMode.NONE, FilteringMode.NEAREST, 2.5f / 7, 1.5f / 5, 12.f, false);
+        sample(true, AddressingMode.NONE, FilteringMode.NEAREST, 2.5F / 7, 1.5F / 5, 12.F, false);
     }
 
     @Test
     public void samplerLinearTest() {
-        sample(false, AddressingMode.EDGE, FilteringMode.LINEAR, 2.f, 1.5f, 11.5f, false);
+        sample(false, AddressingMode.EDGE, FilteringMode.LINEAR, 2.F, 1.5F, 11.5F, false);
     }
 
     @Test
     public void samplerEdgeTest() {
-        sample(false, AddressingMode.EDGE, FilteringMode.NEAREST, -1.f, 1.5f, 10.f, false);
+        sample(false, AddressingMode.EDGE, FilteringMode.NEAREST, -1.F, 1.5F, 10.F, false);
     }
 
     @Test
     public void samplerBorderTest() {
-        sample(false, AddressingMode.CLAMP, FilteringMode.NEAREST, -1.f, 1.5f, 0.f, true);
+        sample(false, AddressingMode.CLAMP, FilteringMode.NEAREST, -1.F, 1.5F, 0.F, true);
     }
 
     @Test
     public void samplerRepeatTest() {
-        sample(true, AddressingMode.REPEAT, FilteringMode.NEAREST, -.5f / 7, 1.5f / 5, 16.f, false);
+        sample(true, AddressingMode.REPEAT, FilteringMode.NEAREST, -.5F / 7, 1.5F / 5, 16.F, false);
     }
 
     @Test
     public void samplerMirrorTest() {
-        sample(true, AddressingMode.MIRROR, FilteringMode.NEAREST, -.5f / 7, 1.5f / 5, 10.f, false);
+        sample(true, AddressingMode.MIRROR, FilteringMode.NEAREST, -.5F / 7, 1.5F / 5, 10.F, false);
     }
 
-    private void sample(boolean normalized, AddressingMode addressing, FilteringMode filtering,
-                        float x, float y, float expected, boolean border) {
+    @Test
+    public void samplerInvalidLodTest() {
+        assertThrows(IllegalStateException.class, () -> new Sampler(true, AddressingMode.EDGE, FilteringMode.NEAREST,
+                        FilteringMode.LINEAR, 2, 1));
+    }
+
+    protected ImageTest.ImageResource createImage(MemoryStack stack) {
+        // Initialize every texel, including the edge used by REPEAT and MIRROR.
+        ImageTest.Shape shape = ImageTest.Shape.IMAGE_2D;
+        var hostMemory = stack.malloc(shape.elements() * Float.BYTES);
+        FloatBuffer values = hostMemory.asFloatBuffer();
+        for (int py = 0; py < shape.height; py++) {
+            for (int px = 0; px < shape.width; px++) {
+                for (int c = 0; c < 4; c++) {
+                    values.put((py * shape.width + px) * 4 + c, py * 10.F + px + c);
+                }
+            }
+        }
+        return new ImageTest.ImageResource(new Image2D(stack, BufferFlags.READ_WRITE, shape.width, shape.height, 0,
+                        ChannelType.FLOAT, ChannelOrder.RGBA, hostMemory),
+                null);
+    }
+
+    private void sample(boolean normalized, AddressingMode addressing, FilteringMode filtering, float x, float y,
+            float expected, boolean border) {
         Kernel kernel = program.kernel("sample_image");
-        try (MemoryStack stack = MemoryStack.stackPush();
-             ImageTest.ImageResource resource = createImage(stack);
-             Sampler sampler = new Sampler(normalized, addressing, filtering, null, 0, 0);
-             Buffer output = new Buffer(stack, 4 * Float.BYTES, BufferFlags.READ_WRITE)) {
+        try (MemoryStack stack = MemoryStack.stackPush(); ImageTest.ImageResource resource = createImage(stack); Sampler sampler = new Sampler(
+                normalized, addressing, filtering, null, 0, 0); Buffer output = new Buffer(stack, 4 * Float.BYTES,
+                BufferFlags.READ_WRITE)) {
             FloatBuffer result = stack.mallocFloat(4);
             KernelParameterList parameters = new KernelParameterList(kernel);
             parameters.add(resource.image);
             parameters.add(sampler);
             parameters.add(x, y);
             parameters.add(output);
-            queue.kernels.dispatch(stack, kernel, parameters, null, new long[]{1})
-                .buffers.read(output, result).execute();
-            for (int c = 0; c < 4; c++)
-                assertEquals(border ? 0.f : expected + c, result.get(c), .0001f);
+            queue.kernels
+                    .dispatch(stack, kernel, parameters, null, new long[] { 1 })
+                    .buffers
+                    .read(output, result)
+                    .execute();
+            for (int c = 0; c < 4; c++) {
+                assertEquals(border ? 0.F : expected + c, result.get(c), .0001F);
+            }
         }
     }
 
-    @Test
-    public void samplerInvalidLodTest() {
-        assertThrows(IllegalStateException.class,
-            () -> new Sampler(true, AddressingMode.EDGE, FilteringMode.NEAREST, FilteringMode.LINEAR, 2, 1));
-    }
-
-    @AfterAll
-    public static void cleanup() {
-        if (queue != null)
-            queue.close();
-    }
 }

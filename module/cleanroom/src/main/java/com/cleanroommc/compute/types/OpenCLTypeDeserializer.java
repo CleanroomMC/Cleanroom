@@ -10,7 +10,8 @@ import java.lang.reflect.Type;
 public class OpenCLTypeDeserializer implements JsonDeserializer<OpenCLType> {
 
     @Override
-    public OpenCLType deserialize(JsonElement json, Type typeOfT, JsonDeserializationContext context) throws JsonParseException {
+    public OpenCLType deserialize(JsonElement json, Type typeOfT, JsonDeserializationContext context)
+            throws JsonParseException {
         if (!json.isJsonPrimitive() || !json.getAsJsonPrimitive().isString()) {
             throw new JsonParseException("OpenCLType must be a string primitive");
         }
@@ -64,4 +65,5 @@ public class OpenCLTypeDeserializer implements JsonDeserializer<OpenCLType> {
 
         throw new IllegalArgumentException("Unknown OpenCLType: " + s);
     }
+
 }

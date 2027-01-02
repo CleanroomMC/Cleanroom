@@ -1,11 +1,13 @@
 package com.cleanroommc.compute;
 
 import com.cleanroommc.test.kirino.gl.ext.GLTestExtension;
-import net.minecraftforge.fml.common.registry.ForgeTestRunner;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+
+import net.minecraftforge.fml.common.registry.ForgeTestRunner;
 import org.lwjgl.system.Configuration;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -13,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 @ForgeTestRunner.Isolated
 @ExtendWith(GLTestExtension.class)
 public class ClientSetupTest {
+
     @Test
     public void setupTestClient() {
         GLTestExtension.assumeInitialized();
@@ -23,4 +26,5 @@ public class ClientSetupTest {
             assertDoesNotThrow(() -> ComputeSetup.initOpenCL(testLogger, true));
         }).join();
     }
+
 }

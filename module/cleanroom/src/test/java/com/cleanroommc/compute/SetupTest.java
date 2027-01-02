@@ -1,17 +1,10 @@
 package com.cleanroommc.compute;
 
 import net.minecraftforge.fml.common.registry.ForgeTestRunner;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Test;
-import org.lwjgl.opencl.CL;
-import org.lwjgl.system.Configuration;
-
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
 @ForgeTestRunner.Isolated
 public class SetupTest {
+
     /*@Test
     public void setupTest() {
         Logger testLogger = LogManager.getLogger("TestLogger");

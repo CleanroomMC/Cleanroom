@@ -4,9 +4,11 @@ import org.lwjgl.opencl.CL20;
 
 /**
  * Image access filtering mode.
+ *
  * @author EΣrie
  */
 public enum FilteringMode {
+
     /**
      * Returns the image element nearest to the image coordinate.
      */
@@ -21,4 +23,5 @@ public enum FilteringMode {
     FilteringMode(int filteringMode) {
         this.filteringMode = filteringMode;
     }
+
 }

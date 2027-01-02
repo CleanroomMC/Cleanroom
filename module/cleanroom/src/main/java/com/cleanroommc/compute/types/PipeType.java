@@ -1,6 +1,7 @@
 package com.cleanroommc.compute.types;
 
 public record PipeType(String typeName) implements OpenCLType {
+
     public PipeType(OpenCLType type) {
         this(type.toString());
     }
@@ -12,6 +13,7 @@ public record PipeType(String typeName) implements OpenCLType {
 
     @Override
     public String toString() {
-        return String.format("pipe %s",  typeName);
+        return String.format("pipe %s", typeName);
     }
+
 }

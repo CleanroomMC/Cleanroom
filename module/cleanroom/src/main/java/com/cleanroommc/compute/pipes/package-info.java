@@ -1,4 +1,3 @@
-@NullMarked
-package com.cleanroommc.compute.pipes;
+@NullMarked package com.cleanroommc.compute.pipes;
 
 import org.jspecify.annotations.NullMarked;

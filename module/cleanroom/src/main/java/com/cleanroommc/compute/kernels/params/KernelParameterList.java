@@ -6,6 +6,7 @@ import com.cleanroommc.compute.images.Image;
 import com.cleanroommc.compute.images.samplers.Sampler;
 import com.cleanroommc.compute.kernels.Kernel;
 import com.cleanroommc.compute.pipes.Pipe;
+
 import com.google.common.base.Preconditions;
 import org.joml.Vector2d;
 import org.joml.Vector2f;
@@ -14,6 +15,7 @@ import org.joml.Vector3f;
 import org.joml.Vector4d;
 import org.joml.Vector4f;
 import org.jspecify.annotations.NonNull;
+
 import org.lwjgl.PointerBuffer;
 
 import java.nio.ByteBuffer;
@@ -31,11 +33,13 @@ import java.util.function.Consumer;
 /**
  * <p>This is a class used to list parameters of an OpenCL kernel.</p>
  * <p>The functions should be self-explanatory.</p>
+ *
  * @author EΣrie
  */
 public final class KernelParameterList implements Iterable<KernelParameter> {
 
     private final KernelParameter[] parameters;
+
     private int idx;
 
     public KernelParameterList(Kernel kernel) {
@@ -43,19 +47,19 @@ public final class KernelParameterList implements Iterable<KernelParameter> {
         this.parameters = new KernelParameter[kernel.argumentCount()];
     }
 
-    private void add(KernelParameter parameter) {
-        Preconditions.checkNotNull(parameter);
-        Preconditions.checkElementIndex(idx, parameters.length,
-                String.format("Too many parameters provided. Provided %d expecting %d.", idx, parameters.length));
-        parameters[idx++] = parameter;
-    }
-
     public void bindAllParameters(Kernel kernel) {
         Preconditions.checkNotNull(kernel);
         Preconditions.checkState(isComplete(), "Not all kernel arguments have been set.");
-        for (int  i = 0; i < parameters.length; i++) {
+        for (int i = 0; i < parameters.length; i++) {
             parameters[i].bindParameter(kernel.kernel(), i);
         }
+    }
+
+    private void add(KernelParameter parameter) {
+        Preconditions.checkNotNull(parameter);
+        Preconditions.checkElementIndex(idx, parameters.length, String.format(
+                        "Too many parameters provided. Provided %d expecting %d.", idx, parameters.length));
+        parameters[idx++] = parameter;
     }
 
     // <editor-fold desc="Scalars">
@@ -90,56 +94,61 @@ public final class KernelParameterList implements Iterable<KernelParameter> {
 
     /**
      * Represents a parameter that is an array of shorts.
+     *
      * @param values The values to pass to the kernel.
      * @apiNote The only types supported by this OpenCL function are: short, short2, short3, short4, short8, short16, and their unsigned variants.
      * @author EΣrie
      * @see ArrayShortParameter
      */
-    public void add(short ... values) {
+    public void add(short... values) {
         add(new ArrayShortParameter(values));
     }
 
     /**
      * Represents a parameter that is an array of ints.
+     *
      * @param values The values to pass to the kernel.
      * @apiNote The only types supported by this OpenCL function are: int, int2, int3, int4, int8, int16, and their unsigned variants.
      * @author EΣrie
      * @see ArrayIntParameter
      */
-    public void add(int ... values) {
+    public void add(int... values) {
         add(new ArrayIntParameter(values));
     }
 
     /**
      * Represents a parameter that is an array of longs.
+     *
      * @param values The values to pass to the kernel.
      * @apiNote The only types supported by this OpenCL function are: long, long2, long3, long4, long8, long16, and their unsigned variants.
      * @author EΣrie
      * @see ArrayLongParameter
      */
-    public void add(long ... values) {
+    public void add(long... values) {
         add(new ArrayLongParameter(values));
     }
 
     /**
      * Represents a parameter that is an array of floats.
+     *
      * @param values The values to pass to the kernel.
      * @apiNote The only types supported by this OpenCL function are: float, float2, float3, float4, float8, and float16.
      * @author EΣrie
      * @see ArrayFloatParameter
      */
-    public void add(float ... values) {
+    public void add(float... values) {
         add(new ArrayFloatParameter(values));
     }
 
     /**
      * Represents a parameter that is an array of doubles.
+     *
      * @param values The values to pass to the kernel.
      * @apiNote The only types supported by this OpenCL function are: double, double2, double3, double4, double8, and double16.
      * @author EΣrie
      * @see ArrayDoubleParameter
      */
-    public void add(double ... values) {
+    public void add(double... values) {
         add(new ArrayDoubleParameter(values));
     }
 
@@ -149,6 +158,7 @@ public final class KernelParameterList implements Iterable<KernelParameter> {
 
     /**
      * Represents a parameter that is a ByteBuffer.
+     *
      * @param value The ByteBuffer to pass to the kernel.
      * @apiNote The only types supported by this OpenCL function are: char, char2, char3, char4, char8, char16, and their unsigned variants.
      * @author EΣrie
@@ -160,6 +170,7 @@ public final class KernelParameterList implements Iterable<KernelParameter> {
 
     /**
      * Represents a parameter that is a buffer of shorts.
+     *
      * @param value The buffer of shorts to pass to the kernel.
      * @apiNote The only types supported by this OpenCL function are: short, short2, short3, short4, short8, short16, and their unsigned variants.
      * @author EΣrie
@@ -171,6 +182,7 @@ public final class KernelParameterList implements Iterable<KernelParameter> {
 
     /**
      * Represents a parameter that is an int buffer.
+     *
      * @param value The int buffer to pass to the kernel.
      * @apiNote The only types supported by this OpenCL function are: int, int2, int3, int4, int8, int16, and their unsigned variants.
      * @author EΣrie
@@ -182,6 +194,7 @@ public final class KernelParameterList implements Iterable<KernelParameter> {
 
     /**
      * Represents a parameter that is a long buffer.
+     *
      * @param value The long buffer to pass to the kernel.
      * @apiNote The only types supported by this OpenCL function are: long, long2, long3, long4, long8, long16, and their unsigned variants.
      * @author EΣrie
@@ -193,6 +206,7 @@ public final class KernelParameterList implements Iterable<KernelParameter> {
 
     /**
      * Represents a parameter that is a float buffer.
+     *
      * @param value The float buffer to pass to the kernel.
      * @apiNote The only types supported by this OpenCL function are: float, float2, float3, float4, float8, and float16.
      * @author EΣrie
@@ -204,6 +218,7 @@ public final class KernelParameterList implements Iterable<KernelParameter> {
 
     /**
      * Represents a parameter that is a {@link DoubleBuffer}.
+     *
      * @param value The {@link DoubleBuffer} to pass to the kernel.
      * @apiNote The only types supported by this OpenCL function are: double, double2, double3, double4, double8, and double16.
      * @author EΣrie
@@ -226,7 +241,7 @@ public final class KernelParameterList implements Iterable<KernelParameter> {
     }
 
     public void add(byte x, byte y, byte z) {
-        add(new Vector4bParameter(x, y, z, (byte)0));
+        add(new Vector4bParameter(x, y, z, (byte) 0));
     }
 
     public void add(byte x, byte y, byte z, byte w) {
@@ -242,7 +257,7 @@ public final class KernelParameterList implements Iterable<KernelParameter> {
     }
 
     public void add(short x, short y, short z) {
-        add(new Vector4sParameter(x, y, z, (short)0));
+        add(new Vector4sParameter(x, y, z, (short) 0));
     }
 
     public void add(short x, short y, short z, short w) {
@@ -351,7 +366,7 @@ public final class KernelParameterList implements Iterable<KernelParameter> {
         add(new BufferParameter(value));
     }
 
-    public <CT> void add(Image<CT> value) {
+    public <C> void add(Image<C> value) {
         add(new ImageParameter<>(value));
     }
 
@@ -384,6 +399,7 @@ public final class KernelParameterList implements Iterable<KernelParameter> {
     @Override
     public @NonNull Iterator<KernelParameter> iterator() {
         return new Iterator<>() {
+
             private int i;
 
             @Override
@@ -398,6 +414,7 @@ public final class KernelParameterList implements Iterable<KernelParameter> {
                 }
                 return parameters[i++];
             }
+
         };
     }
 
@@ -411,11 +428,7 @@ public final class KernelParameterList implements Iterable<KernelParameter> {
 
     @Override
     public Spliterator<KernelParameter> spliterator() {
-        return Spliterators.spliterator(
-                parameters,
-                0,
-                idx,
-                Spliterator.ORDERED | Spliterator.NONNULL
-        );
+        return Spliterators.spliterator(parameters, 0, idx, Spliterator.ORDERED | Spliterator.NONNULL);
     }
+
 }

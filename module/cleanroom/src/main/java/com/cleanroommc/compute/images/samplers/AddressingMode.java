@@ -4,9 +4,11 @@ import org.lwjgl.opencl.CL20;
 
 /**
  * Image access addressing mode.
+ *
  * @author EΣrie
  */
 public enum AddressingMode {
+
     /**
      * Behaviour is undefined for out-of-range image coordinates.
      */
@@ -34,4 +36,5 @@ public enum AddressingMode {
     AddressingMode(int addressingMode) {
         this.addressingMode = addressingMode;
     }
+
 }

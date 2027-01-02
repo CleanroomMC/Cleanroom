@@ -1,12 +1,14 @@
 package com.cleanroommc.compute.cmd;
 
-import com.cleanroommc.compute.utils.ErrorUtils;
 import com.cleanroommc.compute.Compute;
 import com.cleanroommc.compute.errors.ComputeException;
 import com.cleanroommc.compute.smrtptr.GarbageCollector;
 import com.cleanroommc.compute.smrtptr.SmartPointer;
+import com.cleanroommc.compute.utils.ErrorUtils;
+
 import com.google.common.base.Preconditions;
 import org.jspecify.annotations.Nullable;
+
 import org.lwjgl.opencl.CL10;
 import org.lwjgl.opencl.CL12;
 import org.lwjgl.system.MemoryStack;
@@ -16,6 +18,7 @@ import java.util.ArrayDeque;
 
 /**
  * An OpenCL CommandQueue
+ *
  * @apiNote This is how you should use almost everything in OpenCL.
  * @author EΣrie
  */
@@ -29,10 +32,13 @@ public class CommandQueue extends SmartPointer {
     public final ImageCommands images = new ImageCommands(this);
     public final KernelCommands kernels = new KernelCommands(this);
 
-    public long device() { return device; }
+    public long device() {
+        return device;
+    }
 
     /**
      * Creates a new CommandQueue for a device.
+     *
      * @param device Commands passed via this queue will be executed on this device.
      * @author EΣrie
      * @throws RuntimeException If the OpenCL context is invalid or,
@@ -44,21 +50,14 @@ public class CommandQueue extends SmartPointer {
     CommandQueue(long device) {
         super();
         int[] err = new int[1];
-        commandQueue = CL10.clCreateCommandQueue(
-                Compute.instance().context,
-                device,
-                0,
-                err
-        );
+        commandQueue = CL10.clCreateCommandQueue(Compute.instance().context, device, 0, err);
         this.device = device;
         ErrorUtils.check(err[0], "clCreateCommandQueue");
 
         final long tmp = commandQueue;
         final PendingTransfers pending = this.transfers;
 
-        this.cleanable = GarbageCollector.INSTANCE.cleaner.register(this,
-                () -> pending.close(tmp)
-        );
+        this.cleanable = GarbageCollector.INSTANCE.cleaner.register(this, () -> pending.close(tmp));
     }
 
     public DeviceQueue getDeviceQueue() {
@@ -67,6 +66,7 @@ public class CommandQueue extends SmartPointer {
 
     /**
      * Releases this OpenCL command queue.
+     *
      * @author EΣrie
      */
     @Override
@@ -78,9 +78,11 @@ public class CommandQueue extends SmartPointer {
     /**
      * An event returned by a queued OpenCL command.
      * <p>Event instances form a chain that reuses the same MemoryStack until the chain is executed.</p>
+     *
      * @author EΣrie
      */
     public final class Event extends SmartPointer {
+
         public final long eventID;
         public final BufferEventCommands buffers = new BufferEventCommands(CommandQueue.this, this);
         public final ImageEventCommands images = new ImageEventCommands(CommandQueue.this, this);
@@ -104,26 +106,24 @@ public class CommandQueue extends SmartPointer {
 
             this.eventID = eventID;
             this.stack = stack;
-            this.cleanable = GarbageCollector.INSTANCE.cleaner.register(this,
-                    () -> CL10.clReleaseEvent(eventID)
-            );
+            this.cleanable = GarbageCollector.INSTANCE.cleaner.register(this, () -> CL10.clReleaseEvent(eventID));
         }
 
         /**
          * Queues a barrier after this event and returns the next event in the chain.
+         *
          * @param dependencies Additional events this operation depends on. They are borrowed; the caller remains responsible for closing them.
          * @return The next event in the chain.
          * @throws IllegalStateException If this event can no longer be chained.
          * @author EΣrie
          */
         public Event barrier(final Event... dependencies) {
-            Preconditions.checkState(
-                    chainable,
-                    "This Event has already transferred or released its MemoryStack."
-            );
-            return transferOwnership(new Event(Commands.enqueue(stack, CommandQueue.this, "clEnqueueBarrierWithWaitList",
-                    new long[0], null, dependencyEvents(dependencies),
-                    (frame, waitList, event) -> CL12.clEnqueueBarrierWithWaitList(commandQueue, waitList, event)), stack));
+            Preconditions.checkState(chainable, "This Event has already transferred or released its MemoryStack.");
+            return transferOwnership(new Event(Commands.enqueue(stack, CommandQueue.this,
+                            "clEnqueueBarrierWithWaitList", new long[0], null, dependencyEvents(dependencies), (frame,
+                                    waitList, event) -> CL12.clEnqueueBarrierWithWaitList(commandQueue, waitList,
+                                    event)),
+                    stack));
         }
 
         /**
@@ -131,10 +131,7 @@ public class CommandQueue extends SmartPointer {
          * A caller-supplied MemoryStack stays open.
          */
         public void execute() {
-            Preconditions.checkState(
-                    chainable,
-                    "This Event has already transferred or released its MemoryStack."
-            );
+            Preconditions.checkState(chainable, "This Event has already transferred or released its MemoryStack.");
 
             try {
                 transfers.finish(commandQueue);
@@ -154,8 +151,9 @@ public class CommandQueue extends SmartPointer {
          */
         @Override
         public synchronized void close() {
-            if (isClosed())
+            if (isClosed()) {
                 return;
+            }
             super.close();
             cleanable.clean();
             chainable = false;
@@ -184,8 +182,7 @@ public class CommandQueue extends SmartPointer {
             result[0] = this;
             for (int i = 0; i < dependencies.length; i++) {
                 Event dependency = Preconditions.checkNotNull(dependencies[i]);
-                Preconditions.checkArgument(dependency != this,
-                        "The current Event is already an implicit dependency.");
+                Preconditions.checkArgument(dependency != this, "The current Event is already an implicit dependency.");
                 result[i + 1] = dependency;
             }
             return result;
@@ -202,6 +199,7 @@ public class CommandQueue extends SmartPointer {
                 chainable = false;
             }
         }
+
     }
 
     /** Converts dependency events to the native event wait list. */
@@ -225,9 +223,6 @@ public class CommandQueue extends SmartPointer {
     }
 
     private static final class PendingTransfers {
-
-        private record Pending(long event, Object hostMemory) {
-        }
 
         private final ArrayDeque<Pending> pending = new ArrayDeque<>();
 
@@ -257,11 +252,16 @@ public class CommandQueue extends SmartPointer {
             int[] status = new int[1];
             pending.removeIf(transfer -> {
                 int error = CL10.clGetEventInfo(transfer.event(), CL10.CL_EVENT_COMMAND_EXECUTION_STATUS, status, null);
-                if (error != CL10.CL_SUCCESS || status[0] > CL10.CL_COMPLETE)
+                if (error != CL10.CL_SUCCESS || status[0] > CL10.CL_COMPLETE) {
                     return false;
+                }
                 CL10.clReleaseEvent(transfer.event());
                 return true;
             });
         }
+
+        private record Pending(long event, Object hostMemory) { }
+
     }
+
 }

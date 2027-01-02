@@ -29,7 +29,6 @@
  * {@link com.cleanroommc.compute.cmd.CommandQueue.Event#execute() execute()} before OpenGL uses them again.
  * <p>A queue may be used from any thread, but an event chain belongs to the thread that started it.
  */
-@NullMarked
-package com.cleanroommc.compute;
+@NullMarked package com.cleanroommc.compute;
 
 import org.jspecify.annotations.NullMarked;

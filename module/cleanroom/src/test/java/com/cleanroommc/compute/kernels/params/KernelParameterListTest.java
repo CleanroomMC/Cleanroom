@@ -3,26 +3,23 @@ package com.cleanroommc.compute.kernels.params;
 import com.cleanroommc.compute.kernels.Kernel;
 import com.cleanroommc.compute.types.OpenCLPrimitive;
 import com.cleanroommc.compute.types.OpenCLType;
+
 import com.google.common.collect.ImmutableMap;
-import net.minecraftforge.fml.common.registry.ForgeTestRunner;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
+
+import net.minecraftforge.fml.common.registry.ForgeTestRunner;
 
 import java.util.ArrayList;
 import java.util.NoSuchElementException;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @ForgeTestRunner.Isolated
 public class KernelParameterListTest {
-
-    private Kernel kernel(int count) {
-        ImmutableMap.Builder<String, OpenCLType> arguments = ImmutableMap.builder();
-        for (int i = 0; i < count; i++)
-            arguments.put("arg" + i, OpenCLPrimitive.INT);
-        ImmutableMap<String, OpenCLType> types = arguments.build();
-        return new Kernel(0, types.size(), types, 1, false, false, false);
-    }
 
     @Test
     public void emptyParameterListTest() {
@@ -43,7 +40,7 @@ public class KernelParameterListTest {
         parameters.add((short) 2);
         parameters.add(3);
         parameters.add(4L);
-        parameters.add(5.f);
+        parameters.add(5.F);
         parameters.add(6.);
         assertEquals(6, parameters.size());
         assertTrue(parameters.isComplete());
@@ -142,11 +139,11 @@ public class KernelParameterListTest {
     @Test
     public void floatVectorParametersTest() {
         KernelParameterList parameters = new KernelParameterList(kernel(2));
-        parameters.add(1.f, 2.f);
-        parameters.add(1.f, 2.f, 3.f, 4.f);
+        parameters.add(1.F, 2.F);
+        parameters.add(1.F, 2.F, 3.F, 4.F);
         var iterator = parameters.iterator();
-        assertEquals(new Vector2fParameter(1.f, 2.f), iterator.next());
-        assertEquals(new Vector4fParameter(1.f, 2.f, 3.f, 4.f), iterator.next());
+        assertEquals(new Vector2fParameter(1.F, 2.F), iterator.next());
+        assertEquals(new Vector4fParameter(1.F, 2.F, 3.F, 4.F), iterator.next());
         assertTrue(parameters.isComplete());
     }
 
@@ -164,7 +161,7 @@ public class KernelParameterListTest {
     @Test
     public void shortArrayParameterTest() {
         KernelParameterList parameters = new KernelParameterList(kernel(1));
-        short[] values = new short[]{1, 2, 3, 4};
+        short[] values = new short[] { 1, 2, 3, 4 };
         parameters.add(values);
         assertEquals(new ArrayShortParameter(values), parameters.iterator().next());
         assertTrue(parameters.isComplete());
@@ -173,7 +170,7 @@ public class KernelParameterListTest {
     @Test
     public void intArrayParameterTest() {
         KernelParameterList parameters = new KernelParameterList(kernel(1));
-        int[] values = new int[]{1, 2, 3, 4};
+        int[] values = new int[] { 1, 2, 3, 4 };
         parameters.add(values);
         assertEquals(new ArrayIntParameter(values), parameters.iterator().next());
         assertTrue(parameters.isComplete());
@@ -182,7 +179,7 @@ public class KernelParameterListTest {
     @Test
     public void longArrayParameterTest() {
         KernelParameterList parameters = new KernelParameterList(kernel(1));
-        long[] values = new long[]{1, 2, 3, 4};
+        long[] values = new long[] { 1, 2, 3, 4 };
         parameters.add(values);
         assertEquals(new ArrayLongParameter(values), parameters.iterator().next());
         assertTrue(parameters.isComplete());
@@ -191,7 +188,7 @@ public class KernelParameterListTest {
     @Test
     public void floatArrayParameterTest() {
         KernelParameterList parameters = new KernelParameterList(kernel(1));
-        float[] values = new float[]{1, 2, 3, 4};
+        float[] values = new float[] { 1, 2, 3, 4 };
         parameters.add(values);
         assertEquals(new ArrayFloatParameter(values), parameters.iterator().next());
         assertTrue(parameters.isComplete());
@@ -200,7 +197,7 @@ public class KernelParameterListTest {
     @Test
     public void doubleArrayParameterTest() {
         KernelParameterList parameters = new KernelParameterList(kernel(1));
-        double[] values = new double[]{1, 2, 3, 4};
+        double[] values = new double[] { 1, 2, 3, 4 };
         parameters.add(values);
         assertEquals(new ArrayDoubleParameter(values), parameters.iterator().next());
         assertTrue(parameters.isComplete());
@@ -215,4 +212,14 @@ public class KernelParameterListTest {
         assertThrows(NullPointerException.class, () -> new KernelParameterList(null));
         assertThrows(NullPointerException.class, () -> parameters.bindAllParameters(null));
     }
+
+    private Kernel kernel(int count) {
+        ImmutableMap.Builder<String, OpenCLType> arguments = ImmutableMap.builder();
+        for (int i = 0; i < count; i++) {
+            arguments.put("arg" + i, OpenCLPrimitive.INT);
+        }
+        ImmutableMap<String, OpenCLType> types = arguments.build();
+        return new Kernel(0, types.size(), types, 1, false, false, false);
+    }
+
 }

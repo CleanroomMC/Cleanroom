@@ -1,6 +1,7 @@
 package com.cleanroommc.compute.types;
 
 public enum OpenCLPrimitive implements OpenCLType {
+
     BOOL(1, "bool"),
     CHAR(1, "char"),
     UCHAR(1, "uchar"),
@@ -36,4 +37,5 @@ public enum OpenCLPrimitive implements OpenCLType {
     public String toString() {
         return this.name;
     }
+
 }

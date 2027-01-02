@@ -11,7 +11,6 @@
  *     and then executed. This applies to both kernel dispatching and writing and reading to images and buffers.
  * </p>
  */
-@NullMarked
-package com.cleanroommc.compute.cmd;
+@NullMarked package com.cleanroommc.compute.cmd;
 
 import org.jspecify.annotations.NullMarked;

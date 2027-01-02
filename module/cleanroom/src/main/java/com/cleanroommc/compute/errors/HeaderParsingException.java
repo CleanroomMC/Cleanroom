@@ -8,4 +8,5 @@ public class HeaderParsingException extends CompilationException {
     public HeaderParsingException(String message) {
         super(message);
     }
+
 }

@@ -28,7 +28,6 @@ import com.cleanroommc.cleanroom.compatibility.JavaCompatibilityModule;
 import com.cleanroommc.cleanroom.config.ClientConfig;
 import com.cleanroommc.cleanroom.config.CompatibilityConfig;
 import com.cleanroommc.cleanroom.config.FixesConfig;
-import com.cleanroommc.compute.ComputeConfig;
 import com.cleanroommc.cleanroom.event.legacy.EventGetters;
 import com.cleanroommc.cleanroom.label.legacy.LabelCallSites;
 import com.cleanroommc.cleanroom.mod.ModLoading;
@@ -36,6 +35,7 @@ import com.cleanroommc.cleanroom.mod.Mods;
 import com.cleanroommc.cleanroom.util.Blackboard;
 import com.cleanroommc.cleanroom.util.CleanroomEnvironment;
 import com.cleanroommc.cleanroom.util.CleanroomLog;
+import com.cleanroommc.compute.ComputeConfig;
 import com.cleanroommc.vectra.api.map.objs.Obj2ObjMap;
 import zone.rong.imaginebreaker.Index;
 

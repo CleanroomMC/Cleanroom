@@ -7,9 +7,11 @@ import com.cleanroommc.compute.kernels.params.KernelParameterList;
 import com.cleanroommc.compute.pipes.Pipe;
 import com.cleanroommc.kirino.gl.buffer.GLBuffer;
 import com.cleanroommc.test.kirino.gl.ext.GLTestExtension;
-import net.minecraftforge.fml.common.registry.ForgeTestRunner;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+
+import net.minecraftforge.fml.common.registry.ForgeTestRunner;
 import org.lwjgl.opengl.GL46;
 import org.lwjgl.system.MemoryStack;
 
@@ -33,10 +35,10 @@ public class PipeClientTest extends PipeTestCases {
             GL46.glBindBuffer(GL46.GL_SHADER_STORAGE_BUFFER, 0);
             assertEquals(GL46.GL_NO_ERROR, GL46.glGetError());
             GL46.glFinish();
-            try (MemoryStack stack = MemoryStack.stackPush();
-                 Pipe pipe = new Pipe(8, Integer.BYTES);
-                 Buffer output = new Buffer(storage, BufferFlags.READ_WRITE);
-                 Buffer status = new Buffer(stack, 16 * Integer.BYTES, BufferFlags.READ_WRITE)) {
+            try (MemoryStack stack = MemoryStack.stackPush(); Pipe pipe = new Pipe(8,
+                    Integer.BYTES); Buffer output = new Buffer(storage,
+                    BufferFlags.READ_WRITE); Buffer status = new Buffer(stack, 16 * Integer.BYTES,
+                    BufferFlags.READ_WRITE)) {
                 KernelParameterList write = new KernelParameterList(producer);
                 write.add(pipe);
                 write.add(8);
@@ -48,18 +50,25 @@ public class PipeClientTest extends PipeTestCases {
                 read.add(status);
                 IntBuffer statuses = stack.mallocInt(16);
                 IntBuffer result = stack.mallocInt(8);
-                queue.kernels.dispatch(stack, producer, write, null, new long[]{1})
-                        .kernels.dispatch(consumer, read, null, new long[]{1})
-                        .buffers.read(status, statuses).execute();
+                queue.kernels
+                        .dispatch(stack, producer, write, null, new long[] { 1 })
+                        .kernels
+                        .dispatch(consumer, read, null, new long[] { 1 })
+                        .buffers
+                        .read(status, statuses)
+                        .execute();
                 GL46.glGetNamedBufferSubData(storage.bufferID, 0, result);
                 assertEquals(GL46.GL_NO_ERROR, GL46.glGetError());
-                for (int i = 0; i < 16; i++)
+                for (int i = 0; i < 16; i++) {
                     assertEquals(0, statuses.get(i));
-                for (int i = 0; i < 8; i++)
+                }
+                for (int i = 0; i < 8; i++) {
                     assertEquals(i * 17 - 3, result.get(i));
+                }
             }
         } finally {
             storage.disposeManually();
         }
     }
+
 }
