@@ -6,7 +6,7 @@
          EntityAgeable entityageable = this.animal.createChild(this.targetMate);
 +
 +        final net.minecraftforge.event.entity.living.BabyEntitySpawnEvent event = new net.minecraftforge.event.entity.living.BabyEntitySpawnEvent(animal, targetMate, entityageable);
-+        final boolean cancelled = net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
++        final boolean cancelled = com.cleanroommc.cleanroom.event.Events.post(event);
 +        entityageable = event.getChild();
 +        if (cancelled) {
 +            //Reset the "inLove" state for the animals

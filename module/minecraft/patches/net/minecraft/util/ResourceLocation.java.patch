@@ -1,0 +1,37 @@
+--- original/net/minecraft/util/ResourceLocation.java
++++ modified/net/minecraft/util/ResourceLocation.java
+@@ -11,7 +11,7 @@
+ import java.util.Locale;
+ import org.apache.commons.lang3.Validate;
+ 
+-public class ResourceLocation implements Comparable<ResourceLocation> {
++public class ResourceLocation implements Comparable<ResourceLocation>, com.cleanroommc.cleanroom.util.Namespaced {
+     protected final String namespace;
+     protected final String path;
+ 
+@@ -52,6 +52,16 @@
+     }
+ 
+     @Override
++    public String namespace() {
++        return this.namespace;
++    }
++
++    @Override
++    public String path() {
++        return this.path;
++    }
++
++    @Override
+     public String toString() {
+         return this.namespace + ':' + this.path;
+     }
+@@ -61,7 +71,7 @@
+         if (this == p_equals_1_) {
+             return true;
+         } else if (!(p_equals_1_ instanceof ResourceLocation)) {
+-            return false;
++            return p_equals_1_ instanceof com.cleanroommc.cleanroom.util.Identifier id && this.namespace.equals(id.namespace()) && this.path.equals(id.path());
+         } else {
+             ResourceLocation resourcelocation = (ResourceLocation)p_equals_1_;
+             return this.namespace.equals(resourcelocation.namespace) && this.path.equals(resourcelocation.path);

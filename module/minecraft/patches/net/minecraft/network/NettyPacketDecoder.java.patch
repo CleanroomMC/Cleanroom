@@ -1,0 +1,52 @@
+--- original/net/minecraft/network/NettyPacketDecoder.java
++++ modified/net/minecraft/network/NettyPacketDecoder.java
+@@ -22,13 +22,18 @@
+     @Override
+     protected void decode(ChannelHandlerContext p_decode_1_, ByteBuf p_decode_2_, List<Object> p_decode_3_) throws IOException, Exception, IllegalAccessException, InstantiationException {
+         if (p_decode_2_.readableBytes() != 0) {
+-            PacketBuffer packetbuffer = new PacketBuffer(p_decode_2_);
+-            int i = packetbuffer.readVarInt();
+-            Packet<?> packet = p_decode_1_.channel().attr(NetworkManager.PROTOCOL_ATTRIBUTE_KEY).get().getPacket(this.direction, i);
+-            if (packet == null) {
+-                throw new IOException("Bad packet id " + i);
+-            } else {
+-                packet.readPacketData(packetbuffer);
++            ByteBuf decoded = com.cleanroommc.cleanroom.common.network.LargePacketHooks.join(p_decode_1_, this.direction, p_decode_2_);
++            if (decoded == null) {
++                return;
++            }
++            try {
++                PacketBuffer packetbuffer = new PacketBuffer(decoded);
++                int i = packetbuffer.readVarInt();
++                Packet<?> packet = p_decode_1_.channel().attr(NetworkManager.PROTOCOL_ATTRIBUTE_KEY).get().getPacket(this.direction, i);
++                if (packet == null) {
++                    throw new IOException("Bad packet id " + i);
++                }
++                com.cleanroommc.cleanroom.common.network.LargePacketHooks.read(decoded != p_decode_2_, () -> packet.readPacketData(packetbuffer));
+                 if (packetbuffer.readableBytes() > 0) {
+                     throw new IOException(
+                         "Packet "
+@@ -42,14 +47,16 @@
+                             + " bytes extra whilst reading packet "
+                             + i
+                     );
+-                } else {
+-                    p_decode_3_.add(packet);
+-                    if (LOGGER.isDebugEnabled()) {
+-                        LOGGER.debug(
+-                            RECEIVED_PACKET_MARKER, " IN: [{}:{}] {}", p_decode_1_.channel().attr(NetworkManager.PROTOCOL_ATTRIBUTE_KEY).get(), i, packet.getClass().getName()
+-                        );
+-                    }
+                 }
++
++                p_decode_3_.add(packet);
++                if (LOGGER.isDebugEnabled()) {
++                    LOGGER.debug(
++                        RECEIVED_PACKET_MARKER, " IN: [{}:{}] {}", p_decode_1_.channel().attr(NetworkManager.PROTOCOL_ATTRIBUTE_KEY).get(), i, packet.getClass().getName()
++                    );
++                }
++            } finally {
++                com.cleanroommc.cleanroom.common.network.LargePacketHooks.release(p_decode_2_, decoded);
+             }
+         }
+     }

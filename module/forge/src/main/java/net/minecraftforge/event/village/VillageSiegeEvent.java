@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.village;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.village.Village;
@@ -40,7 +41,7 @@ import net.minecraftforge.fml.common.eventhandler.Event.HasResult;
  * This event is fired on the {@link MinecraftForge#EVENT_BUS}.
  */
 @Cancelable
-public class VillageSiegeEvent extends Event
+public class VillageSiegeEvent extends Event implements Cancellable
 {
     private final VillageSiege siege;
     private final World world;

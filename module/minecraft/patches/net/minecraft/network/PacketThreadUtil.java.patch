@@ -1,0 +1,10 @@
+--- original/net/minecraft/network/PacketThreadUtil.java
++++ modified/net/minecraft/network/PacketThreadUtil.java
+@@ -9,6 +9,7 @@
+             scheduler.addScheduledTask(new Runnable() {
+                 @Override
+                 public void run() {
++                    if (processor.hasLeft()) return; // Cleanroom: the world these packets are for is gone
+                     packetIn.processPacket(processor);
+                 }
+             });

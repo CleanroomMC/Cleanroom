@@ -19,21 +19,38 @@
 
 package net.minecraftforge.fml.common.eventhandler;
 
-import java.util.*;
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.Lists;
+import com.cleanroommc.cleanroom.event.internal.ForgeCompiler;
+import com.cleanroommc.cleanroom.event.internal.Hooks;
+import com.cleanroommc.cleanroom.event.internal.Lane;
+import com.cleanroommc.cleanroom.event.internal.Route;
+import com.cleanroommc.cleanroom.event.internal.Space;
+import com.cleanroommc.cleanroom.strata.event.EventRules;
+import com.cleanroommc.cleanroom.util.ExposeToUserdev;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 import javax.annotation.Nullable;
 
-
+/**
+ * The listeners of one event hierarchy level. Each bus sees them through a {@link Lane} of a Cleanroom route, which
+ * its scope's buses share.
+ */
+@ExposeToUserdev
 public class ListenerList
 {
-    private static ImmutableList<ListenerList> allLists = ImmutableList.of();
-    private static int maxSize = 0;
+    static final Object REGISTRY_LOCK = Route.LOCK;
+    private static final List<ListenerList> allLists = new ArrayList<>();
 
     @Nullable
     private final ListenerList parent;
-    private ListenerListInst[] lists = new ListenerListInst[0];
+
+    // Indexed by busID and filled on first use
+    private volatile Lane[] lanes = new Lane[0];
+    // The event class whose posts this list delivers, for the events.json rules of that class
+    @Nullable
+    private volatile Class<?> eventType;
 
     public ListenerList()
     {
@@ -42,252 +59,138 @@ public class ListenerList
 
     public ListenerList(@Nullable ListenerList parent)
     {
-        // parent needs to be set before resize !
         this.parent = parent;
-        extendMasterList(this);
-        resizeLists(maxSize);
+        synchronized (REGISTRY_LOCK)
+        {
+            allLists.add(this);
+        }
     }
 
-    private synchronized static void extendMasterList(ListenerList inst)
-    {
-        ImmutableList.Builder<ListenerList> builder = ImmutableList.builder();
-        builder.addAll(allLists);
-        builder.add(inst);
-        allLists = builder.build();
-    }
-
+    /** Lanes are created on first use, so there is nothing to grow. */
     public static void resize(int max)
     {
-        if (max <= maxSize)
-        {
-            return;
-        }
-        for (ListenerList list : allLists)
-        {
-            list.resizeLists(max);
-        }
-        maxSize = max;
     }
 
     public void resizeLists(int max)
     {
-        if (parent != null)
-        {
-            parent.resizeLists(max);
-        }
-
-        if (lists.length >= max)
-        {
-            return;
-        }
-
-        ListenerListInst[] newList = new ListenerListInst[max];
-        int x = 0;
-        for (; x < lists.length; x++)
-        {
-            newList[x] = lists[x];
-        }
-        for(; x < max; x++)
-        {
-            if (parent != null)
-            {
-                newList[x] = new ListenerListInst(parent.getInstance(x));
-            }
-            else
-            {
-                newList[x] = new ListenerListInst();
-            }
-        }
-        lists = newList;
     }
 
     public static void clearBusID(int id)
     {
-        for (ListenerList list : allLists)
+        synchronized (REGISTRY_LOCK)
         {
-            list.lists[id].dispose();
+            for (ListenerList list : allLists)
+            {
+                Lane lane = list.existing(id);
+                if (lane != null)
+                    lane.route().clearLane(lane.index());
+            }
         }
+        Hooks.flush();
     }
 
-    protected ListenerListInst getInstance(int id)
+    /** Drops every lane of a closed scope's bus, trimming arrays that end in empty slots. */
+    public static void forget(int id)
     {
-        return lists[id];
+        synchronized (REGISTRY_LOCK)
+        {
+            for (ListenerList list : allLists)
+            {
+                Lane[] current = list.lanes;
+                if (id >= current.length || current[id] == null)
+                    continue;
+                Lane[] next = current.clone();
+                next[id] = null;
+                int length = next.length;
+                while (length > 0 && next[length - 1] == null)
+                    length--;
+                list.lanes = Arrays.copyOf(next, length);
+            }
+        }
     }
 
     public IEventListener[] getListeners(int id)
     {
-        return lists[id].getListeners();
+        return lane(id).expose();
     }
 
     public void register(int id, EventPriority priority, IEventListener listener)
     {
-        lists[id].register(priority, listener);
+        EventRules.track(listener);
+        Lane lane = lane(id);
+        lane.route().addForge(ForgeCompiler.priority(priority), lane.index(), listener);
     }
 
     public void unregister(int id, IEventListener listener)
     {
-        lists[id].unregister(listener);
+        Lane lane = existing(id);
+        if (lane != null)
+            lane.route().removeForge(listener, lane.index());
     }
 
     public static void unregisterAll(int id, IEventListener listener)
     {
-        for (ListenerList list : allLists)
+        List<ListenerList> holders = Route.holders(Space.ofBus(id), listener);
+        if (holders != null)
         {
-            list.unregister(id, listener);
+            for (ListenerList list : holders)
+                list.unregister(id, listener);
+            return;
+        }
+        synchronized (REGISTRY_LOCK)
+        {
+            for (int index = 0; index < allLists.size(); index++)
+            {
+                ListenerList list = allLists.get(index);
+                if (list.existing(id) != null)
+                    list.unregister(id, listener);
+            }
+        }
+        Hooks.flush();
+    }
+
+    @Nullable
+    public Class<?> eventType()
+    {
+        return eventType;
+    }
+
+    void describe(Class<?> type)
+    {
+        if (eventType == null)
+            eventType = type;
+    }
+
+    public Lane lane(int id)
+    {
+        Lane lane = existing(id);
+        if (lane != null)
+            return lane;
+        synchronized (REGISTRY_LOCK)
+        {
+            lane = existing(id);
+            if (lane == null)
+            {
+                Space space = Space.ofBus(id);
+                // A closed scope gets an empty lane nothing keeps, since forget(id) already ran
+                if (space.isClosed())
+                    return space.forgeRoute(null, this).lane(0);
+                Route route = space.base() == id
+                    ? space.forgeRoute(parent == null ? null : parent.lane(id).route(), this)
+                    : lane(space.base()).route();
+                lane = route.lane(Space.laneOf(id));
+                Lane[] next = Arrays.copyOf(lanes, Math.max(lanes.length, id + 1));
+                next[id] = lane;
+                lanes = next;
+            }
+            return lane;
         }
     }
 
-    private static class ListenerListInst
+    @Nullable
+    private Lane existing(int id)
     {
-        private static final EventPriority[] PRIORITIES = EventPriority.values();
-        private static final IEventListener[] EMPTY_LISTENER_ARRAY = new IEventListener[0];
-
-        private boolean rebuild = true;
-        private IEventListener[] listeners;
-        private final ArrayList<IEventListener>[] priorities;
-        private ListenerListInst parent;
-        private List<ListenerListInst> children;
-
-
-        private ListenerListInst()
-        {
-            priorities = new ArrayList[PRIORITIES.length];
-        }
-
-        public void dispose()
-        {
-            Arrays.fill(priorities, null);
-            parent = null;
-            listeners = null;
-            if (children != null)
-                children.clear();
-        }
-
-        private ListenerListInst(ListenerListInst parent)
-        {
-            this();
-            this.parent = parent;
-            this.parent.addChild(this);
-        }
-
-        /**
-         * Returns a ArrayList containing all listeners for this event,
-         * and all parent events for the specified priority.
-         *
-         * The list is returned with the listeners for the children events first.
-         *
-         * @param priority The Priority to get
-         * @return a list containing listeners for this event, with no guarantee on the mutability of ths list
-         */
-        public List<IEventListener> getListeners(EventPriority priority)
-        {
-            if (parent == null) {
-                var byPriority = priorities[priority.ordinal()];
-                return byPriority != null ? byPriority : List.of();
-            }
-
-            var fromParent = parent.getListeners(priority);
-            var fromThis = priorities[priority.ordinal()];
-
-            if (fromThis == null) {
-                return fromParent;
-            }
-
-            var merged = new ArrayList<IEventListener>(fromParent.size() + fromThis.size());
-            merged.addAll(fromThis);
-            merged.addAll(fromParent);
-            return merged;
-        }
-
-        /**
-         * Returns a full list of all listeners for all priority levels.
-         * Including all parent listeners.
-         *
-         * List is returned in proper priority order.
-         *
-         * Automatically rebuilds the internal Array cache if its information is out of date.
-         *
-         * @return Array containing listeners
-         */
-        public IEventListener[] getListeners()
-        {
-            if (shouldRebuild()) buildCache();
-            return listeners;
-        }
-
-        protected boolean shouldRebuild()
-        {
-            return rebuild;// || (parent != null && parent.shouldRebuild());
-        }
-
-        protected void forceRebuild()
-        {
-            this.rebuild = true;
-            if (this.children != null)
-            {
-                for (ListenerListInst child : this.children)
-                    child.forceRebuild();
-            }
-        }
-
-        private void addChild(ListenerListInst child)
-        {
-            if (this.children == null)
-                this.children = new ArrayList<>();
-            this.children.add(child);
-        }
-
-        /**
-         * Rebuild the local Array of listeners, returns early if there is no work to do.
-         */
-        private void buildCache()
-        {
-            if(parent != null && parent.shouldRebuild())
-            {
-                parent.buildCache();
-            }
-
-            ArrayList<IEventListener> ret = new ArrayList<IEventListener>();
-            for (EventPriority value : PRIORITIES)
-            {
-                List<IEventListener> listeners = getListeners(value);
-                if (!listeners.isEmpty())
-                {
-                    ret.add(value); //Add the priority to notify the event of it's current phase.
-                    ret.addAll(listeners);
-                }
-            }
-            listeners = ret.toArray(EMPTY_LISTENER_ARRAY);
-            rebuild = false;
-        }
-
-        public void register(EventPriority priority, IEventListener listener)
-        {
-            var byPriority = priorities[priority.ordinal()];
-
-            if (byPriority == null) {
-                synchronized (priorities) {
-                    byPriority = priorities[priority.ordinal()]; // in case another thread already triggered initialization
-                    if (byPriority == null) {
-                        byPriority = new ArrayList<>();
-                        priorities[priority.ordinal()] = byPriority;
-                    }
-                }
-            }
-
-            byPriority.add(listener);
-            this.forceRebuild();
-        }
-
-        public void unregister(IEventListener listener)
-        {
-            for(ArrayList<IEventListener> list : priorities)
-            {
-                if (list != null && list.remove(listener))
-                {
-                    this.forceRebuild();
-                }
-            }
-        }
+        Lane[] current = lanes;
+        return id < current.length ? current[id] : null;
     }
 }

@@ -19,6 +19,7 @@
 
 package net.minecraftforge.client.event;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumHand;
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
@@ -33,7 +34,7 @@ import javax.annotation.Nonnull;
  * TODO This may get merged in 11 with RenderHandEvent to make a generic hand rendering
  */
 @Cancelable
-public class RenderSpecificHandEvent extends Event
+public class RenderSpecificHandEvent extends Event implements Cancellable
 {
     private final EnumHand hand;
     private final float partialTicks;

@@ -19,16 +19,16 @@
 
 package net.minecraftforge.client;
 
-import com.cleanroommc.client.sdl.SDL;
-import com.cleanroommc.client.sdl.SDLHooks;
-import com.cleanroommc.client.sdl.Window;
-import com.cleanroommc.client.modlist.LegacyModListScreen;
-import com.cleanroommc.client.modlist.ModListConfig;
-import com.cleanroommc.client.modlist.ModListConstants;
-import com.cleanroommc.client.modlist.screen.ModListScreen;
+import com.cleanroommc.cleanroom.client.Notifications;
+import com.cleanroommc.cleanroom.client.sdl.SDL;
+import com.cleanroommc.cleanroom.client.sdl.SDLHooks;
+import com.cleanroommc.cleanroom.client.sdl.Window;
+import com.cleanroommc.cleanroom.client.strata.LegacyModListScreen;
+import com.cleanroommc.cleanroom.client.strata.StrataScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.GuiScreenResourcePacks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntityFurnace;
@@ -39,7 +39,9 @@ import net.minecraftforge.client.event.GuiOpenEvent;
 import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.client.model.ModelLoader;
-import net.minecraftforge.common.ForgeEarlyConfig;
+import com.cleanroommc.cleanroom.config.ClientConfig;
+import com.cleanroommc.cleanroom.config.CompatibilityConfig;
+import com.cleanroommc.cleanroom.config.FixesConfig;
 import net.minecraftforge.common.ForgeModContainer;
 import net.minecraftforge.common.config.ConfigManager;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
@@ -80,9 +82,15 @@ public class ForgeClientHandler
         GuiScreen gui = event.getGui();
         // Forge's mod list may get mixin in late phase, which leads to crash
         // Use an interface to avoid this
-        if (ModListConfig.enable && gui instanceof LegacyModListScreen modList)
+        if (gui instanceof LegacyModListScreen modList)
         {
-            event.setGui(new ModListScreen(modList.getParent()));
+            event.setGui(new StrataScreen(modList.getParent(), StrataScreen.Tab.MODS));
+        }
+        // displayGuiScreen posts this before it swaps screens, so the current screen is the parent
+        // a mod's subclass is a screen of its own
+        else if (gui != null && gui.getClass() == GuiScreenResourcePacks.class)
+        {
+            event.setGui(new StrataScreen(Minecraft.getMinecraft().currentScreen, StrataScreen.Tab.STRATA));
         }
 
         SDLHooks.screenChanged();
@@ -114,9 +122,11 @@ public class ForgeClientHandler
     @SubscribeEvent
     public static void onConfigChanged(OnConfigChangedEvent event)
     {
-        if (ModListConstants.OWNER_MOD_ID.equals(event.getModID()))
+        if ("cleanroom".equals(event.getModID()))
         {
-            ConfigManager.sync(ModListConfig.class);
+            ConfigManager.sync(ClientConfig.class);
+            ConfigManager.sync(CompatibilityConfig.class);
+            ConfigManager.sync(FixesConfig.class);
         }
     }
 
@@ -126,7 +136,8 @@ public class ForgeClientHandler
         if (event.getGui() instanceof GuiMainMenu && !played)
         {
             played = true;
-            if (ForgeEarlyConfig.MODERN_WINDOWS_STYLES.DISABLE_FLASH_AFTER_LOADED)
+            Notifications.loaded();
+            if (ClientConfig.windowsStyles.disableFlashAfterLoaded)
             {
                 return;
             }

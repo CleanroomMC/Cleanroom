@@ -21,9 +21,9 @@ package net.minecraftforge.client.model.obj;
 
 import java.io.FileNotFoundException;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import net.minecraft.client.resources.IResource;
 import net.minecraft.client.resources.IResourceManager;
@@ -45,7 +45,8 @@ public enum OBJLoader implements ICustomModelLoader {
     INSTANCE;
 
     private IResourceManager manager;
-    private final Set<String> enabledDomains = new HashSet<>();
+
+    private final Set<String> enabledDomains = ConcurrentHashMap.newKeySet();
 
     public void addDomain(String domain)
     {

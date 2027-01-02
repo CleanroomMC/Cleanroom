@@ -1,0 +1,16 @@
+{
+  "maven": "org.apache.maven:maven-artifact",
+  "name": "Maven Artifact",
+  "summary": "Maven's versions and version ranges",
+  "license": "Apache-2.0",
+  "authors": [
+    "The Apache Software Foundation"
+  ],
+  "links": {
+    "homepage": "https://maven.apache.org/ref/current/maven-artifact/"
+  },
+  "requiredBy": [
+    "forge",
+    "cleanroom"
+  ]
+}

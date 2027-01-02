@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.entity;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.math.BlockPos;
@@ -49,7 +50,7 @@ import net.minecraft.util.SoundEvent;
  * This event is fired on the {@link MinecraftForge#EVENT_BUS}.<br>
  **/
 @Cancelable
-public class PlaySoundAtEntityEvent extends EntityEvent
+public class PlaySoundAtEntityEvent extends EntityEvent implements Cancellable
 {
     private SoundEvent name;
     private SoundCategory category;

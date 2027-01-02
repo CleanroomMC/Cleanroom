@@ -19,6 +19,11 @@
 
 package net.minecraftforge.fml.relauncher;
 
+import com.cleanroommc.cleanroom.boot.util.Boot;
+import com.cleanroommc.cleanroom.util.ExposeToUserdev;
+
+@Boot
+@ExposeToUserdev
 public enum Side {
 
     /**

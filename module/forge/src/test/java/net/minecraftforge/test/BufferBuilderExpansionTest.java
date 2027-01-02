@@ -22,131 +22,62 @@ package net.minecraftforge.test;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.renderer.vertex.VertexFormat;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
-import java.util.Arrays;
 import java.nio.ByteBuffer;
+import java.util.Arrays;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 public class BufferBuilderExpansionTest
 {
+    private static final VertexFormat FORMAT = DefaultVertexFormats.POSITION;
+    private static final int QUADS = 4;
 
-    public VertexFormat format = DefaultVertexFormats.POSITION;
-    // 4 quads.
-    public int num_quads = 4;
-    public int BUFFER_SIZE = format.getSize() * (num_quads * 4);
-
-    @Test//Test the expansion of the buffer with addVertexData
-    public void testAddVertexExpansion()
+    private static Stream<Arguments> writers()
     {
-        BufferBuilder buffer = new BufferBuilder(BUFFER_SIZE / 4);
-        int prevCap = buffer.getByteBuffer().capacity();
-
-        int[] ints = new int[3 * 4];// 3 floats per the 4 vertices.
-        Arrays.fill(ints, Float.floatToIntBits(1.233F));//Just a random value.
-
-        buffer.begin(0x07, format);
-        for (int i = 0; i < num_quads + 2; i++)
-        {
-            buffer.addVertexData(ints);
-        }
-        buffer.finishDrawing();
-
-        assertTrue(buffer.getByteBuffer().capacity() > prevCap, "BufferBuilder's capacity didn't change.");
-    }
-
-    @Test//Test the expansion of the buffer with endVertex.
-    public void testEndVertexExpansion()
-    {
-        BufferBuilder buffer = new BufferBuilder(BUFFER_SIZE / 4);
-        int prevCap = buffer.getByteBuffer().capacity();
-
-        buffer.begin(0x07, format);
-        for (int i = 0; i < num_quads + 2; i++)
-        {
-            for (int j = 0; j < 4; j++)
-            {
-                buffer.pos(1.233, 1.233, 1.233).endVertex();
-            }
-        }
-        buffer.finishDrawing();
-
-        assertTrue(buffer.getByteBuffer().capacity() > prevCap, "BufferBuilder's capacity didn't change.");
-    }
-
-    @Test//Test the expansion of the buffer if addVertexData fills it and pos / tex / endVertex is used.
-    public void testMixedExpansion()
-    {
-        BufferBuilder buffer = new BufferBuilder(BUFFER_SIZE / 4);
-        int prevCap = buffer.getByteBuffer().capacity();
-
-        int[] ints = new int[3 * 4];
+        int[] ints = new int[3 * 4]; // 3 floats for each of the 4 vertices
         Arrays.fill(ints, Float.floatToIntBits(1.233F));
-
-        buffer.begin(0x07, format);
-        for (int i = 0; i < num_quads; i++)
-        {
-            buffer.addVertexData(ints);
-        }
-
-        for (int i = 0; i < num_quads + 2; i++)
-        {
-            for (int j = 0; j < 4; j++)
+        Consumer<BufferBuilder> vertexData = buffer -> buffer.addVertexData(ints);
+        Consumer<BufferBuilder> bulkData = buffer -> buffer.putBulkData(ByteBuffer.allocate(FORMAT.getSize() * 4));
+        Consumer<BufferBuilder> vertices = buffer -> {
+            for (int i = 0; i < 4; i++)
             {
                 buffer.pos(1.233, 1.233, 1.233).endVertex();
             }
-        }
-        buffer.finishDrawing();
-
-        assertTrue(buffer.getByteBuffer().capacity() > prevCap, "BufferBuilder's capacity didn't change.");
+        };
+        return Stream.of(
+                argumentSet("addVertexData", vertexData, vertexData),
+                argumentSet("putBulkData", bulkData, bulkData),
+                argumentSet("endVertex", vertices, vertices),
+                argumentSet("endVertex after addVertexData filled it", vertexData, vertices),
+                argumentSet("endVertex after putBulkData filled it", bulkData, vertices));
     }
 
-    @Test//Test the expansion of the buffer with putBulkData
-    public void testAddVertexExpansionBytes()
+    @ParameterizedTest
+    @MethodSource("writers")
+    public void testExpansion(Consumer<BufferBuilder> fill, Consumer<BufferBuilder> overflow)
     {
-        BufferBuilder buffer = new BufferBuilder(BUFFER_SIZE / 4);
-        int prevCap = buffer.getByteBuffer().capacity();
+        BufferBuilder buffer = new BufferBuilder(FORMAT.getSize() * QUADS);
+        int capacity = buffer.getByteBuffer().capacity();
 
-        ByteBuffer buf = ByteBuffer.allocate(3 * 4 * 4); //3 floats per the 4 verticles (32bit float as 4 8bit bytes)
-        for(int i=0;i<4;i++)
-            buf.putFloat(1.233F); //Just a random value.
-        
-        buffer.begin(0x07, format);
-        for (int i = 0; i < num_quads + 2; i++)
+        buffer.begin(0x07, FORMAT);
+        for (int i = 0; i < QUADS; i++)
         {
-            buffer.putBulkData(buf);
+            fill.accept(buffer);
+        }
+        for (int i = 0; i < QUADS + 2; i++)
+        {
+            overflow.accept(buffer);
         }
         buffer.finishDrawing();
 
-        assertTrue(buffer.getByteBuffer().capacity() > prevCap, "BufferBuilder's capacity didn't change.");
-    }
-
-    @Test//Test the expansion of the buffer if putBulkData fills it and pos / tex / endVertex is used.
-    public void testMixedExpansionBytes()
-    {
-        BufferBuilder buffer = new BufferBuilder(BUFFER_SIZE / 4);
-        int prevCap = buffer.getByteBuffer().capacity();
-
-        ByteBuffer buf = ByteBuffer.allocate(3 * 4 * 4);
-        for(int i=0;i<4;i++)
-            buf.putFloat(1.233F);
-
-        buffer.begin(0x07, format);
-        for (int i = 0; i < num_quads; i++)
-        {
-            buffer.putBulkData(buf);
-        }
-
-        for (int i = 0; i < num_quads + 2; i++)
-        {
-            for (int j = 0; j < 4; j++)
-            {
-                buffer.pos(1.233, 1.233, 1.233).endVertex();
-            }
-        }
-        buffer.finishDrawing();
-
-        assertTrue(buffer.getByteBuffer().capacity() > prevCap, "BufferBuilder's capacity didn't change.");
+        assertThat(buffer.getByteBuffer().capacity()).isGreaterThan(capacity);
+        assertThat(buffer.getVertexCount()).isEqualTo((QUADS * 2 + 2) * 4);
     }
 }

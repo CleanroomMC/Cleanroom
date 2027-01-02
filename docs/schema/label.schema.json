@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cleanroom label file",
+  "description": "Edits one label, at data/<namespace>/labels/<kind>/<path>.json. The label is <namespace>:<path>. The kind is item, block, fluid, entity, biome, or <namespace>/<path> for a mod's kind. Files of one label apply in layer order.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "For editors. Cleanroom ignores it."
+    },
+    "schema": {
+      "$ref": "mod.schema.json#/$defs/schema"
+    },
+    "conditions": {
+      "$ref": "condition.schema.json#/$defs/list"
+    },
+    "replace": {
+      "type": "boolean",
+      "default": false,
+      "description": "Drops what lower layers put in the label."
+    },
+    "values": {
+      "$ref": "#/$defs/values",
+      "description": "Added to the label."
+    },
+    "retain": {
+      "$ref": "#/$defs/values",
+      "description": "The label keeps only these."
+    },
+    "remove": {
+      "description": "A list takes elements out of the label. true drops the lower layers' file with this id.",
+      "oneOf": [
+        {
+          "const": true
+        },
+        {
+          "$ref": "#/$defs/values"
+        }
+      ]
+    }
+  },
+  "anyOf": [
+    {
+      "required": [
+        "values"
+      ]
+    },
+    {
+      "required": [
+        "retain"
+      ]
+    },
+    {
+      "required": [
+        "remove"
+      ]
+    }
+  ],
+  "if": {
+    "required": [
+      "remove"
+    ],
+    "properties": {
+      "remove": {
+        "const": true
+      }
+    }
+  },
+  "then": {
+    "propertyNames": {
+      "enum": [
+        "remove",
+        "conditions",
+        "schema",
+        "$schema"
+      ]
+    }
+  },
+  "$defs": {
+    "values": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/value"
+      }
+    },
+    "operands": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/value"
+      }
+    },
+    "name": {
+      "type": "string",
+      "description": "An element ('ns:path', or 'ns:path:meta' for items, with an optional NBT test such as '{a:1}'), a label ('#ns:path'), labels by wildcard ('#ns:ores/*', '**' for any depth), a namespace ('@ns'), a pattern ('/regex/' or '/regex/i'), or a query ('?name' or '?name=argument')."
+    },
+    "value": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/name"
+        },
+        {
+          "type": "object",
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "required": {
+              "type": "boolean",
+              "default": true,
+              "description": "false skips an element or label that doesn't exist."
+            },
+            "nbt": {
+              "$ref": "#/$defs/nbt"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "union"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "union": {
+              "$ref": "#/$defs/operands"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "intersect"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "intersect": {
+              "$ref": "#/$defs/operands"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "difference"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "difference": {
+              "$ref": "#/$defs/operands"
+            }
+          }
+        }
+      ]
+    },
+    "tag": {
+      "type": [
+        "object",
+        "string"
+      ],
+      "description": "An NBT compound, as JSON or as an SNBT string."
+    },
+    "filledTag": {
+      "$ref": "#/$defs/tag",
+      "minProperties": 1
+    },
+    "nbt": {
+      "description": "Item labels only. What a stack's NBT tag must hold.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "equals"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "equals": {
+              "$ref": "#/$defs/tag",
+              "description": "The whole tag. {} matches a stack without one."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "contains": {
+              "$ref": "#/$defs/filledTag",
+              "description": "The tag holds at least this."
+            },
+            "excludes": {
+              "description": "The tag holds none of these whole.",
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/filledTag"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/filledTag"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

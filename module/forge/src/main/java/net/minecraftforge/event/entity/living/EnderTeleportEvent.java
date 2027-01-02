@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.entity.living;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
 import net.minecraft.entity.EntityLivingBase;
 
@@ -28,7 +29,7 @@ import net.minecraft.entity.EntityLivingBase;
  *
  */
 @Cancelable
-public class EnderTeleportEvent extends LivingEvent
+public class EnderTeleportEvent extends LivingEvent implements Cancellable
 {
 
     private double targetX;

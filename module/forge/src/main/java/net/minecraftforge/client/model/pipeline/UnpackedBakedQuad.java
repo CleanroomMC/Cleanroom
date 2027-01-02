@@ -19,70 +19,36 @@
 
 package net.minecraftforge.client.model.pipeline;
 
+import com.cleanroommc.cleanroom.strata.client.QuadPool;
+
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.vertex.VertexFormat;
 import net.minecraft.client.renderer.vertex.VertexFormatElement;
 import net.minecraft.util.EnumFacing;
 
-// advantages: non-fixed-length vertex format, no overhead of packing and unpacking attributes to transform the model
-// disadvantages: (possibly) larger memory footprint, overhead on packing the attributes at the final rendering stage
+/**
+ * Packs its vertices on construction and keeps only the packed data, which costs a fifth of the unpacked arrays. It pipes
+ * like a {@link BakedQuad}, so consumers see the packed precision.
+ */
 public class UnpackedBakedQuad extends BakedQuad
 {
-    protected final float[][][] unpackedData;
-    protected final VertexFormat format;
-    protected boolean packed = false;
-
     public UnpackedBakedQuad(float[][][] unpackedData, int tint, EnumFacing orientation, TextureAtlasSprite texture, boolean applyDiffuseLighting, VertexFormat format)
     {
-        super(new int[format.getSize() /* / 4 * 4 */], tint, orientation, texture, applyDiffuseLighting, format);
-        this.unpackedData = unpackedData;
-        this.format = format;
+        super(QuadPool.share(pack(unpackedData, format)), tint, orientation, texture, applyDiffuseLighting, format);
     }
 
-    @Override
-    public int[] getVertexData()
+    private static int[] pack(float[][][] unpackedData, VertexFormat format)
     {
-        if(!packed)
+        int[] vertexData = new int[format.getSize() /* / 4 * 4 */];
+        for(int v = 0; v < 4; v++)
         {
-            packed = true;
-            for(int v = 0; v < 4; v++)
+            for(int e = 0; e < format.getElementCount(); e++)
             {
-                for(int e = 0; e < format.getElementCount(); e++)
-                {
-                    LightUtil.pack(unpackedData[v][e], vertexData, format, v, e);
-                }
+                LightUtil.pack(unpackedData[v][e], vertexData, format, v, e);
             }
         }
         return vertexData;
-    }
-
-    @Override
-    public void pipe(IVertexConsumer consumer)
-    {
-        int[] eMap = LightUtil.mapFormats(consumer.getVertexFormat(), format);
-
-        if(hasTintIndex())
-        {
-            consumer.setQuadTint(getTintIndex());
-        }
-        consumer.setTexture(sprite);
-        consumer.setApplyDiffuseLighting(applyDiffuseLighting);
-        consumer.setQuadOrientation(getFace());
-        for(int v = 0; v < 4; v++)
-        {
-            for(int e = 0; e < consumer.getVertexFormat().getElementCount(); e++)
-            {
-                if(eMap[e] != format.getElementCount())
-                {
-                    consumer.put(e, unpackedData[v][eMap[e]]);
-                }
-                else
-                {
-                    consumer.put(e);
-                }
-            }
-        }
     }
 
     public static class Builder implements IVertexConsumer

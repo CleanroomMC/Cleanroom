@@ -25,7 +25,19 @@
  
                      aint[l1] = aint2;
                  }
-@@ -142,6 +144,7 @@
+@@ -88,10 +90,7 @@
+ 
+     private static int blendColors(int p_147943_0_, int p_147943_1_, int p_147943_2_, int p_147943_3_, boolean p_147943_4_) {
+         if (p_147943_4_) {
+-            MIPMAP_BUFFER[0] = p_147943_0_;
+-            MIPMAP_BUFFER[1] = p_147943_1_;
+-            MIPMAP_BUFFER[2] = p_147943_2_;
+-            MIPMAP_BUFFER[3] = p_147943_3_;
++            int[] MIPMAP_BUFFER = { p_147943_0_, p_147943_1_, p_147943_2_, p_147943_3_ }; // Cleanroom: local, so sprites mipmap in parallel
+             float f = 0.0F;
+             float f1 = 0.0F;
+             float f2 = 0.0F;
+@@ -142,6 +141,7 @@
      ) {
          for (int i = 0; i < p_147955_0_.length; i++) {
              int[] aint = p_147955_0_[i];
@@ -33,14 +45,21 @@
              uploadTextureSub(i, aint, p_147955_1_ >> i, p_147955_2_ >> i, p_147955_3_ >> i, p_147955_4_ >> i, p_147955_5_, p_147955_6_, p_147955_0_.length > 1);
          }
      }
-@@ -182,8 +185,10 @@
-     }
- 
-     public static void allocateTextureImpl(int glTextureId, int mipmapLevels, int width, int height) {
-+        synchronized (net.minecraftforge.fml.client.SplashProgress.class) {
-         deleteTexture(glTextureId);
-         bindTexture(glTextureId);
-+        }
-         if (mipmapLevels >= 0) {
-             GlStateManager.glTexParameteri(3553, 33085, mipmapLevels);
-             GlStateManager.glTexParameteri(3553, 33082, 0);
+@@ -204,7 +204,7 @@
+     private static void uploadTextureImageSubImpl(BufferedImage p_110993_0_, int p_110993_1_, int p_110993_2_, boolean p_110993_3_, boolean p_110993_4_) {
+         int i = p_110993_0_.getWidth();
+         int j = p_110993_0_.getHeight();
+-        int k = 4194304 / i;
++        int k = Math.min(j, DATA_BUFFER.capacity() / i);
+         int[] aint = new int[k * i];
+         setTextureBlurred(p_110993_3_);
+         setTextureClamped(p_110993_4_);
+@@ -213,7 +213,7 @@
+             int i1 = l / i;
+             int j1 = Math.min(k, j - i1);
+             int k1 = i * j1;
+-            p_110993_0_.getRGB(0, i1, i, j1, aint, 0, i);
++            com.cleanroommc.cleanroom.strata.client.StandaloneTextures.argb(p_110993_0_, i1, j1, aint);
+             copyToBuffer(aint, k1);
+             GlStateManager.glTexSubImage2D(3553, 0, p_110993_1_, p_110993_2_ + i1, i, j1, 32993, 33639, DATA_BUFFER);
+         }

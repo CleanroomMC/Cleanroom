@@ -1,0 +1,14 @@
+{
+  "maven": "com.cleanroommc:mcttf",
+  "name": "McTTF",
+  "summary": "Minecraft's bitmap fonts as TrueType fonts",
+  "description": "Traces vanilla's bitmap fonts into pixel-perfect TrueType fonts.",
+  "license": "MIT",
+  "authors": [
+    "CleanroomMC"
+  ],
+  "links": {
+    "homepage": "https://github.com/CleanroomMC/McTTF",
+    "issues": "https://github.com/CleanroomMC/McTTF/issues"
+  }
+}

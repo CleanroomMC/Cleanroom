@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import net.minecraftforge.fml.common.event.FMLConstructionEvent;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLLoadCompleteEvent;
@@ -36,6 +38,7 @@ import net.minecraftforge.fml.common.event.FMLStateEvent;
  * @author cpw
  *
  */
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.mod.Mods")
 public enum LoaderState
 {
     NOINIT("Uninitialized",null),

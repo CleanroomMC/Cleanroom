@@ -21,12 +21,15 @@ package net.minecraftforge.client.model;
 
 import java.util.EnumMap;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentMap;
 import com.google.common.collect.ImmutableMap;
+import com.google.common.collect.MapMaker;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.client.renderer.block.model.ItemOverrideList;
+import net.minecraft.client.renderer.block.model.ItemTransformVec3f;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.common.model.IModelState;
@@ -39,6 +42,9 @@ import java.util.List;
 
 public class PerspectiveMapWrapper implements IBakedModel
 {
+    // models share their parents' display transforms by identity, so each one converts once per load
+    private static final ConcurrentMap<ItemTransformVec3f, TRSRTransformation> CONVERTED = new MapMaker().weakKeys().makeMap();
+
     private final IBakedModel parent;
     private final ImmutableMap<ItemCameraTransforms.TransformType, TRSRTransformation> transforms;
 
@@ -75,7 +81,7 @@ public class PerspectiveMapWrapper implements IBakedModel
         {
             if (transforms.hasCustomTransform(type))
             {
-                map.put(type, TRSRTransformation.blockCenterToCorner(TRSRTransformation.from(transforms.getTransform(type))));
+                map.put(type, CONVERTED.computeIfAbsent(transforms.getTransform(type), transform -> TRSRTransformation.blockCenterToCorner(TRSRTransformation.from(transform))));
             }
         }
         return ImmutableMap.copyOf(map);

@@ -19,6 +19,9 @@
 
 package net.minecraftforge.fml.common;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
+@HideFromUserdev
 public interface FMLContainerHolder
 {
     ModContainer getFMLContainer();

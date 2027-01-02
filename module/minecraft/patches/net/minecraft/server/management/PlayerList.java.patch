@@ -43,7 +43,15 @@
                  worldserver.getDifficulty(),
                  this.getMaxPlayers(),
                  worldinfo.getTerrainType(),
-@@ -209,6 +220,7 @@
+@@ -156,7 +167,6 @@
+         nethandlerplayserver.sendPacket(new SPacketHeldItemChange(playerIn.inventory.currentItem));
+         this.updatePermissionLevel(playerIn);
+         playerIn.getStatFile().markAllDirty();
+-        playerIn.getRecipeBook().init(playerIn);
+         this.sendScoreboard((ServerScoreboard)worldserver.getScoreboard(), playerIn);
+         this.server.refreshStatusNextTick();
+         TextComponentTranslation textcomponenttranslation;
+@@ -209,6 +219,7 @@
          }
  
          playerIn.addSelfToInternalCraftingInventory();
@@ -51,9 +59,14 @@
      }
  
      protected void sendScoreboard(ServerScoreboard scoreboardIn, EntityPlayerMP playerIn) {
-@@ -301,6 +313,7 @@
+@@ -297,10 +308,12 @@
+     public NBTTagCompound readPlayerDataFromFile(EntityPlayerMP playerIn) {
+         NBTTagCompound nbttagcompound = this.server.worlds[0].getWorldInfo().getPlayerNBTTagCompound();
+         NBTTagCompound nbttagcompound1;
++
+         if (playerIn.getName().equals(this.server.getServerOwner()) && nbttagcompound != null) {
              nbttagcompound1 = nbttagcompound;
-             playerIn.readFromNBT(nbttagcompound1);
+             playerIn.readFromNBT(nbttagcompound);
              LOGGER.debug("loading single player");
 +            net.minecraftforge.event.ForgeEventFactory.firePlayerLoadingEvent(playerIn, this.playerDataManager, playerIn.getUniqueID().toString());
          } else {
@@ -104,7 +117,7 @@
  
          worldserver.removeEntity(playerIn);
          worldserver.getPlayerChunkMap().removePlayer(playerIn);
-@@ -439,13 +466,21 @@
+@@ -435,13 +462,21 @@
  
      /** Destroys the given player entity and recreates another in the given dimension. Used when respawning after death or returning from the End */
      public EntityPlayerMP recreatePlayerEntity(EntityPlayerMP playerIn, int dimension, boolean conqueredEnd) {
@@ -128,7 +141,7 @@
          playerIn.dimension = dimension;
          PlayerInteractionManager playerinteractionmanager;
          if (this.server.isDemo()) {
-@@ -459,6 +494,7 @@
+@@ -455,6 +490,7 @@
          );
          entityplayermp.connection = playerIn.connection;
          entityplayermp.copyFrom(playerIn, conqueredEnd);
@@ -136,7 +149,7 @@
          entityplayermp.setEntityId(playerIn.getEntityId());
          entityplayermp.setCommandStats(playerIn);
          entityplayermp.setPrimaryHand(playerIn.getPrimaryHand());
-@@ -514,6 +550,7 @@
+@@ -510,6 +546,7 @@
          this.uuidToPlayerMap.put(entityplayermp.getUniqueID(), entityplayermp);
          entityplayermp.addSelfToInternalCraftingInventory();
          entityplayermp.setHealth(entityplayermp.getHealth());
@@ -144,7 +157,7 @@
          return entityplayermp;
      }
  
-@@ -526,23 +563,32 @@
+@@ -522,23 +559,32 @@
      }
  
      public void changePlayerDimension(EntityPlayerMP player, int dimensionIn) {
@@ -186,7 +199,7 @@
          this.preparePlayer(player, worldserver);
          player.connection
              .setPlayerLocation(
-@@ -556,30 +602,47 @@
+@@ -552,30 +598,47 @@
          for (PotionEffect potioneffect : player.getActivePotionEffects()) {
              player.connection.sendPacket(new SPacketEntityEffect(player.getEntityId(), potioneffect));
          }
@@ -239,7 +252,7 @@
              BlockPos blockpos;
              if (lastDimension == 1) {
                  blockpos = toWorldIn.getSpawnPoint();
-@@ -597,13 +660,15 @@
+@@ -593,13 +656,15 @@
          }
  
          oldWorldIn.profiler.endSection();

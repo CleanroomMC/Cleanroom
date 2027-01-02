@@ -19,7 +19,8 @@
 
 package net.minecraftforge.fml.client;
 
-import com.cleanroommc.client.modlist.LegacyModListScreen;
+import com.cleanroommc.cleanroom.client.strata.LegacyModListScreen;
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
 
 import java.awt.Dimension;
 import java.awt.image.BufferedImage;
@@ -72,6 +73,7 @@ import org.lwjgl.opengl.GL11;
 /**
  * @author cpw
  */
+@HideFromUserdev
 public class GuiModList extends GuiScreen implements LegacyModListScreen
 {
     private enum SortType implements Comparator<ModContainer>

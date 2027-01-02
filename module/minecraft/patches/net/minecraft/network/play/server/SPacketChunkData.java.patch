@@ -1,0 +1,11 @@
+--- original/net/minecraft/network/play/server/SPacketChunkData.java
++++ modified/net/minecraft/network/play/server/SPacketChunkData.java
+@@ -56,7 +56,7 @@
+         this.fullChunk = buf.readBoolean();
+         this.availableSections = buf.readVarInt();
+         int i = buf.readVarInt();
+-        if (i > 2097152) {
++        if (i > com.cleanroommc.cleanroom.common.network.LargePacketHooks.MAX_PACKET_BYTES) {
+             throw new RuntimeException("Chunk Packet trying to allocate too much memory on read.");
+         } else {
+             this.buffer = new byte[i];

@@ -19,13 +19,22 @@
 
 package net.minecraftforge.fml.common;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
+/**
+ * Declares an API id that is checked and sorted like a mod, and never loads.
+ *
+ * @deprecated ship the API as a mod with a {@code mod.json} of {@code "kind": "api"}
+ */
+@Deprecated
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.PACKAGE)
+@HideFromUserdev(replacement = "mod.json and com.cleanroommc.cleanroom.mod.Mod")
 public @interface API {
     String owner();
     String provides();

@@ -1,6 +1,30 @@
 --- original/net/minecraft/profiler/Profiler.java
 +++ modified/net/minecraft/profiler/Profiler.java
-@@ -166,4 +166,15 @@
+@@ -33,6 +33,7 @@
+ 
+     /** Start section */
+     public void startSection(String name) {
++        com.cleanroommc.cleanroom.profiler.Profiler.sectionStart(name);
+         if (this.profilingEnabled) {
+             if (!this.profilingSection.isEmpty()) {
+                 this.profilingSection = this.profilingSection + ".";
+@@ -45,13 +46,14 @@
+     }
+ 
+     public void func_194340_a(Supplier<String> p_194340_1_) {
+-        if (this.profilingEnabled) {
++        if (this.profilingEnabled || com.cleanroommc.cleanroom.profiler.Profiler.sectioning()) {
+             this.startSection(p_194340_1_.get());
+         }
+     }
+ 
+     /** End section */
+     public void endSection() {
++        com.cleanroommc.cleanroom.profiler.Profiler.sectionEnd();
+         if (this.profilingEnabled) {
+             long i = System.nanoTime();
+             long j = this.timestampList.remove(this.timestampList.size() - 1);
+@@ -166,4 +168,15 @@
              return (this.profilerName.hashCode() & 11184810) + 4473924;
          }
      }
@@ -10,7 +34,7 @@
 +    @Deprecated // TODO: remove (1.13)
 +    public void startSection(Class<?> profiledClass)
 +    {
-+        if (this.profilingEnabled)
++        if (this.profilingEnabled || com.cleanroommc.cleanroom.profiler.Profiler.sectioning())
 +        {
 +            startSection(profiledClass.getSimpleName());
  }

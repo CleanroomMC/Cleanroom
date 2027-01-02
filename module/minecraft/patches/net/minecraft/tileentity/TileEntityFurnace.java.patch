@@ -41,12 +41,11 @@
                      return true;
                  } else if (!itemstack1.isItemEqual(itemstack)) {
                      return false;
+-                } else if (itemstack1.getCount() < this.getInventoryStackLimit() && itemstack1.getCount() < itemstack1.getMaxStackSize()) {
 +                } else if (itemstack1.getCount() + itemstack.getCount() <= this.getInventoryStackLimit() && itemstack1.getCount() + itemstack.getCount() <= itemstack1.getMaxStackSize()) { // Forge fix: make furnace respect stack sizes in furnace recipes
-+                    return true;
+                     return true;
                  } else {
--                    return itemstack1.getCount() < this.getInventoryStackLimit() && itemstack1.getCount() < itemstack1.getMaxStackSize()
--                        ? true
--                        : itemstack1.getCount() < itemstack.getMaxStackSize();
+-                    return itemstack1.getCount() < itemstack.getMaxStackSize();
 +                    return itemstack1.getCount() + itemstack.getCount() <= itemstack.getMaxStackSize(); // Forge fix: make furnace respect stack sizes in furnace recipes
                  }
              }
@@ -69,6 +68,36 @@
              Item item = stack.getItem();
              if (item == Item.getItemFromBlock(Blocks.WOODEN_SLAB)) {
                  return 150;
+@@ -367,22 +369,22 @@
+     public boolean isItemValidForSlot(int index, ItemStack stack) {
+         if (index == 2) {
+             return false;
+-        } else if (index != 1) {
++        }
++
++        if (index != 1) {
+             return true;
+-        } else {
+-            ItemStack itemstack = this.furnaceItemStacks.get(1);
+-            return isItemFuel(stack) || SlotFurnaceFuel.isBucket(stack) && itemstack.getItem() != Items.BUCKET;
+         }
++
++        ItemStack itemstack = this.furnaceItemStacks.get(1);
++        return isItemFuel(stack) || SlotFurnaceFuel.isBucket(stack) && itemstack.getItem() != Items.BUCKET;
+     }
+ 
+     @Override
+     public int[] getSlotsForFace(EnumFacing side) {
+         if (side == EnumFacing.DOWN) {
+             return SLOTS_BOTTOM;
+-        } else if (side == EnumFacing.UP) {
+-            return SLOTS_TOP;
+         } else {
+-            return SLOTS_SIDES;
++            return side == EnumFacing.UP ? SLOTS_TOP : SLOTS_SIDES;
+         }
+     }
+ 
 @@ -457,4 +459,22 @@
      public void clear() {
          this.furnaceItemStacks.clear();

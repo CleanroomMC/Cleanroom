@@ -20,444 +20,101 @@
 package net.minecraftforge.fml.common;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.OutputStreamWriter;
-import java.io.Reader;
-import java.io.Writer;
-import java.net.MalformedURLException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 
-import com.cleanroommc.cleanmix.CleanMixHooks;
-import com.cleanroommc.client.LoadingTracker;
-import com.cleanroommc.discovery.CleanroomModDiscoverer;
-import com.cleanroommc.discovery.IdentifiedMods;
+import com.cleanroommc.cleanroom.boot.bedrock.SourceIndex;
+import com.cleanroommc.cleanroom.mod.Milestone;
+import com.cleanroommc.cleanroom.mod.forge.ForgeLifecycle;
+import com.cleanroommc.cleanroom.mod.LaunchPasses;
+import com.cleanroommc.cleanroom.mod.ModLoading;
+import com.cleanroommc.cleanroom.mod.Mods;
+import com.cleanroommc.cleanroom.util.CleanroomEnvironment;
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.ForgeVersion;
-import net.minecraftforge.common.capabilities.CapabilityManager;
-import net.minecraftforge.common.config.ConfigManager;
-import net.minecraftforge.common.crafting.CraftingHelper;
 import net.minecraftforge.fml.common.LoaderState.ModState;
-import net.minecraftforge.fml.common.ModContainer.Disableable;
-import net.minecraftforge.fml.common.ProgressManager.ProgressBar;
 import net.minecraftforge.fml.common.discovery.ASMDataTable;
-import net.minecraftforge.fml.common.event.FMLInterModComms;
-import net.minecraftforge.fml.common.event.FMLLoadEvent;
+import net.minecraftforge.fml.common.discovery.ModDiscoverer;
 import net.minecraftforge.fml.common.event.FMLModIdMappingEvent;
-import net.minecraftforge.fml.common.registry.*;
-import net.minecraftforge.fml.common.toposort.ModSorter;
-import net.minecraftforge.fml.common.toposort.ModSortingException;
-import net.minecraftforge.fml.common.toposort.TopologicalSort;
-import net.minecraftforge.fml.common.toposort.ModSortingException.SortingExceptionData;
 import net.minecraftforge.fml.common.versioning.ArtifactVersion;
 import net.minecraftforge.fml.common.versioning.DependencyParser;
-import net.minecraftforge.fml.common.versioning.VersionParser;
+import net.minecraftforge.fml.relauncher.FMLInjectionData;
 import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.registries.GameData;
-import net.minecraftforge.registries.ObjectHolderRegistry;
 
-import org.apache.commons.io.IOUtils;
-import org.apache.logging.log4j.Level;
-
-import com.google.common.base.CharMatcher;
 import com.google.common.base.Joiner;
-import com.google.common.base.Splitter;
-import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.BiMap;
-import com.google.common.collect.HashBiMap;
+import com.google.common.collect.ImmutableBiMap;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.ImmutableMultiset;
-import com.google.common.collect.Iterables;
-import com.google.common.collect.LinkedHashMultimap;
-import com.google.common.collect.ListMultimap;
-import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
-import com.google.common.collect.Multimaps;
-import com.google.common.collect.Multiset.Entry;
-import com.google.common.collect.Multisets;
-import com.google.common.collect.Ordering;
-import com.google.common.collect.SetMultimap;
-import com.google.common.collect.Sets;
-import com.google.common.collect.TreeMultimap;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import org.apache.logging.log4j.message.FormattedMessage;
 
 import javax.annotation.Nullable;
 
 /**
- * The loader class performs the actual loading of the mod code from disk.
+ * Delegates to {@link ModLoading}, {@link ForgeLifecycle} and {@link Mods}. Every public member keeps its signature, so
+ * Forge mods keep linking.
  *
- * <p>
- * There are several {@link LoaderState}s to mod loading, triggered in two
- * different stages from the FML handler code's hooks into the minecraft code.
- * </p>
- *
- * <ol>
- * <li>LOADING. Scanning the filesystem for mod containers to load (zips, jars,
- * directories), adding them to the {@link #modClassLoader} Scanning, the loaded
- * containers for mod classes to load and registering them appropriately.</li>
- * <li>PREINIT. The mod classes are configured, they are sorted into a load
- * order, and instances of the mods are constructed.</li>
- * <li>INIT. The mod instances are initialized. For BaseMod mods, this involves
- * calling the load method.</li>
- * <li>POSTINIT. The mod instances are post initialized. For BaseMod mods this
- * involves calling the modsLoaded method.</li>
- * <li>UP. The Loader is complete</li>
- * <li>ERRORED. The loader encountered an error during the LOADING phase and
- * dropped to this state instead. It will not complete loading from this state,
- * but it attempts to continue loading before abandoning and giving a fatal
- * error.</li>
- * </ol>
- *
- * Phase 1 code triggers the LOADING and PREINIT states. Phase 2 code triggers
- * the INIT and POSTINIT states.
- *
- * @author cpw
- *
+ * @deprecated use {@link Mods}, and {@link CleanroomEnvironment} for the directories
  */
+@Deprecated
 @SuppressWarnings("unused")
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.mod.Mods")
 public class Loader
 {
     public static final String MC_VERSION = ForgeVersion.mcVersion;
+
+    // Custom Main Menu reads this by reflection
+    private static final String mcpversion = ForgeVersion.mcpVersion;
+
+    // MineMenu and Base read this by reflection, and Sledgehammer shadows it, so it stays as Forge declared it
+    private static File minecraftDir;
+
     /**
      * The singleton instance
      */
-    private static Loader instance;
-    /**
-     * Build information for tracking purposes.
-     */
-    private static String major;
-    private static String minor;
-    private static String rev;
-    private static String build;
-    private static String mccversion;
-    private static String mcpversion;
+    private static final Loader instance = new Loader();
 
-    /**
-     * The class loader we load the mods into.
-     */
-    private ModClassLoader modClassLoader;
-    /**
-     * The sorted list of mods.
-     */
-    private List<ModContainer> mods;
-    /**
-     * A named list of mods
-     */
-    private Map<String, ModContainer> namedMods;
-    /**
-     * A reverse dependency graph for mods
-     */
-    private ListMultimap<String, String> reverseDependencies;
-    /**
-     * The canonical configuration directory
-     */
-    private File canonicalConfigDir;
-    private File canonicalModsDir;
+    // FTBLib and SuperMartijn642's Core Lib read this by reflection
     private LoadController modController;
-    private MinecraftDummyContainer minecraft;
-    private MCPDummyContainer mcp;
-
-    private static File minecraftDir;
-    private static List<String> injectedContainers;
+    // mods' mixins shadow both, to add their late mixins at the second transition in loadMods
+    private List<ModContainer> mods;
+    private ModClassLoader modClassLoader;
+    // WanionLib reads this by reflection
+    private Map<String, ModContainer> namedMods;
     private ImmutableMap<String, String> fmlBrandingProperties;
-    private File forcedModFile;
-    private CleanroomModDiscoverer discoverer;
-    private ProgressBar progressBar;
+    private volatile MinecraftServer openedServer;
+
+    // Ender Core and The Impossible Library read this by reflection for the ASM data table
+    private final ModDiscoverer discoverer = new ModDiscoverer()
+    {
+        @Override
+        public ASMDataTable getASMTable()
+        {
+            return ModLoading.table();
+        }
+    };
 
     public static Loader instance()
     {
-        if (instance == null)
-        {
-            instance = new Loader();
-        }
-
         return instance;
     }
 
-    @SuppressWarnings("unchecked")
-    public static void injectData(Object... data)
+    private Loader() { }
+
+    void controller(LoadController controller)
     {
-        major = (String) data[0];
-        minor = (String) data[1];
-        rev = (String) data[2];
-        build = (String) data[3];
-        mccversion = (String) data[4];
-        mcpversion = (String) data[5];
-        minecraftDir = (File) data[6];
-        injectedContainers = (List<String>)data[7];
-    }
-
-    private Loader()
-    {
-        modClassLoader = new ModClassLoader(getClass().getClassLoader());
-        if (mccversion !=null && !mccversion.equals(MC_VERSION))
-        {
-            FMLLog.log.fatal("This version of FML is built for Minecraft {}, we have detected Minecraft {} in your minecraft jar file", mccversion, MC_VERSION);
-            throw new LoaderException(String.format("This version of FML is built for Minecraft %s, we have detected Minecraft %s in your minecraft jar file", mccversion, MC_VERSION));
-        }
-
-        minecraft = new MinecraftDummyContainer(MC_VERSION);
-        InputStream mcpModInputStream = getClass().getResourceAsStream("/mcpmod.info");
-        try
-        {
-            mcp = new MCPDummyContainer(MetadataCollection.from(mcpModInputStream, "MCP").getMetadataForId("mcp", null));
-        }
-        finally
-        {
-            IOUtils.closeQuietly(mcpModInputStream);
-        }
-    }
-
-    /**
-     * Sort the mods into a sorted list, using dependency information from the
-     * containers. The sorting is performed using a {@link TopologicalSort}
-     * based on the pre- and post- dependency information provided by the mods.
-     */
-    private void sortModList()
-    {
-        FMLLog.log.trace("Verifying mod requirements are satisfied");
-        List<WrongMinecraftVersionException> wrongMinecraftExceptions = new ArrayList<>();
-        List<MissingModsException> missingModsExceptions = new ArrayList<>();
-        try
-        {
-            BiMap<String, ArtifactVersion> modVersions = HashBiMap.create();
-            for (ModContainer mod : Iterables.concat(getActiveModList(), ModAPIManager.INSTANCE.getAPIList()))
-            {
-                modVersions.put(mod.getModId(), mod.getProcessedVersion());
-            }
-
-            ArrayListMultimap<String, String> reqList = ArrayListMultimap.create();
-            for (ModContainer mod : getActiveModList())
-            {
-                if (!mod.acceptableMinecraftVersionRange().containsVersion(minecraft.getProcessedVersion()))
-                {
-                    FMLLog.log.fatal("The mod {} does not wish to run in Minecraft version {}. You will have to remove it to play.", mod.getModId(), getMCVersionString());
-                    WrongMinecraftVersionException ret = new WrongMinecraftVersionException(mod, getMCVersionString());
-                    FMLLog.log.fatal(ret.getMessage());
-                    wrongMinecraftExceptions.add(ret);
-                    continue;
-                }
-
-                reqList.putAll(mod.getModId(), Iterables.transform(mod.getRequirements(), ArtifactVersion::getLabel));
-
-                Set<ArtifactVersion> allDeps = Sets.newHashSet();
-
-                allDeps.addAll(mod.getDependants());
-                allDeps.addAll(mod.getDependencies());
-                allDeps.addAll(mod.getRequirements());
-
-                MissingModsException missingModsException = new MissingModsException(mod.getModId(), mod.getName());
-                for (ArtifactVersion acceptedVersion : allDeps)
-                {
-                    boolean required = mod.getRequirements().contains(acceptedVersion);
-                    if (required || modVersions.containsKey(acceptedVersion.getLabel()))
-                    {
-                        ArtifactVersion currentVersion = modVersions.get(acceptedVersion.getLabel());
-                        if (currentVersion == null || !acceptedVersion.containsVersion(currentVersion))
-                        {
-                            missingModsException.addMissingMod(acceptedVersion, currentVersion, required);
-                        }
-                    }
-                }
-                if (!missingModsException.getMissingModInfos().isEmpty())
-                {
-                    FMLLog.log.fatal(missingModsException.toString());
-                    missingModsExceptions.add(missingModsException);
-                }
-            }
-
-            if (wrongMinecraftExceptions.isEmpty() && missingModsExceptions.isEmpty())
-            {
-                FMLLog.log.trace("All mod requirements are satisfied");
-            }
-            else if (missingModsExceptions.size()==1 && wrongMinecraftExceptions.isEmpty())
-            {
-                throw missingModsExceptions.get(0);
-            }
-            else if (wrongMinecraftExceptions.size()==1 && missingModsExceptions.isEmpty())
-            {
-                throw wrongMinecraftExceptions.get(0);
-            }
-            else
-            {
-                throw new MultipleModsErrored(wrongMinecraftExceptions, missingModsExceptions);
-            }
-
-            reverseDependencies = Multimaps.invertFrom(reqList, ArrayListMultimap.create());
-            ModSorter sorter = new ModSorter(getActiveModList(), namedMods);
-
-            try
-            {
-                FMLLog.log.trace("Sorting mods into an ordered list");
-                List<ModContainer> sortedMods = sorter.sort();
-                // Reset active list to the sorted list
-                modController.getActiveModList().clear();
-                modController.getActiveModList().addAll(sortedMods);
-                // And inject the sorted list into the overall list
-                mods.removeAll(sortedMods);
-                sortedMods.addAll(mods);
-                mods = sortedMods;
-                FMLLog.log.trace("Mod sorting completed successfully");
-            }
-            catch (ModSortingException sortException)
-            {
-                FMLLog.log.fatal("A dependency cycle was detected in the input mod set so an ordering cannot be determined");
-                SortingExceptionData<ModContainer> exceptionData = sortException.getExceptionData();
-                FMLLog.log.fatal("The first mod in the cycle is {}", exceptionData.getFirstBadNode());
-                FMLLog.log.fatal("The mod cycle involves");
-                for (ModContainer mc : exceptionData.getVisitedNodes())
-                {
-                    FMLLog.log.fatal("{} : before: {}, after: {}", mc.toString(), mc.getDependants(), mc.getDependencies());
-                }
-                FMLLog.log.error("The full error", sortException);
-                throw sortException;
-            }
-        }
-        finally
-        {
-            FMLLog.log.debug("Mod sorting data");
-            int unprintedMods = mods.size();
-            for (ModContainer mod : getActiveModList())
-            {
-                if (!mod.isImmutable())
-                {
-                    FMLLog.log.debug("\t{}({}:{}): {} ({})", mod.getModId(), mod.getName(), mod.getVersion(), mod.getSource().getName(), mod.getSortingRules());
-                    unprintedMods--;
-                }
-            }
-            if (unprintedMods == mods.size())
-            {
-                FMLLog.log.debug("No user mods found to sort");
-            }
-        }
-
-    }
-
-    /**
-     * The primary loading code
-     *
-     *
-     * The found resources are first loaded into the {@link #modClassLoader}
-     * (always) then scanned for class resources matching the specification
-     * above.
-     *
-     * If they provide the {@link Mod} annotation, they will be loaded as
-     * "FML mods"
-     *
-     * Finally, if they are successfully loaded as classes, they are then added
-     * to the available mod list.
-     */
-    private static int compareModId(ModContainer o1, ModContainer o2){
-            return o1.getModId().compareTo(o2.getModId());
-    }
-
-    private void identifyDuplicates(List<ModContainer> mods)
-    {
-        TreeMultimap<ModContainer, File> dupsearch = TreeMultimap.create(Loader::compareModId, Ordering.arbitrary());
-        for (ModContainer mc : mods)
-        {
-            if (mc.getSource() != null)
-            {
-                dupsearch.put(mc, mc.getSource());
-            }
-        }
-
-        ImmutableMultiset<ModContainer> duplist = Multisets.copyHighestCountFirst(dupsearch.keys());
-        SetMultimap<ModContainer, File> dupes = LinkedHashMultimap.create();
-        for (Entry<ModContainer> e : duplist.entrySet())
-        {
-            if (e.getCount() > 1)
-            {
-                FMLLog.log.fatal("Found a duplicate mod {} at {}", e.getElement().getModId(), dupsearch.get(e.getElement()));
-                dupes.putAll(e.getElement(),dupsearch.get(e.getElement()));
-            }
-        }
-        if (!dupes.isEmpty())
-        {
-            throw new DuplicateModsFoundException(dupes);
-        }
-    }
-
-    /**
-     *
-     */
-    private void initializeLoader()
-    {
-        File modsDir = new File(minecraftDir, "mods");
-        File configDir = new File(minecraftDir, "config");
-        String canonicalModsPath;
-        String canonicalConfigPath;
-
-        try
-        {
-            canonicalModsPath = modsDir.getCanonicalPath();
-            canonicalConfigPath = configDir.getCanonicalPath();
-            canonicalConfigDir = configDir.getCanonicalFile();
-            canonicalModsDir = modsDir.getCanonicalFile();
-        }
-        catch (IOException ioe)
-        {
-            FMLLog.log.error("Failed to resolve loader directories: mods : {} ; config {}", canonicalModsDir.getAbsolutePath(),
-                            configDir.getAbsolutePath(), ioe);
-            throw new LoaderException(ioe);
-        }
-
-        if (!canonicalModsDir.exists())
-        {
-            FMLLog.log.info("No mod directory found, creating one: {}", canonicalModsPath);
-            boolean dirMade = canonicalModsDir.mkdir();
-            if (!dirMade)
-            {
-                FMLLog.log.fatal("Unable to create the mod directory {}", canonicalModsPath);
-                throw new LoaderException(String.format("Unable to create the mod directory %s", canonicalModsPath));
-            }
-            FMLLog.log.info("Mod directory created successfully");
-        }
-
-        if (!canonicalConfigDir.exists())
-        {
-            FMLLog.log.debug("No config directory found, creating one: {}", canonicalConfigPath);
-            boolean dirMade = canonicalConfigDir.mkdir();
-            if (!dirMade)
-            {
-                FMLLog.log.fatal("Unable to create the config directory {}", canonicalConfigPath);
-                throw new LoaderException();
-            }
-            FMLLog.log.info("Config directory created successfully");
-        }
-
-        if (!canonicalModsDir.isDirectory())
-        {
-            FMLLog.log.fatal("Attempting to load mods from {}, which is not a directory", canonicalModsPath);
-            throw new LoaderException();
-        }
-
-        if (!configDir.isDirectory())
-        {
-            FMLLog.log.fatal("Attempting to load configuration from {}, which is not a directory", canonicalConfigPath);
-            throw new LoaderException();
-        }
-
-        readInjectedDependencies();
+        modController = controller;
     }
 
     public List<ModContainer> getModList()
     {
-        return instance().mods != null ? ImmutableList.copyOf(instance().mods) : ImmutableList.<ModContainer>of();
+        return ModLoading.mods();
     }
 
     /**
@@ -466,13 +123,7 @@ public class Loader
      */
     public void setupTestHarness(ModContainer... containers)
     {
-        modController = new LoadController(this);
-        mods = Lists.newArrayList(containers);
-        namedMods = Maps.uniqueIndex(mods, ModContainer::getModId);
-        modController.transition(LoaderState.LOADING, false);
-        modController.transition(LoaderState.CONSTRUCTING, false);
-        ObjectHolderRegistry.INSTANCE.findObjectHolders(new ASMDataTable());
-        modController.forceActiveContainer(containers[0]);
+        ModLoading.setupTestHarness(containers);
     }
 
     /**
@@ -483,155 +134,25 @@ public class Loader
      */
     public void loadMods(List<String> injectedModContainers)
     {
-        progressBar = ProgressManager.push("Loading", 7);
-        LoadingTracker.beginPhase(LoadingTracker.Phase.CONSTRUCTING);
-        progressBar.step("Constructing Mods");
-        initializeLoader();
-        mods = Lists.newArrayList();
-        namedMods = Maps.newHashMap();
-        modController = new LoadController(this);
+        minecraftDir = CleanroomEnvironment.gameDirectory().toFile();
+        List<String> injected = new ArrayList<>(FMLInjectionData.containers);
+        injected.addAll(injectedModContainers);
+        if (modController == null)
+        {
+            new LoadController(this);
+        }
         modController.transition(LoaderState.LOADING, false);
-        injectedContainers.addAll(injectedModContainers);
-        discoverer = CleanroomModDiscoverer.instance();
-        discoverer.addBuiltInModContainers(mods, minecraft, mcp);
-        IdentifiedMods identifiedMods = discoverer.identifyMods(modClassLoader, injectedContainers, mods);
-        mods = identifiedMods.mods();
-        identifyDuplicates(mods);
-        namedMods = Maps.uniqueIndex(mods, ModContainer::getModId);
-        FMLLog.log.info("Forge Mod Loader has identified {} mod{} to load", mods.size(), mods.size() != 1 ? "s" : "");
-        ASMDataTable asmDataTable = discoverer.getASMTable();
-        ModAPIManager.INSTANCE.manageAPI(modClassLoader, asmDataTable);
-        disableRequestedMods();
-        modController.distributeStateMessage(FMLLoadEvent.class);
-        sortModList();
-        ModAPIManager.INSTANCE.cleanupAPIContainers(modController.getActiveModList());
-        ModAPIManager.INSTANCE.cleanupAPIContainers(mods);
-        mods = ImmutableList.copyOf(mods);
-        for (File nonMod : identifiedMods.nonModLibs())
-        {
-            if (nonMod.isFile())
-            {
-                FMLLog.log.info("FML has found a non-mod file {} in your mods directory. It will now be injected into your classpath.", nonMod.getName());
-                try
-                {
-                    modClassLoader.addFile(nonMod);
-                }
-                catch (MalformedURLException e)
-                {
-                    FMLLog.log.error("Encountered a weird problem with non-mod file injection : {}", nonMod.getName(), e);
-                }
-            }
-        }
-        for (ModContainer container : this.getActiveModList())
-        {
-            try
-            {
-                modClassLoader.addFile(container.getSource());
-            }
-            catch (MalformedURLException e)
-            {
-                FormattedMessage message = new FormattedMessage("{} Failed to add file to classloader: {}", container.getModId(), container.getSource());
-                throw new LoaderException(message.getFormattedMessage(), e);
-            }
-        }
-
-        ConfigManager.loadData(asmDataTable);
-        CleanMixHooks.loadMixinBooterLateMixins(asmDataTable);
-
+        ModLoading.identifyMods(injected);
+        mods = ModLoading.mods();
+        namedMods = ModLoading.indexed();
+        modClassLoader = ModLoading.classLoader();
         modController.transition(LoaderState.CONSTRUCTING, false);
-        modController.distributeStateMessage(LoaderState.CONSTRUCTING, modClassLoader, asmDataTable, reverseDependencies);
-
-        FMLLog.log.debug("Mod signature data");
-        FMLLog.log.debug(" \tValid Signatures:");
-        for (ModContainer mod : getActiveModList())
-        {
-            if (mod.getSigningCertificate() != null)
-                FMLLog.log.debug("\t\t({}) {}\t({}\t{})\t{}", CertificateHelper.getFingerprint(mod.getSigningCertificate()), mod.getModId(), mod.getName(), mod.getVersion(), mod.getSource().getName());
-        }
-        FMLLog.log.debug(" \tMissing Signatures:");
-        for (ModContainer mod : getActiveModList())
-        {
-            if (mod.getSigningCertificate() == null)
-                FMLLog.log.debug("\t\t{}\t({}\t{})\t{}", mod.getModId(), mod.getName(), mod.getVersion(), mod.getSource().getName());
-        }
-        
-        for (ModContainer mod : getActiveModList())
-        {
-            if (mod.getMetadata() == null)
-                FMLLog.log.warn("{} missing it's ModMetadata.", mod.getModId());
-        }
-        if (getActiveModList().isEmpty())
-        {
-            FMLLog.log.debug("No user mod signature data found");
-        }
-
-        modController.transition(LoaderState.PREINITIALIZATION, false);
+        ModLoading.constructMods();
     }
 
     public void preinitializeMods()
     {
-        if (!modController.isInState(LoaderState.PREINITIALIZATION))
-        {
-            FMLLog.log.warn("There were errors previously. Not beginning mod initialization phase");
-            return;
-        }
-        LoadingTracker.beginPhase(LoadingTracker.Phase.PREINIT);
-        progressBar.step("Initializing mods Phase 1");
-        GameData.fireCreateRegistryEvents();
-        ObjectHolderRegistry.INSTANCE.findObjectHolders(discoverer.getASMTable());
-        ItemStackHolderInjector.INSTANCE.findHolders(discoverer.getASMTable());
-        CapabilityManager.INSTANCE.injectCapabilities(discoverer.getASMTable());
-        modController.distributeStateMessage(LoaderState.PREINITIALIZATION, discoverer.getASMTable(), canonicalConfigDir);
-        GameData.fireRegistryEvents(rl -> !rl.equals(GameData.RECIPES));
-        FMLCommonHandler.instance().fireSidedRegistryEvents();
-        ObjectHolderRegistry.INSTANCE.applyObjectHolders();
-        ItemStackHolderInjector.INSTANCE.inject();
-        modController.transition(LoaderState.INITIALIZATION, false);
-        progressBar.step("Initializing Minecraft Engine");
-    }
-
-    private void disableRequestedMods()
-    {
-        String forcedModList = System.getProperty("fml.modStates", "");
-        FMLLog.log.trace("Received a system property request \'{}\'",forcedModList);
-        Map<String, String> sysPropertyStateList = Splitter.on(CharMatcher.anyOf(";:"))
-                .omitEmptyStrings().trimResults().withKeyValueSeparator("=")
-                .split(forcedModList);
-        FMLLog.log.trace("System property request managing the state of {} mods", sysPropertyStateList.size());
-        Map<String, String> modStates = Maps.newHashMap();
-
-        forcedModFile = new File(canonicalConfigDir, "fmlModState.properties");
-        Properties forcedModListProperties = new Properties();
-        if (forcedModFile.exists() && forcedModFile.isFile())
-        {
-            FMLLog.log.trace("Found a mod state file {}", forcedModFile.getName());
-            try
-            {
-                try (Reader reader = new InputStreamReader(new FileInputStream(forcedModFile), StandardCharsets.UTF_8))
-                {
-                    forcedModListProperties.load(reader);
-                }
-                FMLLog.log.trace("Loaded states for {} mods from file", forcedModListProperties.size());
-            }
-            catch (Exception e)
-            {
-                FMLLog.log.info("An error occurred reading the fmlModState.properties file", e);
-            }
-        }
-        modStates.putAll(Maps.fromProperties(forcedModListProperties));
-        modStates.putAll(sysPropertyStateList);
-        FMLLog.log.debug("After merging, found state information for {} mods", modStates.size());
-
-        Map<String, Boolean> isEnabled = Maps.transformValues(modStates, Boolean::parseBoolean);
-
-        for (Map.Entry<String, Boolean> entry : isEnabled.entrySet())
-        {
-            if (namedMods.containsKey(entry.getKey()))
-            {
-                FMLLog.log.info("Setting mod {} to enabled state {}", entry.getKey(), entry.getValue());
-                namedMods.get(entry.getKey()).setEnabledState(entry.getValue());
-            }
-        }
+        ModLoading.preinitializeMods();
     }
 
     /**
@@ -642,29 +163,25 @@ public class Loader
      */
     public static boolean isModLoaded(String modname)
     {
-        return instance().namedMods.containsKey(modname) && instance().modController.getModState(instance.namedMods.get(modname))!=ModState.DISABLED;
+        return Mods.isLoaded(modname);
     }
 
     public File getConfigDir()
     {
-        return canonicalConfigDir;
+        return CleanroomEnvironment.configDirectory().toFile();
     }
 
     public String getCrashInformation()
     {
+        ForgeLifecycle lifecycle = ForgeLifecycle.current();
         // Handle being called before we've begun setup
-        if (modController == null)
+        if (lifecycle == null)
         {
             return "";
         }
         StringBuilder ret = new StringBuilder();
-        List<String> branding = FMLCommonHandler.instance().getBrandings(false);
-
-        Joiner.on(' ').skipNulls().appendTo(ret, branding);
-        if (modController != null)
-        {
-            modController.printModStates(ret);
-        }
+        Joiner.on(' ').skipNulls().appendTo(ret, FMLCommonHandler.instance().getBrandings(false));
+        lifecycle.printModStates(ret);
         return ret.toString();
     }
 
@@ -675,7 +192,7 @@ public class Loader
 
     public ModClassLoader getModClassLoader()
     {
-        return modClassLoader;
+        return ModLoading.classLoader();
     }
 
     /**
@@ -693,30 +210,12 @@ public class Loader
 
     public Map<String,ModContainer> getIndexedModList()
     {
-        return namedMods != null ? ImmutableMap.copyOf(namedMods) : ImmutableMap.of();
+        return ModLoading.indexed();
     }
 
     public void initializeMods()
     {
-        LoadingTracker.beginPhase(LoadingTracker.Phase.INIT);
-        progressBar.step("Initializing mods Phase 2");
-        CraftingHelper.loadRecipes(false);
-        // Mod controller should be in the initialization state here
-        modController.distributeStateMessage(LoaderState.INITIALIZATION);
-        LoadingTracker.beginPhase(LoadingTracker.Phase.POSTINIT);
-        progressBar.step("Initializing mods Phase 3");
-        modController.transition(LoaderState.POSTINITIALIZATION, false);
-        modController.distributeStateMessage(FMLInterModComms.IMCEvent.class);
-        ItemStackHolderInjector.INSTANCE.inject();
-        modController.distributeStateMessage(LoaderState.POSTINITIALIZATION);
-        LoadingTracker.beginPhase(LoadingTracker.Phase.AVAILABLE);
-        progressBar.step("Finishing up");
-        modController.transition(LoaderState.AVAILABLE, false);
-        modController.distributeStateMessage(LoaderState.AVAILABLE);
-        GameData.freezeData();
-        FMLLog.log.info("Forge Mod Loader has successfully loaded {} mod{}", mods.size(), mods.size() == 1 ? "" : "s");
-        LoadingTracker.beginPhase(LoadingTracker.Phase.FINISHING);
-        progressBar.step("Completing Minecraft initialization");
+        ModLoading.initializeMods();
     }
 
     public ICrashCallable getCallableCrashInformation()
@@ -738,41 +237,39 @@ public class Loader
 
     public List<ModContainer> getActiveModList()
     {
-        return modController != null ? modController.getActiveModList() : ImmutableList.<ModContainer>of();
+        ForgeLifecycle lifecycle = ForgeLifecycle.current();
+        return lifecycle != null ? lifecycle.active() : ImmutableList.of();
     }
 
     public ModState getModState(ModContainer selectedMod)
     {
-        return modController.getModState(selectedMod);
+        return lifecycle().state(selectedMod);
     }
 
     public String getMCVersionString()
     {
-        return "Minecraft " + mccversion;
+        return "Minecraft " + MC_VERSION;
     }
 
     public boolean serverStarting(Object server)
     {
-        modController.distributeStateMessage(LoaderState.SERVER_STARTING, server);
-        modController.transition(LoaderState.SERVER_STARTING, false);
+        lifecycle().run(Milestone.WORLD_LOADED, (MinecraftServer) server);
         return true;
     }
 
     public void serverStarted()
     {
-        modController.distributeStateMessage(LoaderState.SERVER_STARTED);
-        modController.transition(LoaderState.SERVER_STARTED, false);
+        lifecycle().run(Milestone.SERVER_READY, FMLCommonHandler.instance().getMinecraftServerInstance());
     }
 
     public void serverStopping()
     {
-        modController.distributeStateMessage(LoaderState.SERVER_STOPPING);
-        modController.transition(LoaderState.SERVER_STOPPING, false);
+        lifecycle().run(Milestone.SERVER_CLOSING, FMLCommonHandler.instance().getMinecraftServerInstance());
     }
 
     public BiMap<ModContainer, Object> getModObjectList()
     {
-        return modController.getModObjectList();
+        return lifecycle().objects();
     }
 
     public BiMap<Object, ModContainer> getReversedModObjectList()
@@ -783,40 +280,48 @@ public class Loader
     @Nullable
     public ModContainer activeModContainer()
     {
-        return modController != null ? modController.activeContainer() : null;
+        ForgeLifecycle lifecycle = ForgeLifecycle.current();
+        return lifecycle != null ? lifecycle.activeMod() : null;
     }
 
     public boolean isInState(LoaderState state)
     {
-        return modController.isInState(state);
+        return lifecycle().state() == state;
     }
 
     public MinecraftDummyContainer getMinecraftModContainer()
     {
-        return minecraft;
+        return ModLoading.minecraft();
     }
 
     public boolean hasReachedState(LoaderState state)
     {
-        return modController != null ? modController.hasReachedState(state) : false;
+        ForgeLifecycle lifecycle = ForgeLifecycle.current();
+        return lifecycle != null && lifecycle.hasReachedState(state);
     }
 
     public String getMCPVersionString()
     {
-        return String.format("MCP %s", mcpversion);
+        return String.format("MCP %s", ForgeVersion.mcpVersion);
     }
 
     public void serverStopped()
     {
-        modController.distributeStateMessage(LoaderState.SERVER_STOPPED);
-        modController.transition(LoaderState.SERVER_STOPPED, true);
-        modController.transition(LoaderState.AVAILABLE, true);
+        // the client may have dropped its server already when a world failed to open
+        MinecraftServer server = openedServer;
+        openedServer = null;
+        if (server == null)
+        {
+            server = FMLCommonHandler.instance().getMinecraftServerInstance();
+        }
+        lifecycle().run(Milestone.SERVER_CLOSED, server);
     }
 
     public boolean serverAboutToStart(Object server)
     {
-        modController.distributeStateMessage(LoaderState.SERVER_ABOUT_TO_START, server);
-        modController.transition(LoaderState.SERVER_ABOUT_TO_START, false);
+        MinecraftServer opened = (MinecraftServer) server;
+        openedServer = opened;
+        lifecycle().run(Milestone.SERVER_OPENING, opened);
         return true;
     }
 
@@ -849,143 +354,63 @@ public class Loader
 
     boolean checkRemoteModList(Map<String, String> modList, Side side)
     {
-        Set<String> remoteModIds = modList.keySet();
-        Set<String> localModIds = namedMods.keySet();
-
-        Set<String> difference = Sets.newLinkedHashSet(Sets.difference(localModIds, remoteModIds));
-        for (Iterator<String> iterator = difference.iterator(); iterator.hasNext();)
-        {
-            String missingRemotely = iterator.next();
-            ModState modState = modController.getModState(namedMods.get(missingRemotely));
-            if (modState == ModState.DISABLED)
-            {
-                iterator.remove();
-            }
-        }
-
-        if (!difference.isEmpty())
-            FMLLog.log.info("Attempting connection with missing mods {} at {}", difference, side);
-        return true;
+        return ModLoading.checkRemoteModList(modList, side);
     }
 
     public void fireRemapEvent(Map<ResourceLocation, Map<ResourceLocation, Integer[]>> remaps, boolean isFreezing)
     {
-        if (modController!=null)
+        ForgeLifecycle lifecycle = ForgeLifecycle.current();
+        if (lifecycle != null)
         {
-            modController.propogateStateMessage(new FMLModIdMappingEvent(remaps, isFreezing));
+            lifecycle.remap(new FMLModIdMappingEvent(remaps, isFreezing));
         }
     }
 
     public void runtimeDisableMod(String modId)
     {
-        ModContainer mc = namedMods.get(modId);
-        Disableable disableable = mc.canBeDisabled();
-        if (disableable == Disableable.NEVER)
-        {
-            FMLLog.log.info("Cannot disable mod {} - it is never allowed to be disabled", modId);
-            return;
-        }
-        if (disableable == Disableable.DEPENDENCIES)
-        {
-            FMLLog.log.info("Cannot disable mod {} - there are dependent mods that require its presence", modId);
-            return;
-        }
-        if (disableable == Disableable.YES)
-        {
-            FMLLog.log.info("Runtime disabling mod {}", modId);
-            modController.disableMod(mc);
-            List<ModContainer> localmods = Lists.newArrayList(mods);
-            localmods.remove(mc);
-            mods = ImmutableList.copyOf(localmods);
-        }
-
-        try
-        {
-            Properties props = new Properties();
-            try (Reader reader = new InputStreamReader(new FileInputStream(forcedModFile), StandardCharsets.UTF_8))
-            {
-                props.load(reader);
-            }
-            props.put(modId, "false");
-            try (Writer writer = new OutputStreamWriter(new FileOutputStream(forcedModFile), StandardCharsets.UTF_8))
-            {
-                props.store(writer, null);
-            }
-        }
-        catch (Exception e)
-        {
-            FMLLog.log.info("An error occurred writing the fml mod states file, your disabled change won't persist", e);
-        }
+        FMLLog.log.warn("Ignoring the request to disable mod {}, because Forge's mod disabling is gone", modId);
     }
 
     public void loadingComplete()
     {
-        ProgressManager.pop(progressBar);
-        progressBar = null;
-    }
-
-    private ListMultimap<String,ArtifactVersion> injectedBefore = ArrayListMultimap.create();
-    private ListMultimap<String,ArtifactVersion> injectedAfter = ArrayListMultimap.create();
-
-    private void readInjectedDependencies()
-    {
-        File injectedDepFile = new File(getConfigDir(),"injectedDependencies.json");
-        if (!injectedDepFile.exists())
-        {
-            FMLLog.log.debug("File {} not found. No dependencies injected", injectedDepFile.getAbsolutePath());
-            return;
-        }
-        JsonElement injectedDeps;
-        try
-        {
-            try (Reader reader = new InputStreamReader(new FileInputStream(injectedDepFile), StandardCharsets.UTF_8))
-            {
-                injectedDeps = JsonParser.parseReader(reader);
-            }
-            for (JsonElement el : injectedDeps.getAsJsonArray())
-            {
-                JsonObject jo = el.getAsJsonObject();
-                String modId = jo.get("modId").getAsString();
-                JsonArray deps = jo.get("deps").getAsJsonArray();
-                for (JsonElement dep : deps)
-                {
-                    JsonObject depObj = dep.getAsJsonObject();
-                    String type = depObj.get("type").getAsString();
-                    if (type.equals("before")) {
-                        injectedBefore.put(modId, VersionParser.parseVersionReference(depObj.get("target").getAsString()));
-                    } else if (type.equals("after")) {
-                        injectedAfter.put(modId, VersionParser.parseVersionReference(depObj.get("target").getAsString()));
-                    } else {
-                        FMLLog.log.error("Invalid dependency type {}", type);
-                        throw new RuntimeException("Unable to parse type");
-                    }
-                }
-            }
-        } catch (Exception e)
-        {
-            FMLLog.log.error("Unable to parse {} - skipping", injectedDepFile);
-            FMLLog.log.throwing(Level.ERROR, e);
-            return;
-        }
-        FMLLog.log.debug("Loaded {} injected dependencies on modIds: {}", injectedBefore.size(), injectedBefore.keySet());
+        ModLoading.loadingComplete();
     }
 
     List<ArtifactVersion> getInjectedBefore(String modId)
     {
-        return injectedBefore.get(modId);
+        return injected(modId).dependants;
     }
+
     List<ArtifactVersion> getInjectedAfter(String modId)
     {
-        return injectedAfter.get(modId);
+        return injected(modId).dependencies;
+    }
+
+    private static DependencyParser.DependencyInfo injected(String modId)
+    {
+        SourceIndex index = SourceIndex.current();
+        String rules = index == null ? "" : index.mods().injected(modId);
+        return new DependencyParser(modId, FMLCommonHandler.instance().getSide()).parseDependencies(rules);
     }
 
     public final LoaderState getLoaderState()
     {
-        return modController != null ? modController.getState() : LoaderState.NOINIT;
+        ForgeLifecycle lifecycle = ForgeLifecycle.current();
+        return lifecycle != null ? lifecycle.state() : LoaderState.NOINIT;
     }
 
     public void setActiveModContainer(@Nullable ModContainer container)
     {
-        this.modController.forceActiveContainer(container);
+        lifecycle().setActive(container);
+    }
+
+    private static ForgeLifecycle lifecycle()
+    {
+        ForgeLifecycle lifecycle = ForgeLifecycle.current();
+        if (lifecycle == null)
+        {
+            throw new IllegalStateException("Mods have not started loading");
+        }
+        return lifecycle;
     }
 }

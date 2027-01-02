@@ -19,24 +19,43 @@
 
 package net.minecraftforge.fml.common.eventhandler;
 
+import static org.objectweb.asm.Type.getMethodDescriptor;
+
+import java.lang.annotation.Annotation;
+import java.lang.invoke.MethodHandle;
 import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
+import java.util.Objects;
 import java.util.function.Consumer;
 
+import com.cleanroommc.cleanroom.event.EventHooks.ListenerInfo;
+import com.cleanroommc.cleanroom.event.EventHooks.ListenerInterceptor;
+import com.cleanroommc.cleanroom.event.internal.ForgeCompiler;
+import com.cleanroommc.cleanroom.event.internal.Hooks;
+import com.cleanroommc.cleanroom.event.internal.ModEventContext;
+import com.cleanroommc.cleanroom.mod.forge.ForgeLifecycle;
+import com.cleanroommc.cleanroom.util.ExposeToUserdev;
 import net.minecraftforge.fml.common.ModContainer;
+import javax.annotation.Nullable;
 
-import org.apache.logging.log4j.ThreadContext;
-import org.objectweb.asm.Type;
-
+@ExposeToUserdev
 public class ASMEventHandler implements IEventListener
 {
-    private static final boolean GETCONTEXT = Boolean.parseBoolean(System.getProperty("fml.LogContext", "false"));
-
-    private final Consumer<Event> handler;
+    private final IEventListener handler;
     private final SubscribeEvent subInfo;
-    private final ModContainer owner;
-    private final String readable;
+
+    private ModContainer owner;
+    private String readable;
+    private Type filter = null;
+
+    private final boolean receiveCanceled;
+    // IContextSetter events run each listener as its mod
+    private final boolean setsOwner;
+    private final Class<?> eventType;
+    private final Object subscriber;
+
+    private volatile ListenerInfo info;
 
     @Deprecated
     public ASMEventHandler(Object target, Method method, ModContainer owner) throws Exception
@@ -46,41 +65,141 @@ public class ASMEventHandler implements IEventListener
 
     public ASMEventHandler(Object target, Method method, ModContainer owner, boolean isGeneric) throws Exception
     {
-        this.owner = owner;
-        subInfo = method.getAnnotation(SubscribeEvent.class);
-        readable = "ASM: " + target + " " + method.getName() + Type.getMethodDescriptor(method);
+        this(target, method, method, owner, isGeneric, method.getParameterTypes()[0]);
+    }
 
-        var rawHandler = EventListenerFactory.createRawListener(
-            method,
-            Modifier.isStatic(method.getModifiers()),
-            target
-        );
-        if (isGeneric && method.getGenericParameterTypes()[0] instanceof ParameterizedType parameterized) {
-            var filter = parameterized.getActualTypeArguments()[0];
-            this.handler = event -> {
-                if (filter == ((IGenericEvent<?>) event).getGenericType()) {
-                    rawHandler.accept(event);
-                }
-            };
-        } else {
-            this.handler = rawHandler;
-        }
+    /**
+     * @param source the method carrying the annotation
+     * @param callback the method to call, which overrides {@code source} when Forge's transformer would have made
+     *        {@code source} public
+     * @param eventType the registered event class, which a reflective registration may pass for a method taking
+     *        {@code Object}
+     */
+    ASMEventHandler(Object target, Method source, Method callback, ModContainer owner, boolean isGeneric,
+                    Class<?> eventType)
+    {
+        this(EventListenerFactory.createRawListener(callback, target),
+            Objects.requireNonNull(source.getDeclaredAnnotation(SubscribeEvent.class),
+                "Subscriber method must declare legacy @SubscribeEvent"), owner,
+            isGeneric && source.getGenericParameterTypes()[0] instanceof ParameterizedType parameterized
+                ? parameterized.getActualTypeArguments()[0] : null,
+            "ASM: " + target + " " + callback.getName() + getMethodDescriptor(callback), eventType, target);
+    }
+
+    /**
+     * A static subscriber the code index named.
+     */
+    ASMEventHandler(IEventListener handler, EventPriority priority, boolean receiveCanceled, ModContainer owner,
+                    @Nullable Type filter, String readable, Class<?> eventType, Class<?> subscriber)
+    {
+        // mods such as LootTweaker read subInfo by reflection, so a listener without the annotation carries its values
+        this(handler, new Synthetic(priority, receiveCanceled), owner, filter, readable, eventType, subscriber);
+    }
+
+    private ASMEventHandler(IEventListener handler, SubscribeEvent subInfo, ModContainer owner, @Nullable Type filter,
+                            String readable, Class<?> eventType, Object subscriber)
+    {
+        this.handler = handler;
+        this.subInfo = subInfo;
+        this.owner = owner;
+        this.filter = filter;
+        this.readable = readable;
+        this.receiveCanceled = subInfo.receiveCanceled();
+        this.setsOwner = IContextSetter.class.isAssignableFrom(eventType);
+        this.eventType = eventType;
+        this.subscriber = subscriber;
     }
 
     @Override
     public void invoke(Event event)
     {
-        if (GETCONTEXT)
-            ThreadContext.put("mod", owner == null ? "" : owner.getName());
-        if (handler != null)
+        if (prepareDelivery(event))
+            deliver(event);
+    }
+
+    /** Returns false when filtered out or already delivered through an interceptor. */
+    public boolean prepareDelivery(Event event)
+    {
+        if (Event.isCancelableAndCanceled(event) && !receiveCanceled
+            || filter != null && filter != ((IGenericEvent<?>) event).getGenericType())
+            return false;
+        ListenerInterceptor[] around = Hooks.interceptors();
+        if (around.length == 0)
+            return true;
+        invokeIntercepted(around, event);
+        return false;
+    }
+
+    private void deliver(Event event)
+    {
+        if (setsOwner)
         {
-            if (!event.isCancelable() || !event.isCanceled() || subInfo.receiveCanceled())
-            {
-                handler.accept(event);
-            }
+            invokeAsOwner(event);
+            return;
         }
-        if (GETCONTEXT)
-            ThreadContext.remove("mod");
+        if (!ModEventContext.LOG_CONTEXT)
+        {
+            handler.invoke(event);
+            return;
+        }
+        String previous = ModEventContext.swapLogMod(owner);
+        try
+        {
+            handler.invoke(event);
+        }
+        finally
+        {
+            ModEventContext.restoreLogMod(previous);
+        }
+    }
+
+    private void invokeIntercepted(ListenerInterceptor[] around, Event event)
+    {
+        ListenerInfo info = info();
+        Object[] states = Hooks.before(around, info, event);
+        try
+        {
+            deliver(event);
+        }
+        catch (Throwable failure)
+        {
+            Hooks.after(around, info, event, states, failure);
+            throw failure;
+        }
+        Hooks.after(around, info, event, states, null);
+    }
+
+    /** This handler as listener hooks see it. */
+    public ListenerInfo info()
+    {
+        ListenerInfo current = info;
+        if (current == null)
+            info = current = new ListenerInfo(eventType, ForgeCompiler.priority(getPriority()), owner, subscriber, readable);
+        return current;
+    }
+
+    /**
+     * The subscriber as a constant-foldable {@code (Event)void} handle, or null when each call needs this handler.
+     */
+    @Nullable
+    public MethodHandle directCallback()
+    {
+        return !setsOwner && !ModEventContext.LOG_CONTEXT && handler instanceof Handler raw ? raw.callback : null;
+    }
+
+    private void invokeAsOwner(Event event)
+    {
+        ForgeLifecycle.Slot slot = ModEventContext.slot();
+        ModContainer previous = ModEventContext.enter(slot, owner);
+        try
+        {
+            ((IContextSetter) event).setModContainer(owner);
+            handler.invoke(event);
+        }
+        finally
+        {
+            ModEventContext.exit(slot, previous);
+        }
     }
 
     public EventPriority getPriority()
@@ -91,5 +210,62 @@ public class ASMEventHandler implements IEventListener
     public String toString()
     {
         return readable;
+    }
+
+    /**
+     * Calls one subscriber. Mods such as RLTweaker read {@code instance} to find the subscriber object, as they did
+     * on the class Forge generated per subscriber.
+     */
+    public static final class Handler implements IEventListener, Consumer<Event>
+    {
+        static final int COMPILE_AFTER = 1024;
+
+        public final Object instance;
+        @Nullable
+        private final EventListenerFactory.Factory factory;
+        private final MethodHandle callback;
+
+        private Consumer<Event> compiled;
+        private int calls;
+
+        Handler(Object instance, @Nullable EventListenerFactory.Factory factory, MethodHandle callback)
+        {
+            this.instance = instance;
+            this.factory = factory;
+            this.callback = callback;
+        }
+
+        @Override
+        public void invoke(Event event)
+        {
+            Consumer<Event> listener = compiled;
+            if (listener != null)
+                listener.accept(event);
+            else
+                invokeCold(event);
+        }
+
+        private void invokeCold(Event event)
+        {
+            // Racing callers may bind twice. The generated consumer only has final fields.
+            if (factory != null && ++calls >= COMPILE_AFTER)
+                compiled = factory.compile(instance, callback);
+            EventListenerFactory.call(callback, event);
+        }
+
+        @Override
+        public void accept(Event event)
+        {
+            invoke(event);
+        }
+    }
+
+    private record Synthetic(EventPriority priority, boolean receiveCanceled) implements SubscribeEvent
+    {
+        @Override
+        public Class<? extends Annotation> annotationType()
+        {
+            return SubscribeEvent.class;
+        }
     }
 }

@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.network.play.client.CPacketChatMessage;
 import net.minecraftforge.common.ForgeHooks;
@@ -45,7 +46,7 @@ import net.minecraft.util.text.ITextComponent;
  * This event is fired on the {@link MinecraftForge#EVENT_BUS}.
  **/
 @Cancelable
-public class ServerChatEvent extends Event
+public class ServerChatEvent extends Event implements Cancellable
 {
     private final String message, username;
     private final EntityPlayerMP player;

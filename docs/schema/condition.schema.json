@@ -1,0 +1,371 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cleanroom condition",
+  "description": "One entry of the 'conditions' list in a Strata data or asset file. The file loads when every entry holds.",
+  "type": "object",
+  "required": [
+    "type"
+  ],
+  "properties": {
+    "type": {
+      "type": "string",
+      "pattern": "^[^:]*:.+$",
+      "anyOf": [
+        {
+          "enum": [
+            "forge:mod_loaded",
+            "forge:not",
+            "forge:and",
+            "forge:or",
+            "forge:false",
+            "minecraft:item_exists",
+            "cleanroom:mod",
+            "cleanroom:library",
+            "cleanroom:exists",
+            "cleanroom:config_value",
+            "cleanroom:label_empty",
+            "cleanroom:label_contains",
+            "cleanroom:dev",
+            "cleanroom:side",
+            "cleanroom:true"
+          ]
+        },
+        {
+          "description": "A type a mod registered."
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "const": "forge:mod_loaded"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "modid"
+        ],
+        "properties": {
+          "modid": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "const": "forge:not"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "value"
+        ],
+        "properties": {
+          "value": {
+            "$ref": "#"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "forge:and",
+              "forge:or"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "values"
+        ],
+        "properties": {
+          "values": {
+            "$ref": "#/$defs/list"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "const": "minecraft:item_exists"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "item"
+        ],
+        "properties": {
+          "item": {
+            "type": "string",
+            "description": "Takes the file's namespace when it has none."
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "const": "cleanroom:mod"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "$ref": "#/$defs/range"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "const": "cleanroom:library"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "key"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The library's Maven key."
+          },
+          "version": {
+            "$ref": "#/$defs/range"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "const": "cleanroom:exists"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "registry",
+          "id"
+        ],
+        "properties": {
+          "registry": {
+            "type": "string",
+            "description": "A registry name such as 'minecraft:items', or 'cleanroom:fluids'."
+          },
+          "id": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "const": "cleanroom:config_value"
+          }
+        }
+      },
+      "then": {
+        "oneOf": [
+          {
+            "required": [
+              "modid",
+              "key"
+            ],
+            "not": {
+              "required": [
+                "config"
+              ]
+            }
+          },
+          {
+            "required": [
+              "config"
+            ],
+            "not": {
+              "required": [
+                "modid"
+              ]
+            }
+          }
+        ],
+        "properties": {
+          "modid": {
+            "type": "string",
+            "description": "A mod with @Config classes."
+          },
+          "key": {
+            "type": "string",
+            "description": "A dot separated field path, such as 'general.enabled'."
+          },
+          "config": {
+            "type": "string",
+            "pattern": "^.+?::.+$",
+            "description": "<class>::<field path>, or <file in config/>::<category>.<property>."
+          },
+          "value": {
+            "type": [
+              "string",
+              "boolean",
+              "number"
+            ],
+            "default": true,
+            "description": "Compared with the config value, ignoring case."
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "const": "cleanroom:label_empty"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "label"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "default": "minecraft:item",
+            "description": "The id of the label kind."
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "const": "cleanroom:label_contains"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "label",
+          "value"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string",
+            "description": "An element or selector in the label kind."
+          },
+          "kind": {
+            "type": "string",
+            "default": "minecraft:item",
+            "description": "The id of the label kind."
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "const": "cleanroom:side"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "side"
+        ],
+        "properties": {
+          "side": {
+            "type": "string",
+            "enum": [
+              "client",
+              "server",
+              "dedicated",
+              "integrated"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "list": {
+      "type": "array",
+      "items": {
+        "$ref": "#"
+      }
+    },
+    "range": {
+      "type": "string",
+      "description": "A Maven range such as '[1.2,)' or '[1.0,2.0)'."
+    }
+  }
+}

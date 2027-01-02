@@ -19,6 +19,7 @@
 
 package net.minecraftforge.client.event;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -32,7 +33,7 @@ import javax.annotation.Nonnull;
  * Cancelling the event will prevent pushOutOfBlocks from being called.
  */
 @Cancelable
-public class PlayerSPPushOutOfBlocksEvent extends PlayerEvent
+public class PlayerSPPushOutOfBlocksEvent extends PlayerEvent implements Cancellable
 {
     private AxisAlignedBB entityBoundingBox;
 

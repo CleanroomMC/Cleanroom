@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common.asm.transformers;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.util.Iterator;
 import java.util.List;
 import java.util.ListIterator;
@@ -43,10 +45,13 @@ import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.ListMultimap;
 import com.google.common.collect.Sets;
 
+@Deprecated
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.mod.Mods")
 public class ModAPITransformer implements IClassTransformer {
 
     private static final boolean logDebugInfo = Boolean.parseBoolean(System.getProperty("fml.debugAPITransformer", "false"));
-    private ListMultimap<String, ASMData> optionals;
+
+    private volatile ListMultimap<String, ASMData> optionals;
 
     @Override
     public byte[] transform(String name, String transformedName, byte[] basicClass)
@@ -90,7 +95,8 @@ public class ModAPITransformer implements IClassTransformer {
         }
         if (logDebugInfo) FMLLog.log.trace("Optional removal - class {} processed", name);
 
-        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        // Stripping removes whole methods and interfaces, so no code changes
+        ClassWriter writer = new ClassWriter(0);
         classNode.accept(writer);
         return writer.toByteArray();
     }
@@ -137,7 +143,7 @@ public class ModAPITransformer implements IClassTransformer {
             for (Iterator<MethodNode> iterator = classNode.methods.iterator(); iterator.hasNext();)
             {
                 MethodNode node = iterator.next();
-                if (node.desc.contains(ifaceName))
+                if (node.desc.contains('L' + ifaceName + ';') || node.desc.contains('L' + ifaceName + '$'))
                 {
                     if (logDebugInfo) FMLLog.log.debug("Optional removal - interface {} - stripping method containing reference {}", interfaceName, node.name);
                     iterator.remove();
@@ -153,13 +159,14 @@ public class ModAPITransformer implements IClassTransformer {
 
     public void initTable(ASMDataTable dataTable)
     {
-        optionals = ArrayListMultimap.create();
+        ListMultimap<String, ASMData> table = ArrayListMultimap.create();
         Set<ASMData> interfaceLists = dataTable.getAll("net.minecraftforge.fml.common.Optional$InterfaceList");
-        addData(unpackInterfaces(interfaceLists));
+        addData(table, unpackInterfaces(interfaceLists));
         Set<ASMData> interfaces = dataTable.getAll("net.minecraftforge.fml.common.Optional$Interface");
-        addData(interfaces);
+        addData(table, interfaces);
         Set<ASMData> methods = dataTable.getAll("net.minecraftforge.fml.common.Optional$Method");
-        addData(methods);
+        addData(table, methods);
+        optionals = table;
     }
 
     private Set<ASMData> unpackInterfaces(Set<ASMData> packedInterfaces)
@@ -178,11 +185,11 @@ public class ModAPITransformer implements IClassTransformer {
 
         return result;
     }
-    private void addData(Set<ASMData> interfaces)
+    private static void addData(ListMultimap<String, ASMData> table, Set<ASMData> interfaces)
     {
         for (ASMData data : interfaces)
         {
-            optionals.put(data.getClassName(),data);
+            table.put(data.getClassName(),data);
         }
     }
 

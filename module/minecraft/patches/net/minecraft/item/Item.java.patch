@@ -57,18 +57,18 @@
      }
  
      protected RayTraceResult rayTrace(World worldIn, EntityPlayer playerIn, boolean useLiquids) {
-@@ -381,8 +381,8 @@
+@@ -380,8 +380,8 @@
+         float f5 = MathHelper.sin(-f * (float) (Math.PI / 180.0));
          float f6 = f3 * f4;
-         float f7 = f5;
-         float f8 = f2 * f4;
+         float f7 = f2 * f4;
 -        double d3 = 5.0;
--        Vec3d vec3d1 = vec3d.add(f6 * 5.0, f7 * 5.0, f8 * 5.0);
+-        Vec3d vec3d1 = vec3d.add(f6 * 5.0, f5 * 5.0, f7 * 5.0);
 +        double d3 = playerIn.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getAttributeValue();
-+        Vec3d vec3d1 = vec3d.add(f6 * d3, f7 * d3, f8 * d3);
++        Vec3d vec3d1 = vec3d.add(f6 * d3, f5 * d3, f7 * d3);
          return worldIn.rayTraceBlocks(vec3d, vec3d1, useLiquids, !useLiquids, false);
      }
  
-@@ -399,6 +399,9 @@
+@@ -398,6 +398,9 @@
      }
  
      protected boolean isInCreativeTab(CreativeTabs targetTab) {
@@ -78,7 +78,7 @@
          CreativeTabs creativetabs = this.getCreativeTab();
          return creativetabs != null && (targetTab == CreativeTabs.SEARCH || targetTab == creativetabs);
      }
-@@ -435,11 +438,722 @@
+@@ -434,11 +437,724 @@
          return false;
      }
  
@@ -780,6 +780,8 @@
 +    @Nullable
 +    private net.minecraft.client.renderer.tileentity.TileEntityItemStackRenderer teisr;
 +
++    final boolean eagerCapabilities = com.cleanroommc.cleanroom.common.item.StackCapabilities.eager(this.getClass());
++
 +    /**
 +     * @return This Item's renderer, or the default instance if it does not have one.
 +     */
@@ -802,7 +804,7 @@
      public static void registerItems() {
          registerItemBlock(Blocks.AIR, new ItemAir(Blocks.AIR));
          registerItemBlock(Blocks.STONE, new ItemMultiTexture(Blocks.STONE, Blocks.STONE, new ItemMultiTexture.Mapper() {
-@@ -999,6 +1713,8 @@
+@@ -998,6 +1714,8 @@
          private final float attackDamage;
          /** Defines the natural enchantability factor of the material. */
          private final int enchantability;
@@ -811,7 +813,7 @@
  
          ToolMaterial(int harvestLevel, int maxUses, float efficiency, float damageVsEntity, int enchantability) {
              this.harvestLevel = harvestLevel;
-@@ -1033,6 +1749,7 @@
+@@ -1032,6 +1750,7 @@
              return this.enchantability;
          }
  
@@ -819,8 +821,15 @@
          public Item getRepairItem() {
              if (this == WOOD) {
                  return Item.getItemFromBlock(Blocks.PLANKS);
-@@ -1046,5 +1763,19 @@
-                 return this == DIAMOND ? Items.DIAMOND : null;
+@@ -1041,11 +1760,23 @@
+                 return Items.GOLD_INGOT;
+             } else if (this == IRON) {
+                 return Items.IRON_INGOT;
+-            } else if (this == DIAMOND) {
+-                return Items.DIAMOND;
+             } else {
+-                return null;
++                return this == DIAMOND ? Items.DIAMOND : null;
              }
          }
 +

@@ -22,17 +22,13 @@ package net.minecraftforge.fml.common.launcher;
 import java.io.File;
 import java.util.List;
 
-import com.cleanroommc.cleanmix.service.CleanMixService;
 import net.minecraft.launchwrapper.ITweaker;
 import net.minecraft.launchwrapper.LaunchClassLoader;
-import net.minecraftforge.fml.common.FMLLog;
-import net.minecraftforge.fml.common.Loader;
-import net.minecraftforge.fml.common.asm.transformers.DeobfuscationTransformer;
-import net.minecraftforge.fml.relauncher.CoreModManager;
-import net.minecraftforge.fml.relauncher.FMLInjectionData;
-import org.spongepowered.asm.service.MixinService;
-import top.outlands.foundation.TransformerDelegate;
 
+/**
+ * Does nothing. The boot chain registers the rename, access transformers and redirects itself.
+ * This class stays so that mods naming it still link.
+ */
 public class FMLDeobfTweaker implements ITweaker {
     @Override
     public void acceptOptions(List<String> args, File gameDir, File assetsDir, String profile)
@@ -42,41 +38,6 @@ public class FMLDeobfTweaker implements ITweaker {
     @Override
     public void injectIntoClassLoader(LaunchClassLoader classLoader)
     {
-        // Deobfuscation transformer, always last, and the access transformer tweaker as well
-        TransformerDelegate.registerRenameTransformer(new DeobfuscationTransformer());
-        // Add all the access transformers now as well
-        for (String transformer : CoreModManager.getAccessTransformers())
-        {
-            classLoader.registerTransformer(transformer);
-        }
-        classLoader.registerTransformer("net.minecraftforge.fml.common.asm.transformers.ModAccessTransformer");
-        classLoader.registerTransformer("net.minecraftforge.fml.common.asm.transformers.ItemStackTransformer");
-        classLoader.registerTransformer("net.minecraftforge.fml.common.asm.transformers.ItemBlockTransformer");
-        classLoader.registerTransformer("net.minecraftforge.fml.common.asm.transformers.ItemBlockSpecialTransformer");
-        classLoader.registerTransformer("net.minecraftforge.fml.common.asm.transformers.PotionEffectTransformer");
-
-        ((CleanMixService) MixinService.getService()).transitionToInit();
-
-        try
-        {
-            FMLLog.log.debug("Validating minecraft");
-            Loader.injectData(FMLInjectionData.data());
-            Loader.instance();
-            /*
-            Class<?> loaderClazz = Class.forName("net.minecraftforge.fml.common.Loader", true, classLoader);
-            Method m = loaderClazz.getMethod("injectData", Object[].class);
-            m.invoke(null, (Object)FMLInjectionData.data());
-            m = loaderClazz.getMethod("instance");
-            m.invoke(null);
-            */
-            FMLLog.log.debug("Minecraft validated, launching...");
-        }
-        catch (Exception e)
-        {
-            // Load in the Loader, make sure he's ready to roll - this will initialize most of the rest of minecraft here
-            FMLLog.log.fatal("A CRITICAL PROBLEM OCCURRED INITIALIZING MINECRAFT - LIKELY YOU HAVE AN INCORRECT VERSION FOR THIS FML");
-            throw new RuntimeException(e);
-        }
     }
 
     @Override

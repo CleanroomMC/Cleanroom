@@ -1,0 +1,10 @@
+--- original/net/minecraft/advancements/FunctionManager.java
++++ modified/net/minecraft/advancements/FunctionManager.java
+@@ -150,6 +150,7 @@
+     }
+ 
+     private void loadFunctions() {
++        if (com.cleanroommc.cleanroom.strata.VanillaFunctions.load(this, this.functions)) return;
+         if (this.functionDir != null) {
+             this.functionDir.mkdirs();
+ 

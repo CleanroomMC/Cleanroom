@@ -1,0 +1,18 @@
+# Legacy transformers whose output the class cache may keep, read by Verdicts.
+# <transformer class> <mod versions, a Maven range or *> [what else it reads]
+# What else it reads is files relative to the game directory, or instance inputs as @name, such as @configs.
+#
+# A transformer belongs here when its output depends only on its input, the cleanroom, mods and classes instance
+# inputs, and the files listed, and when skipping it on a cache hit leaves no state behind that anything reads.
+# Evidence is a stable probe (cleanroom.loader.cache.probe=true) over two launches, and reading the transformer.
+
+# Shipped by Cleanroom, so the cleanroom input covers their code
+net.minecraftforge.fml.common.asm.transformers.SideTransformer *
+net.minecraftforge.fml.common.asm.transformers.SoundEngineFixTransformer *
+zone.rong.mixinbooter.fb.MixinSquared *
+
+# Third-party, from DJ2 on 2026-12-01: stable over two probed launches, transform reaches no static write, file,
+# class load or environment read, and the config it reads is known. Avoid @configs, since any config edit then misses
+# every run the transformer is in, Mixin's included.
+com.github.vfyjxf.jeiutilities.asm.JeiUtilitiesClassTransformer [0.2.15] config/jeiutilities.cfg
+thecodex6824.thaumicaugmentation.core.TATransformer [1.12.2-2.1.14] config/thaumicaugmentation.cfg

@@ -19,6 +19,8 @@
 
 package net.minecraftforge.server;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.lang.ref.WeakReference;
 import java.util.Map;
 
@@ -34,6 +36,7 @@ import net.minecraftforge.server.timings.TimeTracker;
  * @see net.minecraftforge.server.timings.TimeTracker
  */
 @Deprecated
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.profiler.Profiler")
 public class ForgeTimeTracker {
     /**
      * @deprecated To be removed in 1.13 - Implementation has been moved

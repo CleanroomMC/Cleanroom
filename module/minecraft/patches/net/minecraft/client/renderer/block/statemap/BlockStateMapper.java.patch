@@ -1,0 +1,43 @@
+--- original/net/minecraft/client/renderer/block/statemap/BlockStateMapper.java
++++ modified/net/minecraft/client/renderer/block/statemap/BlockStateMapper.java
+@@ -27,7 +27,11 @@
+     }
+ 
+     public Map<IBlockState, ModelResourceLocation> putAllStateModelLocations() {
+-        Map<IBlockState, ModelResourceLocation> map = Maps.newIdentityHashMap();
++        int states = 0;
++        for (Block block : Block.REGISTRY) {
++            states += block.getBlockState().getValidStates().size();
++        }
++        Map<IBlockState, ModelResourceLocation> map = new java.util.IdentityHashMap<>(states);
+ 
+         for (Block block : Block.REGISTRY) {
+             map.putAll(this.getVariants(block));
+@@ -46,7 +50,7 @@
+             } else {
+                 Set<ResourceLocation> set = Sets.newHashSet();
+ 
+-                for (ModelResourceLocation modelresourcelocation : istatemapper.putStateModelLocations(blockIn).values()) {
++                for (ModelResourceLocation modelresourcelocation : this.getVariants(blockIn).values()) {
+                     set.add(new ResourceLocation(modelresourcelocation.getNamespace(), modelresourcelocation.getPath()));
+                 }
+ 
+@@ -56,8 +60,17 @@
+     }
+ 
+     public Map<IBlockState, ModelResourceLocation> getVariants(Block blockIn) {
++        IStateMapper istatemapper = this.blockStateMap.get(blockIn);
+         return this.setBuiltInBlocks.contains(blockIn)
+             ? Collections.emptyMap()
+-            : MoreObjects.firstNonNull(this.blockStateMap.get(blockIn), new DefaultStateMapper()).putStateModelLocations(blockIn);
++            : istatemapper == null ? com.cleanroommc.cleanroom.strata.client.StateVariants.defaults(blockIn) : com.cleanroommc.cleanroom.strata.client.StateVariants.own(blockIn, istatemapper.putStateModelLocations(blockIn));
+     }
++
++    /**
++     * What maps the block's states, which is its own mapper, null for the default one, or this for a built-in block.
++     */
++    @javax.annotation.Nullable
++    public Object mapping(Block blockIn) {
++        return this.setBuiltInBlocks.contains(blockIn) ? this : this.blockStateMap.get(blockIn);
++    }
+ }

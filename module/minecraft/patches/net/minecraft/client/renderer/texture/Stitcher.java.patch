@@ -1,48 +1,73 @@
 --- original/net/minecraft/client/renderer/texture/Stitcher.java
 +++ modified/net/minecraft/client/renderer/texture/Stitcher.java
-@@ -49,21 +49,27 @@
-     public void doStitch() {
-         Stitcher.Holder[] astitcher$holder = this.setStitchHolders.toArray(new Stitcher.Holder[this.setStitchHolders.size()]);
-         Arrays.sort(astitcher$holder);
-+        net.minecraftforge.fml.common.ProgressManager.ProgressBar bar = net.minecraftforge.fml.common.ProgressManager.push("Texture stitching", astitcher$holder.length);
+@@ -21,6 +21,7 @@
+     private final int maxHeight;
+     /** Max size (width or height) of a single tile */
+     private final int maxTileDimension;
++    private List<TextureAtlasSprite> packedSprites = java.util.Collections.emptyList();
  
-         for (Stitcher.Holder stitcher$holder : astitcher$holder) {
-+            bar.step(stitcher$holder.getAtlasSprite().getIconName());
-             if (!this.allocateSlot(stitcher$holder)) {
-                 String s = String.format(
+     public Stitcher(int maxWidthIn, int maxHeightIn, int maxTileDimensionIn, int mipmapLevelStitcherIn) {
+         this.mipmapLevelStitcher = mipmapLevelStitcherIn;
+@@ -47,44 +48,14 @@
+     }
+ 
+     public void doStitch() {
+-        Stitcher.Holder[] astitcher$holder = this.setStitchHolders.toArray(new Stitcher.Holder[this.setStitchHolders.size()]);
+-        Arrays.sort(astitcher$holder);
+-
+-        for (Stitcher.Holder stitcher$holder : astitcher$holder) {
+-            if (!this.allocateSlot(stitcher$holder)) {
+-                String s = String.format(
 -                    "Unable to fit: %s - size: %dx%d - Maybe try a lowerresolution resourcepack?",
 -                    stitcher$holder.getAtlasSprite().getIconName(),
 -                    stitcher$holder.getAtlasSprite().getIconWidth(),
 -                    stitcher$holder.getAtlasSprite().getIconHeight()
 -                );
-+                               "Unable to fit: %s - size: %dx%d - Maybe try a lowerresolution resourcepack?",
-+                               stitcher$holder.getAtlasSprite().getIconName(),
-+                               stitcher$holder.getAtlasSprite().getIconWidth(),
-+                               stitcher$holder.getAtlasSprite().getIconHeight()
-+                           );
-+               net.minecraftforge.fml.common.FMLLog.log.info(s);
-+                for (Stitcher.Holder h : astitcher$holder)
-+                    net.minecraftforge.fml.common.FMLLog.log.info("  {}", h);
-                 throw new StitcherException(stitcher$holder, s);
-             }
-         }
- 
-         this.currentWidth = MathHelper.smallestEncompassingPowerOfTwo(this.currentWidth);
-         this.currentHeight = MathHelper.smallestEncompassingPowerOfTwo(this.currentHeight);
-+        net.minecraftforge.fml.common.ProgressManager.pop(bar);
+-                throw new StitcherException(stitcher$holder, s);
+-            }
+-        }
+-
+-        this.currentWidth = MathHelper.smallestEncompassingPowerOfTwo(this.currentWidth);
+-        this.currentHeight = MathHelper.smallestEncompassingPowerOfTwo(this.currentHeight);
++        com.cleanroommc.cleanroom.strata.client.AtlasPacker.Packed packed = com.cleanroommc.cleanroom.strata.client.AtlasPacker.pack(this.setStitchHolders, this.maxWidth, this.maxHeight);
++        this.currentWidth = packed.width();
++        this.currentHeight = packed.height();
++        this.packedSprites = packed.sprites();
      }
  
      public List<TextureAtlasSprite> getStichSlots() {
-@@ -132,7 +138,7 @@
-         boolean flag4 = flag2 && l != j1;
-         boolean flag;
-         if (flag3 ^ flag4) {
--            flag = flag3;
-+            flag = !flag3 && flag1; //Forge: Fix stitcher not expanding entire height before growing width, and {potentially} growing larger then the max size.
-         } else {
-             flag = flag1 && k <= l;
-         }
-@@ -206,7 +212,7 @@
+-        List<Stitcher.Slot> list = Lists.newArrayList();
+-
+-        for (Stitcher.Slot stitcher$slot : this.stitchSlots) {
+-            stitcher$slot.getAllStitchSlots(list);
+-        }
+-
+-        List<TextureAtlasSprite> list1 = Lists.newArrayList();
+-
+-        for (Stitcher.Slot stitcher$slot1 : list) {
+-            Stitcher.Holder stitcher$holder = stitcher$slot1.getStitchHolder();
+-            TextureAtlasSprite textureatlassprite = stitcher$holder.getAtlasSprite();
+-            textureatlassprite.initSprite(
+-                this.currentWidth, this.currentHeight, stitcher$slot1.getOriginX(), stitcher$slot1.getOriginY(), stitcher$holder.isRotated()
+-            );
+-            list1.add(textureatlassprite);
+-        }
+-
+-        return list1;
++        return Lists.newArrayList(this.packedSprites);
+     }
+ 
+     private static int getMipmapDimension(int p_147969_0_, int p_147969_1_) {
+@@ -131,7 +102,7 @@
+             boolean flag4 = flag2 && l != j1;
+             boolean flag;
+             if (flag3 ^ flag4) {
+-                flag = flag3;
++                flag = !flag3 && flag1; //Forge: Fix stitcher not expanding entire height before growing width, and {potentially} growing larger then the max size.
+             } else {
+                 flag = flag1 && k <= l;
+             }
+@@ -206,7 +177,7 @@
  
          @Override
          public String toString() {

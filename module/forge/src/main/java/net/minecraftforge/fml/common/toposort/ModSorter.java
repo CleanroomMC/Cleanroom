@@ -19,12 +19,15 @@
 
 package net.minecraftforge.fml.common.toposort;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import net.minecraftforge.fml.common.DummyModContainer;
+import net.minecraftforge.fml.common.FMLLog;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ModAPIManager;
 import net.minecraftforge.fml.common.ModContainer;
@@ -37,12 +40,12 @@ import com.google.common.collect.Maps;
  * @author cpw
  *
  */
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.mod.Mods")
 public class ModSorter
 {
     private DirectedGraph<ModContainer> modGraph;
 
     private ModContainer beforeAll = new DummyModContainer("BeforeAll");
-    private ModContainer afterAll = new DummyModContainer("AfterAll");
     private ModContainer before = new DummyModContainer("Before");
     private ModContainer after = new DummyModContainer("After");
 
@@ -58,11 +61,9 @@ public class ModSorter
         modGraph = new DirectedGraph<ModContainer>();
         modGraph.addNode(beforeAll);
         modGraph.addNode(before);
-        modGraph.addNode(afterAll);
         modGraph.addNode(after);
         modGraph.addEdge(before, after);
         modGraph.addEdge(beforeAll, before);
-        modGraph.addEdge(after, afterAll);
 
         for (ModContainer mod : modList)
         {
@@ -78,67 +79,50 @@ public class ModSorter
                 modGraph.addEdge(mod, before);
                 continue;
             }
-            boolean preDepAdded = false;
-            boolean postDepAdded = false;
+            modGraph.addEdge(before, mod);
+            modGraph.addEdge(mod, after);
 
             for (ArtifactVersion dep : mod.getDependencies())
             {
-                preDepAdded = true;
-
-                String modid = dep.getLabel();
-                if (modid.equals("*"))
-                {
-                    // We are "after" everything
-                    modGraph.addEdge(mod, afterAll);
-                    modGraph.addEdge(after, mod);
-                    postDepAdded = true;
+                if ("*".equals(dep.getLabel())) {
+                    wildcard(mod, "after");
+                    continue;
                 }
-                else
-                {
-                    modGraph.addEdge(before, mod);
-                    if (nameLookup.containsKey(modid) || Loader.isModLoaded(modid)) {
-                        modGraph.addEdge(nameLookup.get(modid), mod);
-                    }
+                ModContainer dependency = nameLookup.get(dep.getLabel());
+                if (dependency != null) {
+                    modGraph.addEdge(dependency, mod);
                 }
             }
 
             for (ArtifactVersion dep : mod.getDependants())
             {
-                postDepAdded = true;
-
                 String modid = dep.getLabel();
-                if (modid.equals("*"))
-                {
-                    // We are "before" everything
-                    modGraph.addEdge(beforeAll, mod);
-                    modGraph.addEdge(mod, before);
-                    preDepAdded = true;
+                if ("*".equals(modid)) {
+                    wildcard(mod, "before");
+                    continue;
                 }
-                else
-                {
-                    modGraph.addEdge(mod, after);
-                    if (Loader.isModLoaded(modid)) {
-                        modGraph.addEdge(mod, nameLookup.get(modid));
-                    }
+                ModContainer dependant = nameLookup.get(modid);
+                if (dependant != null && Loader.isModLoaded(modid)) {
+                    modGraph.addEdge(mod, dependant);
                 }
-            }
-
-            if (!preDepAdded)
-            {
-                modGraph.addEdge(before, mod);
-            }
-
-            if (!postDepAdded)
-            {
-                modGraph.addEdge(mod, after);
             }
         }
+    }
+
+    private static void wildcard(ModContainer mod, String order)
+    {
+        FMLLog.log.error(
+            "Mod '{}' ({}) asks to load {} every other mod with '{}:*'. Cleanroom does not support wildcard ordering, " +
+                "so the rule is dropped and only the mod's named dependencies order it. If the mod misbehaves because " +
+                "of its load order, report it to Cleanroom",
+            mod.getModId(), mod.getSource(), order, order
+        );
     }
 
     public List<ModContainer> sort()
     {
         List<ModContainer> sortedList = TopologicalSort.topologicalSort(modGraph);
-        sortedList.removeAll(Arrays.asList(new ModContainer[] {beforeAll, before, after, afterAll}));
+        sortedList.removeAll(Arrays.asList(new ModContainer[] {beforeAll, before, after}));
         return sortedList;
     }
 }

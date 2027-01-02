@@ -1,6 +1,42 @@
 --- original/net/minecraft/client/entity/EntityPlayerSP.java
 +++ modified/net/minecraft/client/entity/EntityPlayerSP.java
-@@ -141,6 +141,7 @@
+@@ -53,7 +53,6 @@
+ import net.minecraft.network.play.client.CPacketPlayer;
+ import net.minecraft.network.play.client.CPacketPlayerAbilities;
+ import net.minecraft.network.play.client.CPacketPlayerDigging;
+-import net.minecraft.network.play.client.CPacketRecipeInfo;
+ import net.minecraft.network.play.client.CPacketVehicleMove;
+ import net.minecraft.potion.Potion;
+ import net.minecraft.potion.PotionEffect;
+@@ -85,7 +84,6 @@
+ public class EntityPlayerSP extends AbstractClientPlayer {
+     public final NetHandlerPlayClient connection;
+     private final StatisticsManager statWriter;
+-    private final RecipeBook recipeBook;
+     private int permissionLevel = 0;
+     /** The last X position which was transmitted to the server, used to determine when the X position changes and needs to be re-trasmitted */
+     private double lastReportedPosX;
+@@ -129,18 +127,25 @@
+     private int autoJumpTime;
+     private boolean wasFallFlying;
+ 
+-    public EntityPlayerSP(Minecraft p_i47378_1_, World p_i47378_2_, NetHandlerPlayClient p_i47378_3_, StatisticsManager p_i47378_4_, RecipeBook p_i47378_5_) {
++    private final RecipeBook recipeBook;
++
++    public EntityPlayerSP(Minecraft mc, World world, NetHandlerPlayClient connection, StatisticsManager stats) {
++        this(mc, world, connection, stats, new RecipeBook());
++    }
++
++    public EntityPlayerSP(Minecraft p_i47378_1_, World p_i47378_2_, NetHandlerPlayClient p_i47378_3_, StatisticsManager p_i47378_4_, RecipeBook recipeBook) {
+         super(p_i47378_2_, p_i47378_3_.getGameProfile());
+         this.connection = p_i47378_3_;
+         this.statWriter = p_i47378_4_;
+-        this.recipeBook = p_i47378_5_;
+         this.mc = p_i47378_1_;
+         this.dimension = 0;
++        this.recipeBook = recipeBook;
+     }
+ 
      /** Called when the entity is attacked. */
      @Override
      public boolean attackEntityFrom(DamageSource source, float amount) {
@@ -8,7 +44,21 @@
          return false;
      }
  
-@@ -426,6 +427,13 @@
+@@ -402,12 +407,7 @@
+         return this.recipeBook;
+     }
+ 
+-    public void removeRecipeHighlight(IRecipe p_193103_1_) {
+-        if (this.recipeBook.isNew(p_193103_1_)) {
+-            this.recipeBook.markSeen(p_193103_1_);
+-            this.connection.sendPacket(new CPacketRecipeInfo(p_193103_1_));
+-        }
+-    }
++    public void removeRecipeHighlight(IRecipe recipe) {}
+ 
+     public int getPermissionLevel() {
+         return this.permissionLevel;
+@@ -426,6 +426,13 @@
          }
      }
  
@@ -22,41 +72,41 @@
      @Override
      protected boolean pushOutOfBlocks(double x, double y, double z) {
          if (this.noClip) {
-@@ -435,25 +443,28 @@
-         BlockPos blockpos = new BlockPos(x, y, z);
-         double d0 = x - blockpos.getX();
-         double d1 = z - blockpos.getZ();
--        if (!this.isOpenBlockSpace(blockpos)) {
+@@ -434,25 +441,28 @@
+             BlockPos blockpos = new BlockPos(x, y, z);
+             double d0 = x - blockpos.getX();
+             double d1 = z - blockpos.getZ();
+-            if (!this.isOpenBlockSpace(blockpos)) {
 +
-+        int entHeight = Math.max((int)Math.ceil(this.height), 1);
-+        boolean inTranslucentBlock = !this.isHeadspaceFree(blockpos, entHeight);
-+        if (inTranslucentBlock) {
-             int i = -1;
-             double d2 = 9999.0;
--            if (this.isOpenBlockSpace(blockpos.west()) && d0 < d2) {
-+            if (this.isHeadspaceFree(blockpos.west(), entHeight) && d0 < d2) {
-                 d2 = d0;
-                 i = 0;
-             }
++            int entHeight = Math.max((int)Math.ceil(this.height), 1);
++            boolean inTranslucentBlock = !this.isHeadspaceFree(blockpos, entHeight);
++            if (inTranslucentBlock) {
+                 int i = -1;
+                 double d2 = 9999.0;
+-                if (this.isOpenBlockSpace(blockpos.west()) && d0 < d2) {
++                if (this.isHeadspaceFree(blockpos.west(), entHeight) && d0 < d2) {
+                     d2 = d0;
+                     i = 0;
+                 }
  
--            if (this.isOpenBlockSpace(blockpos.east()) && 1.0 - d0 < d2) {
-+            if (this.isHeadspaceFree(blockpos.east(), entHeight) && 1.0D - d0 < d2) {
-                 d2 = 1.0 - d0;
-                 i = 1;
-             }
+-                if (this.isOpenBlockSpace(blockpos.east()) && 1.0 - d0 < d2) {
++                if (this.isHeadspaceFree(blockpos.east(), entHeight) && 1.0D - d0 < d2) {
+                     d2 = 1.0 - d0;
+                     i = 1;
+                 }
  
--            if (this.isOpenBlockSpace(blockpos.north()) && d1 < d2) {
-+            if (this.isHeadspaceFree(blockpos.north(), entHeight) && d1 < d2) {
-                 d2 = d1;
-                 i = 4;
-             }
+-                if (this.isOpenBlockSpace(blockpos.north()) && d1 < d2) {
++                if (this.isHeadspaceFree(blockpos.north(), entHeight) && d1 < d2) {
+                     d2 = d1;
+                     i = 4;
+                 }
  
--            if (this.isOpenBlockSpace(blockpos.south()) && 1.0 - d1 < d2) {
-+            if (this.isHeadspaceFree(blockpos.south(), entHeight) && 1.0D - d1 < d2) {
-                 d2 = 1.0 - d1;
-                 i = 5;
-             }
-@@ -481,7 +492,8 @@
+-                if (this.isOpenBlockSpace(blockpos.south()) && 1.0 - d1 < d2) {
++                if (this.isHeadspaceFree(blockpos.south(), entHeight) && 1.0D - d1 < d2) {
+                     d2 = 1.0 - d1;
+                     i = 5;
+                 }
+@@ -481,7 +491,8 @@
  
      /** Returns true if the block at the given BlockPos and the block above it are NOT full cubes. */
      private boolean isOpenBlockSpace(BlockPos pos) {
@@ -66,7 +116,7 @@
      }
  
      /** Set sprinting switch for Entity. */
-@@ -528,8 +540,13 @@
+@@ -528,8 +539,13 @@
  
      @Override
      public void playSound(SoundEvent soundIn, float volume, float pitch) {
@@ -82,7 +132,7 @@
      }
  
      /** Returns whether the entity is in a server world */
-@@ -754,6 +771,7 @@
+@@ -754,6 +770,7 @@
          float f = 0.8F;
          boolean flag2 = this.movementInput.moveForward >= 0.8F;
          this.movementInput.updatePlayerMoveState();
@@ -90,12 +140,12 @@
          this.mc.getTutorial().handleMovement(this.movementInput);
          if (this.isHandActive() && !this.isRiding()) {
              this.movementInput.moveStrafe *= 0.2F;
-@@ -769,10 +787,13 @@
+@@ -769,10 +786,13 @@
          }
  
          AxisAlignedBB axisalignedbb = this.getEntityBoundingBox();
 +        net.minecraftforge.client.event.PlayerSPPushOutOfBlocksEvent event = new net.minecraftforge.client.event.PlayerSPPushOutOfBlocksEvent(this, axisalignedbb);
-+        if(!net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event)) { axisalignedbb = event.getEntityBoundingBox();
++        if(!com.cleanroommc.cleanroom.event.Events.post(event)) { axisalignedbb = event.getEntityBoundingBox();
          this.pushOutOfBlocks(this.posX - this.width * 0.35, axisalignedbb.minY + 0.5, this.posZ + this.width * 0.35);
          this.pushOutOfBlocks(this.posX - this.width * 0.35, axisalignedbb.minY + 0.5, this.posZ - this.width * 0.35);
          this.pushOutOfBlocks(this.posX + this.width * 0.35, axisalignedbb.minY + 0.5, this.posZ - this.width * 0.35);
@@ -104,7 +154,7 @@
          boolean flag4 = this.getFoodStats().getFoodLevel() > 6.0F || this.capabilities.allowFlying;
          if (this.onGround
              && !flag1
-@@ -836,11 +857,11 @@
+@@ -836,11 +856,11 @@
              if (this.movementInput.sneak) {
                  this.movementInput.moveStrafe = (float)(this.movementInput.moveStrafe / 0.3);
                  this.movementInput.moveForward = (float)(this.movementInput.moveForward / 0.3);
@@ -118,7 +168,7 @@
              }
          }
  
-@@ -1029,4 +1050,16 @@
+@@ -1038,4 +1058,16 @@
              }
          }
      }

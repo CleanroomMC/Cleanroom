@@ -34,6 +34,8 @@ import net.minecraftforge.fml.common.ModContainer;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.relauncher.ReflectionHelper.UnknownConstructorException;
 
+import com.cleanroommc.cleanroom.common.registry.EntitySpawn;
+
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
@@ -59,6 +61,8 @@ public final class EntityEntryBuilder<E extends Entity>
     private final ModContainer mod;
     @Nullable private Class<? extends E> entity;
     @Nullable private Function<World, E> factory;
+    @Nullable private Function<EntitySpawn, ? extends E> spawnFactory;
+    private boolean vanillaSpawning;
     @Nullable private ResourceLocation id;
     private int network;
     @Nullable private String name;
@@ -120,6 +124,35 @@ public final class EntityEntryBuilder<E extends Entity>
     public final EntityEntryBuilder<E> factory(@Nonnull final Function<World, E> factory)
     {
         this.factory = checkNotNull(factory, "entity factory");
+        return this;
+    }
+
+    /**
+     * Sets the factory the client uses for an entity the server sent, in place of {@link #factory(Function)}.
+     * The entity gets its ids, position, rotation and data afterwards.
+     *
+     * @param factory The factory, given what the server sent
+     * @return This builder
+     * @throws NullPointerException If {@code factory} is {@code null}
+     */
+    @Nonnull
+    public final EntityEntryBuilder<E> spawnFactory(@Nonnull final Function<EntitySpawn, ? extends E> factory)
+    {
+        this.spawnFactory = checkNotNull(factory, "entity spawn factory");
+        return this;
+    }
+
+    /**
+     * Sends the entity to clients with Minecraft's own spawn packets, so {@link #spawnFactory(Function)} and
+     * {@link IEntityAdditionalSpawnData} don't apply. Minecraft only has packets for mobs and for subclasses
+     * of its own entities, and the client creates the latter as the entity they extend.
+     *
+     * @return This builder
+     */
+    @Nonnull
+    public final EntityEntryBuilder<E> vanillaSpawning()
+    {
+        this.vanillaSpawning = true;
         return this;
     }
 
@@ -253,6 +286,7 @@ public final class EntityEntryBuilder<E extends Entity>
      * @throws IllegalStateException If the entity id has not been provided
      * @throws IllegalStateException If the entity name has not been provided
      * @throws IllegalStateException If spawns have been provided for a non {@link EntityLiving}
+     * @throws IllegalStateException If both {@link #spawnFactory} and {@link #vanillaSpawning} have been used
      * @throws UnknownConstructorException If a {@link #factory} has not been provided
      *     and {@link #entity} does not have a constructor accepting {@link World}
      */
@@ -263,6 +297,7 @@ public final class EntityEntryBuilder<E extends Entity>
         checkState(this.id != null, "entity id not provided");
         checkState(this.name != null, "entity name not provided");
         if (this.spawns != null) checkState(EntityLiving.class.isAssignableFrom(EntityEntryBuilder.this.entity), "Cannot add spawns to a non-%s", EntityLiving.class.getSimpleName());
+        checkState(this.spawnFactory == null || !this.vanillaSpawning, "vanilla spawning never calls the spawn factory");
         final BuiltEntityEntry entry = new BuiltEntityEntry(this.entity, this.name);
         entry.factory = this.factory != null ? this.factory : new ConstructorFactory<E>(this.entity) {
             @Override
@@ -350,10 +385,13 @@ public final class EntityEntryBuilder<E extends Entity>
         private EntityRegistry.EntityRegistration createRegistration()
         {
             EntityEntryBuilder<E> builder = EntityEntryBuilder.this;
-            return EntityRegistry.instance().new EntityRegistration(
+            EntityRegistry.EntityRegistration registration = EntityRegistry.instance().new EntityRegistration(
                 builder.mod, builder.id, builder.entity, builder.name, builder.network,
                 builder.trackingRange, builder.trackingUpdateFrequency, builder.trackingVelocityUpdates, this.factory
             );
+            registration.spawnFactory = builder.spawnFactory;
+            registration.setCustomSpawning(null, builder.vanillaSpawning);
+            return registration;
         }
 
     }

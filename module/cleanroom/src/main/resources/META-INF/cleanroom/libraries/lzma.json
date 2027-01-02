@@ -1,0 +1,9 @@
+{
+  "maven": "lzma:lzma",
+  "name": "LZMA",
+  "summary": "LZMA compression for Java",
+  "description": "Forge reads its deobfuscation data with it.",
+  "requiredBy": [
+    "forge"
+  ]
+}

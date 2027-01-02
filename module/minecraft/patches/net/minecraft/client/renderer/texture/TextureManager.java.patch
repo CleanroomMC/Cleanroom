@@ -1,6 +1,17 @@
 --- original/net/minecraft/client/renderer/texture/TextureManager.java
 +++ modified/net/minecraft/client/renderer/texture/TextureManager.java
-@@ -109,16 +109,19 @@
+@@ -52,6 +52,10 @@
+     }
+ 
+     public boolean loadTexture(ResourceLocation textureLocation, ITextureObject textureObj) {
++        Boolean loaded = com.cleanroommc.cleanroom.strata.client.AsyncModelLoad.loadTexture(this, textureLocation, textureObj);
++        if (loaded != null) {
++            return loaded;
++        }
+         boolean flag = true;
+ 
+         try {
+@@ -109,22 +113,31 @@
      public void deleteTexture(ResourceLocation textureLocation) {
          ITextureObject itextureobject = this.getTexture(textureLocation);
          if (itextureobject != null) {
@@ -11,19 +22,26 @@
  
      @Override
      public void onResourceManagerReload(IResourceManager resourceManager) {
-+        net.minecraftforge.fml.common.ProgressManager.ProgressBar bar = net.minecraftforge.fml.common.ProgressManager.push("Reloading Texture Manager", this.mapTextureObjects.keySet().size(), true);
-         Iterator<Entry<ResourceLocation, ITextureObject>> iterator = this.mapTextureObjects.entrySet().iterator();
+-        Iterator<Entry<ResourceLocation, ITextureObject>> iterator = this.mapTextureObjects.entrySet().iterator();
++        // a texture's load and each frame the bar's listener draws may bind a texture for the first time, which adds it to the map
++        java.util.List<Entry<ResourceLocation, ITextureObject>> entries = new java.util.ArrayList<>(this.mapTextureObjects.entrySet());
++        net.minecraftforge.fml.common.ProgressManager.ProgressBar bar = net.minecraftforge.fml.common.ProgressManager.push("Reloading Texture Manager", entries.size(), true);
++        com.cleanroommc.cleanroom.strata.client.StandaloneTextures.preload(resourceManager, this.mapTextureObjects);
++        Iterator<Entry<ResourceLocation, ITextureObject>> iterator = entries.iterator();
  
          while (iterator.hasNext()) {
              Entry<ResourceLocation, ITextureObject> entry = iterator.next();
 +            bar.step(entry.getKey().toString());
              ITextureObject itextureobject = entry.getValue();
++            if (this.mapTextureObjects.get(entry.getKey()) != itextureobject) continue;
              if (itextureobject == TextureUtil.MISSING_TEXTURE) {
-                 iterator.remove();
-@@ -126,5 +129,6 @@
+-                iterator.remove();
++                this.mapTextureObjects.remove(entry.getKey());
+             } else {
                  this.loadTexture(entry.getKey(), itextureobject);
              }
          }
++        com.cleanroommc.cleanroom.strata.client.StandaloneTextures.clear();
 +        net.minecraftforge.fml.common.ProgressManager.pop(bar);
      }
  }

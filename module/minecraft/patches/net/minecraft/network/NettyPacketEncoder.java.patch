@@ -1,11 +1,14 @@
 --- original/net/minecraft/network/NettyPacketEncoder.java
 +++ modified/net/minecraft/network/NettyPacketEncoder.java
-@@ -41,7 +41,7 @@
-         try {
-             p_encode_2_.writePacketData(packetbuffer);
-         } catch (Throwable throwable) {
--            LOGGER.error(throwable);
-+            throw throwable; // Forge: throw this instead of logging it, to prevent corrupt packets from being sent to the client where they are much harder to debug.
+@@ -43,9 +43,10 @@
+                 try {
+                     p_encode_2_.writePacketData(packetbuffer);
+                 } catch (Throwable throwable) {
+-                    LOGGER.error(throwable);
++                    throw throwable; // Forge: throw this instead of logging it, to prevent corrupt packets from being sent to the client where they are much harder to debug.
+                 }
+             }
          }
++        com.cleanroommc.cleanroom.common.network.LargePacketHooks.split(p_encode_1_, this.direction, p_encode_3_);
      }
  }

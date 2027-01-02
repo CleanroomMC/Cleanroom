@@ -19,6 +19,9 @@
 
 package net.minecraftforge.fml.common.network;
 
+import com.cleanroommc.cleanroom.event.EventScope;
+import com.cleanroommc.cleanroom.event.Events;
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
 import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelHandlerContext;
 
@@ -50,6 +53,7 @@ import javax.annotation.Nullable;
  */
 public class FMLEventChannel {
     private EnumMap<Side, FMLEmbeddedChannel> channels;
+    private final EventScope events = Events.scope();
     private EventBus eventBus;
 
     /*
@@ -100,7 +104,20 @@ public class FMLEventChannel {
     FMLEventChannel(String name)
     {
         this.channels = NetworkRegistry.INSTANCE.newChannel(name, new NetworkEventFiringHandler(this));
-        this.eventBus = new EventBus();
+        this.eventBus = this.events.space().bus();
+    }
+
+    /**
+     * The scope this channel posts its {@link FMLNetworkEvent.CustomPacketEvent}s and
+     * {@link FMLNetworkEvent.CustomNetworkEvent}s in. The listeners in {@link Events} don't hear them.
+     *
+     * <pre>{@code
+     * channel.events().on(FMLNetworkEvent.ServerCustomPacketEvent.class).listen(this::received);
+     * }</pre>
+     */
+    public EventScope events()
+    {
+        return this.events;
     }
 
     /**
@@ -108,6 +125,7 @@ public class FMLEventChannel {
      *
      * @param object
      */
+    @HideFromUserdev(replacement = "FMLEventChannel.events()")
     public void register(Object object)
     {
         this.eventBus.register(object);
@@ -117,6 +135,7 @@ public class FMLEventChannel {
      * Unregister an event listener from the bus.
      * @param object
      */
+    @HideFromUserdev(replacement = "FMLEventChannel.events()")
     public void unregister(Object object)
     {
         this.eventBus.unregister(object);

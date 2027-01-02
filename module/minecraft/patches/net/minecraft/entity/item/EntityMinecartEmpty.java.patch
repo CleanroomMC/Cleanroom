@@ -8,4 +8,4 @@
 +
          if (player.isSneaking()) {
              return false;
-         }
+         } else if (this.isBeingRidden()) {

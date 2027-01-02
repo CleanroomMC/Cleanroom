@@ -1,0 +1,312 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cleanroom unify.json",
+  "description": "Unification rules, at data/<namespace>/unify.json. Files merge in layer order. Objects merge by key, and anything else replaces what was there. Elements are named 'ns:path:meta', or 'ns:path' for every meta.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "For editors. Cleanroom ignores it."
+    },
+    "schema": {
+      "$ref": "mod.schema.json#/$defs/schema"
+    },
+    "conditions": {
+      "$ref": "condition.schema.json#/$defs/list"
+    },
+    "remove": {
+      "const": true,
+      "description": "Drops the lower layers' file of this namespace."
+    },
+    "owners": {
+      "$ref": "#/$defs/strings",
+      "description": "Mod ids, highest first. Elements of other mods keep their order after them."
+    },
+    "resources": {
+      "$ref": "#/$defs/strings",
+      "description": "Names such as 'Copper'. With 'kinds', unifies the label of every ore name <kind><Resource> that exists."
+    },
+    "kinds": {
+      "$ref": "#/$defs/strings",
+      "description": "Ore name prefixes such as 'ingot' or 'dust'."
+    },
+    "resource_kinds": {
+      "type": "object",
+      "description": "More kinds for one resource.",
+      "additionalProperties": {
+        "$ref": "#/$defs/strings"
+      }
+    },
+    "labels": {
+      "$ref": "#/$defs/strings",
+      "description": "More item labels to unify, by id."
+    },
+    "exclude_resources": {
+      "$ref": "#/$defs/strings",
+      "description": "Resources that aren't unified."
+    },
+    "owners_by_label": {
+      "type": "object",
+      "description": "Owners for one label, over 'owners_by_kind' and 'owners'.",
+      "additionalProperties": {
+        "$ref": "#/$defs/strings"
+      }
+    },
+    "owners_by_kind": {
+      "type": "object",
+      "description": "Owners for one kind, over 'owners'.",
+      "additionalProperties": {
+        "$ref": "#/$defs/strings"
+      }
+    },
+    "main": {
+      "type": "object",
+      "description": "Label ids mapped to the element the label starts with, over its owners.",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "ignore": {
+      "$ref": "#/$defs/strings",
+      "description": "Elements never replaced. Takes no NBT test."
+    },
+    "keep_one": {
+      "type": "object",
+      "description": "Labels that keep only their main element and the elements of 'keep_one.owners'. 'all' defaults to false.",
+      "additionalProperties": false,
+      "properties": {
+        "all": {
+          "$ref": "#/$defs/all",
+          "default": false
+        },
+        "labels": {
+          "$ref": "#/$defs/strings"
+        },
+        "kinds": {
+          "$ref": "#/$defs/strings"
+        },
+        "resources": {
+          "$ref": "#/$defs/strings"
+        },
+        "owners": {
+          "$ref": "#/$defs/strings",
+          "description": "Mod ids whose elements stay."
+        }
+      }
+    },
+    "hide": {
+      "type": "object",
+      "description": "Labels whose other elements recipe viewers hide. 'all' defaults to true.",
+      "additionalProperties": false,
+      "properties": {
+        "all": {
+          "$ref": "#/$defs/all",
+          "default": true
+        },
+        "labels": {
+          "$ref": "#/$defs/strings"
+        },
+        "kinds": {
+          "$ref": "#/$defs/strings"
+        },
+        "resources": {
+          "$ref": "#/$defs/strings"
+        },
+        "items": {
+          "$ref": "#/$defs/strings",
+          "description": "Elements that stay visible."
+        }
+      }
+    },
+    "recipes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ignore": {
+          "$ref": "#/$defs/strings",
+          "description": "Crafting recipes left as they are, by id."
+        },
+        "ignore_namespaces": {
+          "$ref": "#/$defs/strings",
+          "description": "Crafting recipes left as they are, by namespace."
+        },
+        "remove": {
+          "$ref": "#/$defs/strings",
+          "description": "Crafting recipes dropped, by id."
+        },
+        "remove_patterns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "regex"
+          },
+          "description": "Crafting recipes dropped, by a Java regex over the whole id."
+        }
+      }
+    },
+    "furnace": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ignore_inputs": {
+          "$ref": "#/$defs/strings",
+          "description": "Inputs whose furnace recipes are left as they are."
+        },
+        "ignore_outputs": {
+          "$ref": "#/$defs/strings",
+          "description": "Outputs that aren't replaced."
+        }
+      }
+    },
+    "integrations": {
+      "type": "object",
+      "description": "Each integration is on unless listed as false.",
+      "additionalProperties": {
+        "type": "boolean"
+      },
+      "properties": {
+        "crafting": {
+          "type": "boolean"
+        },
+        "drops": {
+          "type": "boolean",
+          "default": false
+        },
+        "furnace": {
+          "type": "boolean"
+        },
+        "villager": {
+          "type": "boolean"
+        },
+        "jei": {
+          "type": "boolean"
+        },
+        "tconstruct": {
+          "type": "boolean"
+        },
+        "nuclearcraft": {
+          "type": "boolean"
+        },
+        "abyssal_craft": {
+          "type": "boolean"
+        },
+        "actually_additions": {
+          "type": "boolean"
+        },
+        "advanced_rocketry": {
+          "type": "boolean"
+        },
+        "advanced_solar_panels": {
+          "type": "boolean"
+        },
+        "applied_energistics_2": {
+          "type": "boolean"
+        },
+        "astral_sorcery": {
+          "type": "boolean"
+        },
+        "base_metals": {
+          "type": "boolean"
+        },
+        "blood_magic": {
+          "type": "boolean"
+        },
+        "chickens": {
+          "type": "boolean"
+        },
+        "draconic_evolution": {
+          "type": "boolean"
+        },
+        "embers": {
+          "type": "boolean"
+        },
+        "ender_io": {
+          "type": "boolean"
+        },
+        "forestry": {
+          "type": "boolean"
+        },
+        "forge_craft": {
+          "type": "boolean"
+        },
+        "gadgetry_core": {
+          "type": "boolean"
+        },
+        "gadgetry_machines": {
+          "type": "boolean"
+        },
+        "immersive_engineering": {
+          "type": "boolean"
+        },
+        "industrial_craft_2": {
+          "type": "boolean"
+        },
+        "industrial_craft_2_classic": {
+          "type": "boolean"
+        },
+        "industrial_foregoing": {
+          "type": "boolean"
+        },
+        "magneticraft": {
+          "type": "boolean"
+        },
+        "mekanism": {
+          "type": "boolean"
+        },
+        "railcraft": {
+          "type": "boolean"
+        },
+        "tech_reborn": {
+          "type": "boolean"
+        },
+        "thermal_expansion": {
+          "type": "boolean"
+        }
+      }
+    },
+    "replace_inputs": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "furnace",
+          "mekanism"
+        ]
+      },
+      "description": "Integrations that replace inputs as well as outputs."
+    },
+    "keep_duplicates": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "immersive_engineering"
+        ]
+      },
+      "description": "Integrations that keep recipes their unification made identical."
+    }
+  },
+  "dependentSchemas": {
+    "remove": {
+      "propertyNames": {
+        "enum": [
+          "remove",
+          "conditions",
+          "schema",
+          "$schema"
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "strings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "all": {
+      "type": "boolean",
+      "description": "true picks every unified label it doesn't list, false picks only those it lists."
+    }
+  }
+}

@@ -1,14 +1,14 @@
 --- original/net/minecraft/client/resources/ResourcePackRepository.java
 +++ modified/net/minecraft/client/resources/ResourcePackRepository.java
-@@ -240,7 +240,7 @@
+@@ -239,7 +239,7 @@
                      FileUtils.deleteQuietly(file1);
                      settablefuture.setException(p_onFailure_1_);
                  }
 -            });
 +            }, Runnable::run);
-             return this.downloadingPacks;
+             ListenableFuture listenablefuture = this.downloadingPacks;
+             return listenablefuture;
          } finally {
-             this.lock.unlock();
 @@ -248,8 +248,10 @@
      }
  

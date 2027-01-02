@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -27,6 +29,7 @@ import java.util.Map;
 import com.google.common.collect.Maps;
 import net.minecraftforge.fml.relauncher.Side;
 
+@HideFromUserdev(replacement = "mod.json and com.cleanroommc.cleanroom.mod.Mod")
 public interface ILanguageAdapter {
     Object getNewInstance(FMLModContainer container, Class<?> objectClass, ClassLoader classLoader, Method factoryMarkedAnnotation) throws Exception;
     boolean supportsStatics();

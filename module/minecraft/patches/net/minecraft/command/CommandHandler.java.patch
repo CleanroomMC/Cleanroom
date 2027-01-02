@@ -5,7 +5,7 @@
                  sender.sendMessage(textcomponenttranslation1);
              } else if (icommand.checkPermission(this.getServer(), sender)) {
 +                net.minecraftforge.event.CommandEvent event = new net.minecraftforge.event.CommandEvent(icommand, sender, astring);
-+                if (net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event)) {
++                if (com.cleanroommc.cleanroom.event.Events.post(event)) {
 +                    if (event.getException() != null) {
 +                        com.google.common.base.Throwables.throwIfUnchecked(event.getException());
 +                    }

@@ -10,7 +10,7 @@
 
 package com.cleanroommc.test.debug.client;
 
-import com.cleanroommc.client.input.mouse.MouseTurnEvent;
+import com.cleanroommc.cleanroom.client.input.mouse.MouseTurnEvent;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;

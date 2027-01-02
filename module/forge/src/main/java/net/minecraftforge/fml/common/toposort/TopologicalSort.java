@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common.toposort;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -44,6 +46,7 @@ import com.google.common.collect.Sets.SetView;
  * @author cpw
  *
  */
+@HideFromUserdev
 public class TopologicalSort
 {
     public static class DirectedGraph<T> implements Iterable<T>

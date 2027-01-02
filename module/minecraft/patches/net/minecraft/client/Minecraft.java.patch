@@ -11,15 +11,26 @@
  import net.minecraft.client.audio.MusicTicker;
  import net.minecraft.client.audio.SoundHandler;
  import net.minecraft.client.entity.EntityPlayerSP;
-@@ -66,7 +65,6 @@
- import net.minecraft.client.gui.recipebook.RecipeList;
+@@ -63,10 +62,8 @@
+ import net.minecraft.client.gui.chat.NarratorChatListener;
+ import net.minecraft.client.gui.inventory.GuiContainerCreative;
+ import net.minecraft.client.gui.inventory.GuiInventory;
+-import net.minecraft.client.gui.recipebook.RecipeList;
  import net.minecraft.client.gui.toasts.GuiToast;
  import net.minecraft.client.main.GameConfiguration;
 -import net.minecraft.client.multiplayer.GuiConnecting;
  import net.minecraft.client.multiplayer.PlayerControllerMP;
  import net.minecraft.client.multiplayer.ServerData;
  import net.minecraft.client.multiplayer.WorldClient;
-@@ -130,22 +128,11 @@
+@@ -122,7 +119,6 @@
+ import net.minecraft.client.tutorial.Tutorial;
+ import net.minecraft.client.util.ISearchTree;
+ import net.minecraft.client.util.ITooltipFlag;
+-import net.minecraft.client.util.RecipeBookClient;
+ import net.minecraft.client.util.SearchTree;
+ import net.minecraft.client.util.SearchTreeManager;
+ import net.minecraft.crash.CrashReport;
+@@ -130,22 +126,11 @@
  import net.minecraft.crash.ICrashReportDetail;
  import net.minecraft.creativetab.CreativeTabs;
  import net.minecraft.entity.Entity;
@@ -42,7 +53,15 @@
  import net.minecraft.nbt.NBTTagCompound;
  import net.minecraft.nbt.NBTTagList;
  import net.minecraft.nbt.NBTTagString;
-@@ -249,6 +236,8 @@
+@@ -160,7 +145,6 @@
+ import net.minecraft.server.MinecraftServer;
+ import net.minecraft.server.integrated.IntegratedServer;
+ import net.minecraft.server.management.PlayerProfileCache;
+-import net.minecraft.stats.RecipeBook;
+ import net.minecraft.stats.StatisticsManager;
+ import net.minecraft.tileentity.TileEntity;
+ import net.minecraft.tileentity.TileEntitySkull;
+@@ -249,6 +233,8 @@
      /** True if the player is connected to a realms server */
      private boolean connectedToRealms;
      private final Timer timer = new Timer(20.0F);
@@ -51,7 +70,7 @@
      /** Instance of PlayerUsageSnooper. */
      private final Snooper usageSnooper = new Snooper("client", this, MinecraftServer.getCurrentTimeMillis());
      public WorldClient world;
-@@ -363,6 +352,7 @@
+@@ -363,6 +349,7 @@
  
      public Minecraft(GameConfiguration gameConfig) {
          instance = this;
@@ -59,7 +78,7 @@
          this.gameDir = gameConfig.folderInfo.gameDir;
          this.fileAssets = gameConfig.folderInfo.assetsDir;
          this.fileResourcepacks = gameConfig.folderInfo.resourcePacksDir;
-@@ -375,7 +365,6 @@
+@@ -375,7 +362,6 @@
          this.sessionService = new YggdrasilAuthenticationService(this.proxy, UUID.randomUUID().toString()).createMinecraftSessionService();
          this.session = gameConfig.userInfo.session;
          LOGGER.info("Setting user: {}", this.session.getUsername());
@@ -67,27 +86,27 @@
          this.isDemo = gameConfig.gameInfo.isDemo;
          this.displayWidth = gameConfig.displayInfo.width > 0 ? gameConfig.displayInfo.width : 1;
          this.displayHeight = gameConfig.displayInfo.height > 0 ? gameConfig.displayInfo.height : 1;
-@@ -447,6 +436,7 @@
+@@ -447,6 +433,7 @@
  
      /** Starts the game: initializes the canvas, the title, the settings, etcetera. */
      private void init() throws IOException, LWJGLException {
-+        com.cleanroommc.client.sdl.SDL.ensureVideo();
++        com.cleanroommc.cleanroom.client.sdl.SDL.ensureVideo();
          this.gameSettings = new GameSettings(this, this.gameDir);
          this.creativeSettings = new CreativeSettings(this, this.gameDir);
          this.defaultResourcePacks.add(this.defaultResourcePack);
-@@ -455,8 +445,9 @@
+@@ -455,8 +442,9 @@
              this.displayWidth = this.gameSettings.overrideWidth;
              this.displayHeight = this.gameSettings.overrideHeight;
          }
 -
 -        LOGGER.info("LWJGL Version: {}", Sys.getVersion());
-+        com.cleanroommc.client.sdl.Window window = com.cleanroommc.client.sdl.SDL.createWindow().title("Cleanroom").size(this.displayWidth, this.displayHeight).resizable().vsync(this.gameSettings.enableVsync).openGL().build();
-+        com.cleanroommc.client.sdl.CleanroomWindowBridge.install(window);
++        com.cleanroommc.cleanroom.client.sdl.Window window = com.cleanroommc.cleanroom.client.sdl.SDL.createWindow().title("Cleanroom").size(this.displayWidth, this.displayHeight).resizable().vsync(this.gameSettings.enableVsync).openGL().build();
++        com.cleanroommc.cleanroom.client.sdl.CleanroomWindowBridge.install(window);
 +        LOGGER.info("LWJGL Version: {}", org.lwjgl.Version.getVersion());
          this.setWindowIcon();
          this.setInitialDisplayMode();
          this.createDisplay();
-@@ -468,12 +459,13 @@
+@@ -468,12 +456,13 @@
              this.fileResourcepacks, new File(this.gameDir, "server-resource-packs"), this.defaultResourcePack, this.metadataSerializer, this.gameSettings
          );
          this.resourceManager = new SimpleReloadableResourceManager(this.metadataSerializer);
@@ -99,11 +118,11 @@
          this.renderEngine = new TextureManager(this.resourceManager);
          this.resourceManager.registerReloadListener(this.renderEngine);
 -        this.drawSplashScreen(this.renderEngine);
-+        net.minecraftforge.fml.client.SplashProgress.drawVanillaScreen(this.renderEngine);
++        if (!com.cleanroommc.cleanroom.boot.splash.Splash.showing()) this.drawSplashScreen(this.renderEngine);
          this.skinManager = new SkinManager(this.renderEngine, new File(this.fileAssets, "skins"), this.sessionService);
          this.saveLoader = new AnvilSaveConverter(new File(this.gameDir, "saves"), this.dataFixer);
          this.soundHandler = new SoundHandler(this.resourceManager, this.gameSettings);
-@@ -491,6 +483,8 @@
+@@ -491,6 +480,8 @@
          this.resourceManager.registerReloadListener(new GrassColorReloadListener());
          this.resourceManager.registerReloadListener(new FoliageColorReloadListener());
          this.mouseHelper = new MouseHelper();
@@ -112,7 +131,7 @@
          this.checkGLError("Pre startup");
          GlStateManager.enableTexture2D();
          GlStateManager.shadeModel(7425);
-@@ -504,19 +498,24 @@
+@@ -504,19 +495,24 @@
          GlStateManager.loadIdentity();
          GlStateManager.matrixMode(5888);
          this.checkGLError("Startup");
@@ -133,15 +152,15 @@
          this.itemRenderer = new ItemRenderer(this);
          this.resourceManager.registerReloadListener(this.renderItem);
 +        bar.step("Loading Entity Renderer");
-+        net.minecraftforge.fml.client.SplashProgress.pause();
++        com.cleanroommc.cleanroom.client.sdl.SplashContext.pause();
          this.entityRenderer = new EntityRenderer(this, this.resourceManager);
          this.resourceManager.registerReloadListener(this.entityRenderer);
          this.blockRenderDispatcher = new BlockRendererDispatcher(this.modelManager.getBlockModelShapes(), this.blockColors);
-@@ -527,18 +526,26 @@
+@@ -527,18 +523,26 @@
          this.resourceManager.registerReloadListener(this.searchTreeManager);
          GlStateManager.viewport(0, 0, this.displayWidth, this.displayHeight);
          this.effectRenderer = new ParticleManager(this.world, this.renderEngine);
-+        net.minecraftforge.fml.client.SplashProgress.resume();
++        com.cleanroommc.cleanroom.client.sdl.SplashContext.resume();
 +        net.minecraftforge.fml.common.ProgressManager.pop(bar);
 +        net.minecraftforge.fml.client.FMLClientHandler.instance().finishMinecraftLoading();
 +        if (!net.minecraftforge.fml.client.FMLClientHandler.instance().hasError()) com.cleanroommc.kirino.ImmediateClientServices.refreshMcFontIfNeeded();
@@ -158,7 +177,7 @@
          }
  
 -        this.renderEngine.deleteTexture(this.mojangLogo);
-+        net.minecraftforge.fml.client.SplashProgress.clearVanillaResources(renderEngine, mojangLogo);
++        this.renderEngine.deleteTexture(this.mojangLogo);
          this.mojangLogo = null;
          this.loadingScreen = new LoadingScreenRenderer(this);
          this.debugRenderer = new DebugRenderer(this);
@@ -167,7 +186,31 @@
          if (this.gameSettings.fullScreen && !this.fullscreen) {
              this.toggleFullscreen();
          }
-@@ -599,34 +606,22 @@
+@@ -571,22 +575,8 @@
+         }
+ 
+         nonnulllist.forEach(searchtree::add);
+-        SearchTree<RecipeList> searchtree1 = new SearchTree<>(
+-            p_193990_0_ -> p_193990_0_.getRecipes()
+-                .stream()
+-                .flatMap(p_193993_0_ -> p_193993_0_.getRecipeOutput().getTooltip(null, ITooltipFlag.TooltipFlags.NORMAL).stream())
+-                .map(TextFormatting::getTextWithoutFormattingCodes)
+-                .map(String::trim)
+-                .filter(p_193994_0_ -> !p_193994_0_.isEmpty())
+-                .collect(Collectors.toList()),
+-            p_193991_0_ -> p_193991_0_.getRecipes()
+-                .stream()
+-                .map(p_193992_0_ -> Item.REGISTRY.getNameForObject(p_193992_0_.getRecipeOutput().getItem()))
+-                .collect(Collectors.toList())
+-        );
+-        RecipeBookClient.ALL_RECIPES.forEach(searchtree1::add);
+         this.searchTreeManager.register(SearchTreeManager.ITEMS, searchtree);
+-        this.searchTreeManager.register(SearchTreeManager.RECIPES, searchtree1);
++        this.searchTreeManager.register(SearchTreeManager.RECIPES, new SearchTree<>(r -> java.util.List.of(), r -> java.util.List.of()));
+     }
+ 
+     private void registerMetadataSerializers() {
+@@ -599,35 +589,23 @@
  
      private void createDisplay() throws LWJGLException {
          Display.setResizable(true);
@@ -198,39 +241,40 @@
  
 -    private void setInitialDisplayMode() throws LWJGLException {
 +    private void setInitialDisplayMode() {
-+        com.cleanroommc.client.sdl.Window window = com.cleanroommc.client.sdl.SDL.window();
++        com.cleanroommc.cleanroom.client.sdl.Window window = com.cleanroommc.cleanroom.client.sdl.SDL.window();
          if (this.fullscreen) {
 -            Display.setFullscreen(true);
 -            DisplayMode displaymode = Display.getDisplayMode();
 -            this.displayWidth = Math.max(1, displaymode.getWidth());
 -            this.displayHeight = Math.max(1, displaymode.getHeight());
-+            com.cleanroommc.client.sdl.SDLHooks.applyDisplayMode(true);
-+            this.displayWidth = Math.max(1, window.width());
-+            this.displayHeight = Math.max(1, window.height());
++            com.cleanroommc.cleanroom.client.sdl.SDLHooks.applyDisplayMode(true);
          } else {
 -            Display.setDisplayMode(new DisplayMode(this.displayWidth, this.displayHeight));
 +            window.size(this.displayWidth, this.displayHeight);
          }
++        this.displayWidth = Math.max(1, window.pixelWidth());
++        this.displayHeight = Math.max(1, window.pixelHeight());
      }
  
-@@ -640,7 +635,7 @@
+     private void setWindowIcon() {
+@@ -640,7 +618,7 @@
                  inputstream = this.defaultResourcePack.getInputStreamAssets(new ResourceLocation("icons/icon_16x16.png"));
                  inputstream1 = this.defaultResourcePack.getInputStreamAssets(new ResourceLocation("icons/icon_32x32.png"));
                  if (inputstream != null && inputstream1 != null) {
 -                    Display.setIcon(new ByteBuffer[]{this.readImageToBuffer(inputstream), this.readImageToBuffer(inputstream1)});
-+                    com.cleanroommc.client.sdl.SDL.window().icon(ImageIO.read(inputstream), ImageIO.read(inputstream1));
++                    com.cleanroommc.cleanroom.client.sdl.SDL.window().icon(ImageIO.read(inputstream), ImageIO.read(inputstream1));
                  }
              } catch (IOException ioexception) {
                  LOGGER.error("Couldn't set icon", ioexception);
-@@ -679,6 +674,7 @@
+@@ -679,6 +657,7 @@
      }
  
      private void startTimerHackThread() {
-+        if (!org.apache.commons.lang3.SystemUtils.IS_OS_WINDOWS) return;
++        if (!com.cleanroommc.platformutils.Platform.current().isWindows()) return;
          Thread thread = new Thread("Timer hack thread") {
              @Override
              public void run() {
-@@ -691,6 +687,7 @@
+@@ -691,6 +670,7 @@
              }
          };
          thread.setDaemon(true);
@@ -238,7 +282,7 @@
          thread.start();
      }
  
-@@ -704,22 +701,26 @@
+@@ -704,25 +684,30 @@
          File file1 = new File(getMinecraft().gameDir, "crash-reports");
          File file2 = new File(file1, "crash-" + new SimpleDateFormat("yyyy-MM-dd_HH.mm.ss").format(new Date()) + "-client.txt");
          Bootstrap.printToSYSOUT(crashReportIn.getCompleteReport());
@@ -257,6 +301,7 @@
 -            System.exit(-2);
 +            retVal = -2;
          }
++        com.cleanroommc.cleanroom.client.sdl.SplashContext.crash(crashReportIn);
 +        net.minecraftforge.fml.common.FMLCommonHandler.instance().handleExit(retVal);
      }
  
@@ -267,8 +312,26 @@
 +    @Deprecated // Forge: Use selective refreshResources method in FMLClientHandler
      public void refreshResources() {
          List<IResourcePack> list = Lists.newArrayList(this.defaultResourcePacks);
-         if (this.integratedServer != null) {
-@@ -902,16 +903,22 @@
+-        if (this.integratedServer != null) {
++        if (this.integratedServer != null && com.cleanroommc.cleanroom.strata.ClientStrataHooks.reloadsServer()) {
+             this.integratedServer.reload();
+         }
+ 
+@@ -733,11 +718,13 @@
+         if (this.resourcePackRepository.getServerResourcePack() != null) {
+             list.add(this.resourcePackRepository.getServerResourcePack());
+         }
++        com.cleanroommc.cleanroom.strata.client.NamespaceFolderPack.addTo(list, this.defaultResourcePacks.size(), this.gameDir);
+ 
+         try {
+             this.resourceManager.reloadResources(list);
+         } catch (RuntimeException runtimeexception) {
+             LOGGER.info("Caught error stitching, removing all assigned resourcepacks", runtimeexception);
++            net.minecraftforge.client.resource.SelectiveReloadStateHandler.INSTANCE.endReload(); // Cleanroom: everything reloads from the default packs
+             list.clear();
+             list.addAll(this.defaultResourcePacks);
+             this.resourcePackRepository.setRepositories(Collections.emptyList());
+@@ -902,16 +889,22 @@
       * @param guiScreenIn The {@link GuiScreen} to display. If it is {@code null}, any open GUI will be closed.
       */
      public void displayGuiScreen(@Nullable GuiScreen guiScreenIn) {
@@ -285,7 +348,7 @@
 +        GuiScreen old = this.currentScreen;
 +        net.minecraftforge.client.event.GuiOpenEvent event = new net.minecraftforge.client.event.GuiOpenEvent(guiScreenIn);
 +
-+        if (net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event)) return;
++        if (com.cleanroommc.cleanroom.event.Events.post(event)) return;
 +
 +        guiScreenIn = event.getGui();
 +        if (old != null && guiScreenIn != old) {
@@ -295,17 +358,17 @@
          if (guiScreenIn instanceof GuiMainMenu || guiScreenIn instanceof GuiMultiplayer) {
              this.gameSettings.showDebugInfo = false;
              this.ingameGUI.getChatGUI().clearChatMessages(true);
-@@ -962,7 +969,8 @@
+@@ -962,7 +955,8 @@
  
              this.soundHandler.unloadSounds();
          } finally {
 -            Display.destroy();
 +            com.cleanroommc.kirino.engine.ShutdownManager.runMainHooks();
-+            com.cleanroommc.client.sdl.SDL.shutdown();
++            com.cleanroommc.cleanroom.client.sdl.SDL.shutdown();
              if (!this.hasCrashed) {
                  System.exit(0);
              }
-@@ -980,6 +988,8 @@
+@@ -980,6 +974,8 @@
          }
  
          this.timer.updateTimer();
@@ -314,7 +377,7 @@
          this.profiler.startSection("scheduledExecutables");
          synchronized (this.scheduledTasks) {
              while (!this.scheduledTasks.isEmpty()) {
-@@ -999,7 +1009,7 @@
+@@ -999,7 +995,7 @@
          long i1 = System.nanoTime() - l;
          this.checkGLError("Pre render");
          this.profiler.endStartSection("sound");
@@ -323,7 +386,7 @@
          this.profiler.endSection();
          this.profiler.startSection("render");
          GlStateManager.pushMatrix();
-@@ -1009,11 +1019,13 @@
+@@ -1009,11 +1005,13 @@
          GlStateManager.enableTexture2D();
          this.profiler.endSection();
          if (!this.skipRenderWorld) {
@@ -337,7 +400,7 @@
          }
  
          this.profiler.endSection();
-@@ -1096,7 +1108,7 @@
+@@ -1096,7 +1094,7 @@
      }
  
      protected void checkWindowResize() {
@@ -346,7 +409,7 @@
              int i = this.displayWidth;
              int j = this.displayHeight;
              this.displayWidth = Display.getWidth();
-@@ -1308,9 +1320,9 @@
+@@ -1308,9 +1306,9 @@
          if (this.leftClickCounter <= 0 && !this.player.isHandActive()) {
              if (leftClick && this.objectMouseOver != null && this.objectMouseOver.typeOfHit == RayTraceResult.Type.BLOCK) {
                  BlockPos blockpos = this.objectMouseOver.getBlockPos();
@@ -359,7 +422,7 @@
                      this.player.swingArm(EnumHand.MAIN_HAND);
                  }
              } else {
-@@ -1333,7 +1345,8 @@
+@@ -1333,7 +1331,8 @@
                          break;
                      case BLOCK:
                          BlockPos blockpos = this.objectMouseOver.getBlockPos();
@@ -369,7 +432,7 @@
                              this.playerController.clickBlock(blockpos, this.objectMouseOver.sideHit);
                              break;
                          }
-@@ -1343,6 +1356,7 @@
+@@ -1343,6 +1342,7 @@
                          }
  
                          this.player.resetCooldown();
@@ -377,7 +440,7 @@
                  }
  
                  this.player.swingArm(EnumHand.MAIN_HAND);
-@@ -1399,6 +1413,7 @@
+@@ -1399,6 +1399,7 @@
                          }
                      }
  
@@ -385,21 +448,21 @@
                      if (!itemstack.isEmpty()
                          && this.playerController.processRightClick(this.player, this.world, enumhand) == EnumActionResult.SUCCESS) {
                          this.entityRenderer.itemRenderer.resetEquippedProgress(enumhand);
-@@ -1414,7 +1429,12 @@
+@@ -1414,7 +1415,12 @@
          try {
              this.fullscreen = !this.fullscreen;
              this.gameSettings.fullScreen = this.fullscreen;
 -            if (this.fullscreen) {
-+            com.cleanroommc.client.sdl.Window host = com.cleanroommc.client.sdl.SDL.window();
++            com.cleanroommc.cleanroom.client.sdl.Window host = com.cleanroommc.cleanroom.client.sdl.SDL.window();
 +            if (host != null) {
-+                com.cleanroommc.client.sdl.SDLHooks.applyDisplayMode(this.fullscreen);
++                com.cleanroommc.cleanroom.client.sdl.SDLHooks.applyDisplayMode(this.fullscreen);
 +                this.displayWidth = Math.max(1, host.width());
 +                this.displayHeight = Math.max(1, host.height());
 +            } else if (this.fullscreen) {
                  this.updateDisplayMode();
                  this.displayWidth = Display.getDisplayMode().getWidth();
                  this.displayHeight = Display.getDisplayMode().getHeight();
-@@ -1444,7 +1464,17 @@
+@@ -1444,7 +1450,17 @@
                  this.updateFramebufferSize();
              }
  
@@ -418,7 +481,7 @@
              Display.setVSyncEnabled(this.gameSettings.enableVsync);
              this.updateDisplay();
          } catch (Exception exception) {
-@@ -1483,6 +1513,8 @@
+@@ -1483,6 +1499,8 @@
              this.rightClickDelayTimer--;
          }
  
@@ -427,7 +490,7 @@
          this.profiler.startSection("gui");
          if (!this.isGamePaused) {
              this.ingameGUI.updateTick();
-@@ -1632,6 +1664,7 @@
+@@ -1632,6 +1650,7 @@
          }
  
          this.profiler.endSection();
@@ -435,7 +498,7 @@
          this.systemTime = getSystemTime();
      }
  
-@@ -1705,6 +1738,7 @@
+@@ -1705,6 +1724,7 @@
                      }
                  }
              }
@@ -443,7 +506,7 @@
          }
  
          this.processKeyBinds();
-@@ -1896,6 +1930,8 @@
+@@ -1884,6 +1904,8 @@
  
      private void runTickMouse() throws IOException {
          while (Mouse.next()) {
@@ -452,7 +515,7 @@
              int i = Mouse.getEventButton();
              KeyBinding.setKeyBindState(i - 100, Mouse.getEventButtonState());
              if (Mouse.getEventButtonState()) {
-@@ -1931,6 +1967,7 @@
+@@ -1919,6 +1941,7 @@
                      this.currentScreen.handleMouseInput();
                  }
              }
@@ -460,7 +523,7 @@
          }
      }
  
-@@ -1949,6 +1986,7 @@
+@@ -1937,6 +1960,7 @@
  
      /** Arguments: World foldername,  World ingame name, WorldSettings */
      public void launchIntegratedServer(String folderName, String worldName, @Nullable WorldSettings worldSettingsIn) {
@@ -468,7 +531,7 @@
          this.loadWorld(null);
          System.gc();
          ISaveHandler isavehandler = this.saveLoader.getSaveLoader(folderName, false);
-@@ -1990,6 +2028,11 @@
+@@ -1978,6 +2002,11 @@
          this.loadingScreen.displaySavingString(I18n.format("menu.loadingLevel"));
  
          while (!this.integratedServer.serverIsInRunLoop()) {
@@ -480,7 +543,7 @@
              String s = this.integratedServer.getUserMessage();
              if (s != null) {
                  this.loadingScreen.displayLoadingString(I18n.format(s));
-@@ -2007,8 +2050,13 @@
+@@ -1995,8 +2024,13 @@
          SocketAddress socketaddress = this.integratedServer.getNetworkSystem().addLocalEndpoint();
          NetworkManager networkmanager = NetworkManager.provideLocalClient(socketaddress);
          networkmanager.setNetHandler(new NetHandlerLoginClient(networkmanager, this, null));
@@ -496,16 +559,16 @@
          this.networkManager = networkmanager;
      }
  
-@@ -2019,6 +2067,8 @@
+@@ -2007,6 +2041,8 @@
  
      /** par2Str is displayed on the loading screen to the user unloads the current world first */
      public void loadWorld(@Nullable WorldClient worldClientIn, String loadingMessage) {
-+        if (world != null) net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.world.WorldEvent.Unload(world));
++        if (world != null) com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.world.WorldEvent.Unload(world));
 +
          if (worldClientIn == null) {
              NetHandlerPlayClient nethandlerplayclient = this.getConnection();
              if (nethandlerplayclient != null) {
-@@ -2027,6 +2077,14 @@
+@@ -2015,6 +2051,14 @@
  
              if (this.integratedServer != null && this.integratedServer.isAnvilFileSet()) {
                  this.integratedServer.initiateShutdown();
@@ -520,7 +583,7 @@
              }
  
              this.integratedServer = null;
-@@ -2047,6 +2105,7 @@
+@@ -2035,6 +2079,7 @@
              this.ingameGUI.resetPlayersOverlayFooterHeader();
              this.setServerData(null);
              this.integratedServerIsRunning = false;
@@ -528,7 +591,7 @@
          }
  
          this.soundHandler.stopSounds();
-@@ -2060,6 +2119,8 @@
+@@ -2048,6 +2093,8 @@
          }
  
          TileEntityRendererDispatcher.instance.setWorld(worldClientIn);
@@ -537,15 +600,29 @@
          if (worldClientIn != null) {
              if (!this.integratedServerIsRunning) {
                  AuthenticationService authenticationservice = new YggdrasilAuthenticationService(this.proxy, UUID.randomUUID().toString());
-@@ -2112,6 +2173,7 @@
-                 this.player == null ? new RecipeBook() : this.player.getRecipeBook()
+@@ -2062,7 +2109,7 @@
+             }
+ 
+             if (this.player == null) {
+-                this.player = this.playerController.createPlayer(worldClientIn, new StatisticsManager(), new RecipeBookClient());
++                this.player = this.playerController.createPlayer(worldClientIn, new StatisticsManager());
+                 this.playerController.flipPlayer(this.player);
+             }
+ 
+@@ -2096,10 +2143,10 @@
+         this.player = this.playerController
+             .createPlayer(
+                 this.world,
+-                this.player == null ? new StatisticsManager() : this.player.getStatFileWriter(),
+-                this.player == null ? new RecipeBook() : this.player.getRecipeBook()
++                this.player == null ? new StatisticsManager() : this.player.getStatFileWriter()
              );
          this.player.getDataManager().setEntryValues(entityplayersp.getDataManager().getAll());
 +        this.player.updateSyncFields(entityplayersp); // Forge: fix MC-10657
          this.player.dimension = dimension;
          this.renderViewEntity = this.player;
          this.player.preparePlayerToSpawn();
-@@ -2153,110 +2215,8 @@
+@@ -2141,110 +2188,8 @@
      /** Called when user clicked he's mouse middle button (pick block) */
      private void middleClickMouse() {
          if (this.objectMouseOver != null && this.objectMouseOver.typeOfHit != RayTraceResult.Type.MISS) {
@@ -658,7 +735,7 @@
          }
      }
  
-@@ -2288,12 +2248,16 @@
+@@ -2276,12 +2221,16 @@
          });
          theCrash.getCategory().addDetail("LWJGL", new ICrashReportDetail<String>() {
              public String call() throws Exception {
@@ -677,7 +754,7 @@
              }
          });
          theCrash.getCategory().addDetail("GL Caps", new ICrashReportDetail<String>() {
-@@ -2372,6 +2336,7 @@
+@@ -2360,6 +2309,7 @@
          return instance;
      }
  
@@ -685,7 +762,7 @@
      public ListenableFuture<Object> scheduleResourcesRefresh() {
          return this.addScheduledTask(new Runnable() {
              @Override
-@@ -2536,15 +2501,8 @@
+@@ -2524,15 +2474,7 @@
  
      /** Used in the usage snooper. */
      public static int getGLMaximumTextureSize() {
@@ -698,22 +775,21 @@
 -        }
 -
 -        return -1;
-+        //Forge we redirect this to our code which caches the value before any splash screen stuff is done.
-+        return net.minecraftforge.fml.client.SplashProgress.getMaxTextureSize();
++        return com.cleanroommc.cleanroom.client.sdl.SplashContext.maxTextureSize();
      }
  
      /** Returns whether snooping is enabled or not. */
-@@ -2658,6 +2616,9 @@
-         }
- 
-         if (this.player != null) {
+@@ -2644,6 +2586,9 @@
+         if (this.currentScreen instanceof GuiWinGame) {
+             return MusicTicker.MusicType.CREDITS;
+         } else if (this.player != null) {
 +            MusicTicker.MusicType type = this.world.provider.getMusicType();
 +            if (type != null) return type;
 +
              if (this.player.world.provider instanceof WorldProviderHell) {
                  return MusicTicker.MusicType.NETHER;
              } else if (this.player.world.provider instanceof WorldProviderEnd) {
-@@ -2677,9 +2638,9 @@
+@@ -2663,9 +2608,9 @@
          if (i != 0 && !Keyboard.isRepeatEvent()) {
              if (!(this.currentScreen instanceof GuiControls) || ((GuiControls)this.currentScreen).time <= getSystemTime() - 20L) {
                  if (Keyboard.getEventKeyState()) {
@@ -725,7 +801,7 @@
                          this.ingameGUI
                              .getChatGUI()
                              .printChatMessage(ScreenShotHelper.saveScreenshot(this.gameDir, this.displayWidth, this.displayHeight, this.framebuffer));
-@@ -2691,7 +2652,7 @@
+@@ -2677,7 +2622,7 @@
                              ((ScreenChatOptions)this.currentScreen).updateNarratorButton();
                          }
                      }
@@ -734,7 +810,7 @@
              }
          }
      }
-@@ -2720,7 +2681,7 @@
+@@ -2706,7 +2651,7 @@
              try {
                  return Futures.immediateFuture(callableToSchedule.call());
              } catch (Exception exception) {
@@ -743,7 +819,7 @@
              }
          } else {
              ListenableFutureTask<V> listenablefuturetask = ListenableFutureTask.create(callableToSchedule);
-@@ -2798,11 +2759,24 @@
+@@ -2784,11 +2729,24 @@
          return this.timer.elapsedPartialTicks;
      }
  
@@ -769,7 +845,7 @@
      public boolean isReducedDebug() {
          return this.player != null && this.player.hasReducedDebug() || this.gameSettings.reducedDebugInfo;
      }
-@@ -2814,4 +2788,8 @@
+@@ -2800,4 +2758,8 @@
      public Tutorial getTutorial() {
          return this.tutorial;
      }

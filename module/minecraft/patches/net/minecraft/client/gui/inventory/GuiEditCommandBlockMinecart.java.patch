@@ -4,7 +4,7 @@
  @SideOnly(Side.CLIENT)
  public class GuiEditCommandBlockMinecart extends GuiScreen implements ITabCompleter {
      private GuiTextField commandField;
-+    private com.cleanroommc.client.chat.suggestion.CommandSuggestions suggestions;
++    private com.cleanroommc.cleanroom.client.chat.suggestion.CommandSuggestions suggestions;
      private GuiTextField previousEdit;
      private final CommandBlockBaseLogic commandBlockLogic;
      private GuiButton doneButton;
@@ -12,7 +12,7 @@
                  return GuiEditCommandBlockMinecart.this.commandBlockLogic.getPosition();
              }
          };
-+        this.suggestions = new com.cleanroommc.client.chat.suggestion.CommandSuggestions(this.commandField, this.tabCompleter, true);
++        this.suggestions = new com.cleanroommc.cleanroom.client.chat.suggestion.CommandSuggestions(this.commandField, this.tabCompleter, true);
      }
  
      /** Called when the screen is unloaded. Used to disable keyboard repeat events */

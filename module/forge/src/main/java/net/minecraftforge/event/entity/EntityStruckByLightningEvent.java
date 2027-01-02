@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.entity;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
@@ -40,7 +41,7 @@ import net.minecraft.entity.effect.EntityLightningBolt;
  * This event is fired on the {@link MinecraftForge#EVENT_BUS}.<br>
  **/
 @Cancelable
-public class EntityStruckByLightningEvent extends EntityEvent
+public class EntityStruckByLightningEvent extends EntityEvent implements Cancellable
 {
     private final EntityLightningBolt lightning;
 

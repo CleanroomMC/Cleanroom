@@ -17,10 +17,12 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
  */
 
+@Boot
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 package net.minecraftforge.server.terminalconsole;
 
+import com.cleanroommc.cleanroom.boot.util.Boot;
 import javax.annotation.ParametersAreNonnullByDefault;
 
 import mcp.MethodsReturnNonnullByDefault;

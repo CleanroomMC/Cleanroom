@@ -19,6 +19,8 @@
 
 package net.minecraftforge.oredict;
 
+import com.cleanroommc.cleanroom.util.ExposeToUserdev;
+
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -31,6 +33,7 @@ import java.util.OptionalInt;
 /**
  * Utility class for working with ore dictionary dyes.
  */
+@ExposeToUserdev
 public class DyeUtils
 {
     private static final String[] dyeOredicts = new String[]

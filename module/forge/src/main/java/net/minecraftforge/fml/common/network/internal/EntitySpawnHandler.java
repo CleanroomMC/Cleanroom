@@ -19,6 +19,7 @@
 
 package net.minecraftforge.fml.common.network.internal;
 
+import com.cleanroommc.cleanroom.common.registry.EntitySpawn;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
 
@@ -66,6 +67,14 @@ public class EntitySpawnHandler extends SimpleChannelInboundHandler<FMLMessage.E
         }
     }
 
+    private static EntitySpawn spawn(FMLMessage.EntitySpawnMessage msg, World world)
+    {
+        // An entity without a thrower sends its own id
+        Entity thrower = msg.throwerId == 0 || msg.throwerId == msg.entityId ? null : world.getEntityByID(msg.throwerId);
+        return new EntitySpawn(world, msg.entityId, msg.entityUUID, msg.rawX, msg.rawY, msg.rawZ, msg.scaledYaw, msg.scaledPitch,
+                msg.scaledHeadYaw, thrower, msg.speedScaledX, msg.speedScaledY, msg.speedScaledZ);
+    }
+
     private void spawnEntity(FMLMessage.EntitySpawnMessage spawnMsg)
     {
         ModContainer mc = Loader.instance().getIndexedModList().get(spawnMsg.modId);
@@ -84,7 +93,7 @@ public class EntitySpawnHandler extends SimpleChannelInboundHandler<FMLMessage.E
                 entity = er.doCustomSpawning(spawnMsg);
             } else
             {
-                entity = er.newInstance(wc);
+                entity = er.newInstance(spawn(spawnMsg, wc));
 
                 int offset = spawnMsg.entityId - entity.getEntityId();
                 entity.setEntityId(spawnMsg.entityId);

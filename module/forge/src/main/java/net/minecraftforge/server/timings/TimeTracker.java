@@ -19,6 +19,8 @@
 
 package net.minecraftforge.server.timings;
 
+import com.cleanroommc.cleanroom.profiler.Profiler;
+
 import java.lang.ref.WeakReference;
 import java.util.Arrays;
 import java.util.Map;
@@ -87,6 +89,7 @@ public class TimeTracker<T>
      */
     public void trackEnd(T tracking)
     {
+        Profiler.objectEnd(tracking);
         if (!enabled)
             return;
         this.trackEnd(tracking, System.nanoTime());
@@ -110,6 +113,7 @@ public class TimeTracker<T>
      */
     public void trackStart(T toTrack)
     {
+        Profiler.objectStart(toTrack);
         if (!enabled)
             return;
         this.trackStart(toTrack, System.nanoTime());

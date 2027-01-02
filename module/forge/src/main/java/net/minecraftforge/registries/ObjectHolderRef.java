@@ -43,6 +43,7 @@ class ObjectHolderRef
     private ResourceLocation injectedObject;
     private boolean isValid;
     private ForgeRegistry<?> registry;
+    private int applied = -1;
 
     ObjectHolderRef(Field field, ResourceLocation injectedObject, boolean extractFromExistingValues)
     {
@@ -116,6 +117,11 @@ class ObjectHolderRef
 
     public void apply()
     {
+        // an unchanged registry gives the same value as last time
+        int changes = registry.changes();
+        if (changes == applied)
+            return;
+        applied = changes;
         Object thing;
         if (isValid && registry.containsKey(injectedObject) && !registry.isDummied(injectedObject))
         {

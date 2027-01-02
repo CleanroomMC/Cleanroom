@@ -25,7 +25,7 @@
              if (this.sentToPlayers) {
                  this.sendToPlayer(player);
 +                // chunk watch event - the chunk is ready
-+                net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.world.ChunkWatchEvent.Watch(this.chunk, player));
++                com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.world.ChunkWatchEvent.Watch(this.chunk, player));
              }
          }
      }
@@ -50,7 +50,7 @@
  
              this.players.remove(player);
 +
-+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.world.ChunkWatchEvent.UnWatch(this.chunk, player));
++            com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.world.ChunkWatchEvent.UnWatch(this.chunk, player));
 +
              if (this.players.isEmpty()) {
                  this.playerChunkMap.removeEntry(this);
@@ -62,23 +62,23 @@
 +        if (this.loading) return false;
          if (this.chunk != null) {
              return true;
-         }
-@@ -109,11 +134,14 @@
-         this.changes = 0;
-         this.changedSectionFilter = 0;
-         this.sentToPlayers = true;
-+        if (this.players.isEmpty()) return true; // Forge: fix MC-120780
-         Packet<?> packet = new SPacketChunkData(this.chunk, 65535);
+         } else {
+@@ -104,11 +129,14 @@
+             this.changes = 0;
+             this.changedSectionFilter = 0;
+             this.sentToPlayers = true;
++            if (this.players.isEmpty()) return true; // Forge: fix MC-120780
+             Packet<?> packet = new SPacketChunkData(this.chunk, 65535);
  
-         for (EntityPlayerMP entityplayermp : this.players) {
-             entityplayermp.connection.sendPacket(packet);
-             this.playerChunkMap.getWorldServer().getEntityTracker().sendLeashedEntitiesInChunk(entityplayermp, this.chunk);
-+            // chunk watch event - delayed to here as the chunk wasn't ready in addPlayer
-+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.world.ChunkWatchEvent.Watch(this.chunk, entityplayermp));
-         }
+             for (EntityPlayerMP entityplayermp : this.players) {
+                 entityplayermp.connection.sendPacket(packet);
+                 this.playerChunkMap.getWorldServer().getEntityTracker().sendLeashedEntitiesInChunk(entityplayermp, this.chunk);
++                // chunk watch event - delayed to here as the chunk wasn't ready in addPlayer
++                com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.world.ChunkWatchEvent.Watch(this.chunk, entityplayermp));
+             }
  
-         return true;
-@@ -143,7 +171,8 @@
+             return true;
+@@ -139,7 +167,8 @@
              }
  
              this.changedSectionFilter |= 1 << (y >> 4);
@@ -88,7 +88,7 @@
                  short short1 = (short)(x << 12 | z << 8 | y);
  
                  for (int i = 0; i < this.changes; i++) {
-@@ -152,6 +181,8 @@
+@@ -148,6 +177,8 @@
                      }
                  }
  
@@ -97,7 +97,7 @@
                  this.changedBlocks[this.changes++] = short1;
              }
          }
-@@ -165,6 +196,7 @@
+@@ -161,6 +192,7 @@
          }
      }
  
@@ -105,7 +105,7 @@
      public void update() {
          if (this.sentToPlayers && this.chunk != null) {
              if (this.changes != 0) {
-@@ -174,20 +206,27 @@
+@@ -170,20 +202,27 @@
                      int k = (this.changedBlocks[0] >> 8 & 15) + this.pos.z * 16;
                      BlockPos blockpos = new BlockPos(i, j, k);
                      this.sendPacket(new SPacketBlockChange(this.playerChunkMap.getWorldServer(), blockpos));
@@ -136,7 +136,7 @@
                              this.sendBlockEntity(this.playerChunkMap.getWorldServer().getTileEntity(blockpos1));
                          }
                      }
-@@ -250,4 +289,8 @@
+@@ -246,4 +285,8 @@
  
          return d0;
      }

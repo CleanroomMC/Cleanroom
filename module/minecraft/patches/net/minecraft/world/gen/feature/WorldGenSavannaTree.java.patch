@@ -9,43 +9,43 @@
                              flag = false;
                          }
                      }
-@@ -58,9 +58,11 @@
+@@ -57,9 +57,11 @@
+             if (!flag) {
                  return false;
-             }
+             } else {
+-                Block block = worldIn.getBlockState(position.down()).getBlock();
+-                if ((block == Blocks.GRASS || block == Blocks.DIRT) && position.getY() < 256 - i - 1) {
+-                    this.setDirtAt(worldIn, position.down());
++                BlockPos down = position.down();
++                IBlockState state = worldIn.getBlockState(down);
++                boolean isSoil = state.getBlock().canSustainPlant(state, worldIn, down, net.minecraft.util.EnumFacing.UP, (net.minecraft.block.BlockSapling)Blocks.SAPLING);
++                if (isSoil && position.getY() < worldIn.getHeight() - i - 1) {
++                    state.getBlock().onPlantGrow(state, worldIn, down, position);
+                     EnumFacing enumfacing = EnumFacing.Plane.HORIZONTAL.random(rand);
+                     int k2 = i - rand.nextInt(4) - 1;
+                     int l2 = 3 - rand.nextInt(3);
+@@ -76,8 +78,8 @@
+                         }
  
--            Block block = worldIn.getBlockState(position.down()).getBlock();
--            if ((block == Blocks.GRASS || block == Blocks.DIRT) && position.getY() < 256 - i - 1) {
--                this.setDirtAt(worldIn, position.down());
-+            BlockPos down = position.down();
-+            IBlockState state = worldIn.getBlockState(down);
-+            boolean isSoil = state.getBlock().canSustainPlant(state, worldIn, down, net.minecraft.util.EnumFacing.UP, (net.minecraft.block.BlockSapling)Blocks.SAPLING);
-+            if (isSoil && position.getY() < worldIn.getHeight() - i - 1) {
-+                state.getBlock().onPlantGrow(state, worldIn, down, position);
-                 EnumFacing enumfacing = EnumFacing.Plane.HORIZONTAL.random(rand);
-                 int k2 = i - rand.nextInt(4) - 1;
-                 int l2 = 3 - rand.nextInt(3);
-@@ -77,8 +79,8 @@
-                     }
- 
-                     BlockPos blockpos = new BlockPos(i3, i2, j1);
--                    Material material = worldIn.getBlockState(blockpos).getMaterial();
--                    if (material == Material.AIR || material == Material.LEAVES) {
-+                    state = worldIn.getBlockState(blockpos);
-+                    if (state.getBlock().isAir(state, worldIn, blockpos) || state.getBlock().isLeaves(state, worldIn, blockpos)) {
-                         this.placeLogAt(worldIn, blockpos);
-                         k1 = i2;
-                     }
-@@ -120,8 +122,8 @@
-                             i3 += enumfacing1.getXOffset();
-                             j1 += enumfacing1.getZOffset();
-                             BlockPos blockpos1 = new BlockPos(i3, j2, j1);
--                            Material material1 = worldIn.getBlockState(blockpos1).getMaterial();
--                            if (material1 == Material.AIR || material1 == Material.LEAVES) {
-+                            state = worldIn.getBlockState(blockpos1);
-+                            if (state.getBlock().isAir(state, worldIn, blockpos1) || state.getBlock().isLeaves(state, worldIn, blockpos1)) {
-                                 this.placeLogAt(worldIn, blockpos1);
-                                 k1 = j2;
-                             }
+                         BlockPos blockpos = new BlockPos(i3, i2, j1);
+-                        Material material = worldIn.getBlockState(blockpos).getMaterial();
+-                        if (material == Material.AIR || material == Material.LEAVES) {
++                        state = worldIn.getBlockState(blockpos);
++                        if (state.getBlock().isAir(state, worldIn, blockpos) || state.getBlock().isLeaves(state, worldIn, blockpos)) {
+                             this.placeLogAt(worldIn, blockpos);
+                             k1 = i2;
+                         }
+@@ -119,8 +121,8 @@
+                                 i3 += enumfacing1.getXOffset();
+                                 j1 += enumfacing1.getZOffset();
+                                 BlockPos blockpos1 = new BlockPos(i3, j2, j1);
+-                                Material material1 = worldIn.getBlockState(blockpos1).getMaterial();
+-                                if (material1 == Material.AIR || material1 == Material.LEAVES) {
++                                state = worldIn.getBlockState(blockpos1);
++                                if (state.getBlock().isAir(state, worldIn, blockpos1) || state.getBlock().isLeaves(state, worldIn, blockpos1)) {
+                                     this.placeLogAt(worldIn, blockpos1);
+                                     k1 = j2;
+                                 }
 @@ -165,8 +167,9 @@
      }
  

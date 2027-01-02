@@ -1,6 +1,6 @@
 --- original/net/minecraft/block/BlockLiquid.java
 +++ modified/net/minecraft/block/BlockLiquid.java
-@@ -353,13 +353,13 @@
+@@ -349,13 +349,13 @@
              if (flag) {
                  Integer integer = state.getValue(LEVEL);
                  if (integer == 0) {
@@ -16,7 +16,7 @@
                      this.triggerMixEffects(worldIn, pos);
                      return true;
                  }
-@@ -444,7 +444,33 @@
+@@ -440,7 +440,33 @@
       * @deprecated call via {@link IBlockState#getBlockFaceShape(IBlockAccess,BlockPos,EnumFacing)} whenever possible. Implementing/overriding is fine.
       */
      @Override

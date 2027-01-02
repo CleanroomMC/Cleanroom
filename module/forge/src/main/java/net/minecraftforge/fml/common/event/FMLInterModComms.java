@@ -19,8 +19,11 @@
 
 package net.minecraftforge.fml.common.event;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.Optional;
+import com.cleanroommc.cleanroom.mod.ModHooks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
@@ -61,19 +64,16 @@ public class FMLInterModComms {
         public void applyModContainer(ModContainer activeContainer)
         {
             this.activeContainer = activeContainer;
-            this.currentList = null;
             FMLLog.log.trace("Attempting to deliver {} IMC messages to mod {}", modMessages.get(activeContainer.getModId()).size(), activeContainer.getModId());
         }
 
-        private ImmutableList<IMCMessage> currentList;
+        // a Cleanroom mod's legacy milestone reads its batch again
+        private final Map<String, ImmutableList<IMCMessage>> delivered = new HashMap<>();
 
         public ImmutableList<IMCMessage> getMessages()
         {
-            if (currentList == null)
-            {
-                currentList = ImmutableList.copyOf(modMessages.removeAll(activeContainer.getModId()));
-            }
-            return currentList;
+            return delivered.computeIfAbsent(activeContainer.getModId(),
+                id -> ImmutableList.copyOf(modMessages.removeAll(id)));
         }
     }
 
@@ -133,6 +133,11 @@ public class FMLInterModComms {
             this.sender = activeModContainer.getModId();
         }
 
+        public Object value()
+        {
+            return value;
+        }
+
         /**
          * Get the string value from this message.
          * @throws ClassCastException if this message doesn't contain a String value
@@ -184,6 +189,10 @@ public class FMLInterModComms {
          */
         @SuppressWarnings("unchecked")
         public <T,V> Optional<Function<T,V>> getFunctionValue(Class<T> functionFrom, Class<V> functionTo) {
+            // a Cleanroom mod sends the function itself
+            if (value instanceof Function) {
+                return Optional.of((Function<T,V>) value);
+            }
             if (!isFunction) {
                 return Optional.empty();
             }
@@ -379,6 +388,17 @@ public class FMLInterModComms {
         return Loader.isModLoaded(modTarget) && !Loader.instance().hasReachedState(LoaderState.POSTINITIALIZATION);
 
     }
+
+    /**
+     * Sends a Cleanroom mod's message.
+     */
+    public static void enqueue(ModContainer sender, ModContainer target, String key, Object value)
+    {
+        IMCMessage message = new IMCMessage(key, value);
+        message.setSender(sender);
+        modMessages.put(target.getModId(), message);
+    }
+
     private static void enqueueMessage(Object sourceMod, String modTarget, IMCMessage message)
     {
         ModContainer mc;
@@ -392,7 +412,7 @@ public class FMLInterModComms {
         if (mc != null && Loader.isModLoaded(modTarget))
         {
             message.setSender(mc);
-            modMessages.put(modTarget, message);
+            modMessages.put(ModHooks.canonicalId(modTarget), message);
         }
     }
 

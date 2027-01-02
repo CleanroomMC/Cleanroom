@@ -209,7 +209,7 @@
          return new ItemStack(Item.getItemFromBlock(this), 1, this.damageDropped(state));
      }
 @@ -956,6 +972,7 @@
-         );
+         }
      }
  
 +    @Deprecated // Forge - World/state/pos/entity sensitive version below

@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.entity.player;
 
+import com.cleanroommc.cleanroom.event.Event.WithResult;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
@@ -37,7 +38,7 @@ import net.minecraftforge.fml.common.eventhandler.Event.HasResult;
  * setResult(DEFAULT) causes game to check {@link Block#isBed(IBlockState, IBlockAccess, BlockPos, Entity)} instead
  */
 @HasResult
-public class SleepingLocationCheckEvent extends PlayerEvent
+public class SleepingLocationCheckEvent extends PlayerEvent implements WithResult
 {
 
     private final BlockPos sleepingLocation;

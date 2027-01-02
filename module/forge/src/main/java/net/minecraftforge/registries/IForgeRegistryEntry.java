@@ -61,8 +61,16 @@ public interface IForgeRegistryEntry<V>
     @SuppressWarnings({"unchecked" })
     class Impl<T  extends IForgeRegistryEntry<T>> implements IForgeRegistryEntry<T>
     {
-        private final TypeToken<T> token = new TypeToken<>(getClass()){};
-        public final IRegistryDelegate<T> delegate = new RegistryDelegate<>((T)this, (Class<T>)token.getRawType());
+        private static final ClassValue<Class<?>> TYPES = new ClassValue<>()
+        {
+            @Override
+            protected Class<?> computeValue(Class<?> type)
+            {
+                return TypeToken.of(type).resolveType(Impl.class.getTypeParameters()[0]).getRawType();
+            }
+        };
+
+        public final IRegistryDelegate<T> delegate = new RegistryDelegate<>((T)this, (Class<T>)TYPES.get(getClass()));
         private ResourceLocation registryName = null;
 
         public final T setRegistryName(String name)
@@ -87,6 +95,6 @@ public interface IForgeRegistryEntry<V>
         }
 
         @Override
-        public final Class<T> getRegistryType() { return (Class<T>) token.getRawType(); };
+        public final Class<T> getRegistryType() { return (Class<T>) TYPES.get(getClass()); };
     }
 }

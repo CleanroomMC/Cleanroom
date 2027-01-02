@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.entity.item;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
 import net.minecraft.entity.item.EntityItem;
 
@@ -29,7 +30,7 @@ import net.minecraft.entity.item.EntityItem;
  * it will add more time to the entities life equal to extraLife.
  */
 @Cancelable
-public class ItemExpireEvent extends ItemEvent
+public class ItemExpireEvent extends ItemEvent implements Cancellable
 {
 
     private int extraLife;

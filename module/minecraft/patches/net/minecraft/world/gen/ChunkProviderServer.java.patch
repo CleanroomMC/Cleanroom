@@ -52,7 +52,47 @@
          return chunk;
      }
  
-@@ -187,6 +213,10 @@
+@@ -145,18 +171,22 @@
+     }
+ 
+     private void saveChunkData(Chunk chunkIn) {
++        com.cleanroommc.cleanroom.common.world.ChunkStorageHooks.begin();
+         try {
+             chunkIn.setLastSaveTime(this.world.getTotalWorldTime());
+             this.chunkLoader.saveChunk(this.world, chunkIn);
+         } catch (IOException ioexception) {
+             LOGGER.error("Couldn't save chunk", ioexception);
++            com.cleanroommc.cleanroom.common.world.ChunkStorageHooks.reject();
+         } catch (MinecraftException minecraftexception) {
+             LOGGER.error("Couldn't save chunk; already in use by another instance of Minecraft?", minecraftexception);
++            com.cleanroommc.cleanroom.common.world.ChunkStorageHooks.reject();
+         }
+     }
+ 
+     public boolean saveChunks(boolean all) {
+         int i = 0;
++        int unsaved = 0;
+         List<Chunk> list = Lists.newArrayList(this.loadedChunks.values());
+ 
+         for (int j = 0; j < list.size(); j++) {
+@@ -167,13 +197,15 @@
+ 
+             if (chunk.needsSaving(all)) {
+                 this.saveChunkData(chunk);
+-                chunk.setModified(false);
++                if (com.cleanroommc.cleanroom.common.world.ChunkStorageHooks.accepted()) chunk.setModified(false);
++                else unsaved++;
+                 if (++i == 24 && !all) {
+                     return false;
+                 }
+             }
+         }
+ 
++        if (all) com.cleanroommc.cleanroom.common.world.ChunkStorageHooks.reportUnsaved(unsaved, this.world.provider.getDimension());
+         return true;
+     }
+ 
+@@ -187,6 +219,10 @@
      public boolean tick() {
          if (!this.world.disableLevelSaving) {
              if (!this.droppedChunks.isEmpty()) {
@@ -63,15 +103,19 @@
                  Iterator<Long> iterator = this.droppedChunks.iterator();
  
                  for (int i = 0; i < 100 && iterator.hasNext(); iterator.remove()) {
-@@ -194,6 +224,7 @@
+@@ -194,14 +230,19 @@
                      Chunk chunk = this.loadedChunks.get(olong);
                      if (chunk != null && chunk.unloadQueued) {
                          chunk.onUnload();
 +                        net.minecraftforge.common.ForgeChunkManager.putDormantChunk(ChunkPos.asLong(chunk.x, chunk.z), chunk);
                          this.saveChunkData(chunk);
++                        boolean saved = com.cleanroommc.cleanroom.common.world.ChunkStorageHooks.accepted();
                          this.saveChunkExtraData(chunk);
-                         this.loadedChunks.remove(olong);
-@@ -202,6 +233,8 @@
+-                        this.loadedChunks.remove(olong);
++                        if (saved) this.loadedChunks.remove(olong);
++                        else com.cleanroommc.cleanroom.common.world.ChunkStorageHooks.keepLoaded(this.world, chunk);
+                         i++;
+                     }
                  }
              }
  

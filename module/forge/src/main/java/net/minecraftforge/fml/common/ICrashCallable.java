@@ -19,8 +19,11 @@
 
 package net.minecraftforge.fml.common;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import net.minecraft.crash.ICrashReportDetail;
 
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.boot.crash.CrashDigestService")
 public interface ICrashCallable extends ICrashReportDetail<String>
 {
     String getLabel();

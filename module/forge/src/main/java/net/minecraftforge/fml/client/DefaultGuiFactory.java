@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.client;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.util.Set;
 
 import net.minecraft.client.Minecraft;
@@ -26,6 +28,7 @@ import net.minecraft.client.gui.GuiScreen;
 import net.minecraftforge.fml.client.config.GuiConfig;
 import net.minecraftforge.fml.common.ModContainer;
 
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.mod.ClientModSetup.configScreen")
 public class DefaultGuiFactory implements IModGuiFactory
 {
     

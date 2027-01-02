@@ -21,7 +21,7 @@ package net.minecraftforge.fml.common.asm.transformers;
 
 import net.minecraft.launchwrapper.IClassNameTransformer;
 import net.minecraft.launchwrapper.IClassTransformer;
-import net.minecraft.launchwrapper.Launch;
+import com.cleanroommc.cleanroom.util.Blackboard;
 import net.minecraftforge.fml.common.asm.transformers.deobf.FMLDeobfuscatingRemapper;
 import net.minecraftforge.fml.common.asm.transformers.deobf.FMLRemappingAdapter;
 import org.objectweb.asm.ClassReader;
@@ -30,6 +30,10 @@ import org.objectweb.asm.commons.ClassRemapper;
 
 import java.util.Arrays;
 
+/**
+ * @deprecated nothing registers it, {@link com.cleanroommc.cleanroom.bedrock.legacy.RenameStep} renames classes
+ */
+@Deprecated
 public class DeobfuscationTransformer implements IClassTransformer, IClassNameTransformer {
     private static final String[] EXEMPT_LIBS = new String[] {
             "com.google.",
@@ -56,7 +60,7 @@ public class DeobfuscationTransformer implements IClassTransformer, IClassNameTr
     // If reported we need to add a custom implementation of ClassWriter.getCommonSuperClass
     // that does not cause class loading.
 
-    private boolean deobfuscatedEnvironment = (Boolean) Launch.blackboard.get("fml.deobfuscatedEnvironment");
+    private boolean deobfuscatedEnvironment = Blackboard.<Boolean>legacy("fml.deobfuscatedEnvironment", Boolean.class).require();
 
     @Override
     public byte[] transform(String name, String transformedName, byte[] bytes)

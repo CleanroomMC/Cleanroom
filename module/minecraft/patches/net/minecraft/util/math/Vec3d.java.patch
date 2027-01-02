@@ -1,14 +1,6 @@
 --- original/net/minecraft/util/math/Vec3d.java
 +++ modified/net/minecraft/util/math/Vec3d.java
-@@ -1,7 +1,6 @@
- package net.minecraft.util.math;
- 
- import javax.annotation.Nullable;
--
- public class Vec3d {
-     public static final Vec3d ZERO = new Vec3d(0.0, 0.0, 0.0);
-     /** X coordinate of Vec3D */
-@@ -52,7 +51,6 @@
+@@ -52,7 +52,6 @@
          return this.x * vec.x + this.y * vec.y + this.z * vec.z;
      }
  
@@ -16,7 +8,7 @@
      public Vec3d crossProduct(Vec3d vec) {
          return new Vec3d(
              this.y * vec.z - this.z * vec.y,
-@@ -207,12 +205,10 @@
+@@ -208,12 +207,10 @@
          return new Vec3d(d0, d1, d2);
      }
  

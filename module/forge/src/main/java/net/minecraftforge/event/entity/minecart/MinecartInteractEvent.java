@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.entity.minecart;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraft.entity.item.EntityMinecartContainer;
 import net.minecraft.entity.item.EntityMinecartEmpty;
 import net.minecraft.entity.item.EntityMinecartFurnace;
@@ -48,7 +49,7 @@ import javax.annotation.Nonnull;
  * This event is fired on the {@link MinecraftForge#EVENT_BUS}.
  **/
 @Cancelable
-public class MinecartInteractEvent extends MinecartEvent
+public class MinecartInteractEvent extends MinecartEvent implements Cancellable
 {
     private final EntityPlayer player;
     private final EnumHand hand;

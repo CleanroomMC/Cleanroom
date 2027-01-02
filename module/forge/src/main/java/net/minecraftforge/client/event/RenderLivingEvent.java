@@ -19,6 +19,7 @@
 
 package net.minecraftforge.client.event;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
 import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraft.client.renderer.entity.RenderLivingBase;
@@ -65,7 +66,7 @@ public abstract class RenderLivingEvent<T extends EntityLivingBase> extends Even
     public double getZ() { return z; }
 
     @Cancelable
-    public static class Pre<T extends EntityLivingBase> extends RenderLivingEvent<T>
+    public static class Pre<T extends EntityLivingBase> extends RenderLivingEvent<T> implements Cancellable
     {
         @Deprecated
         public Pre(EntityLivingBase entity, RenderLivingBase<T> renderer, double x, double y, double z){ super(entity, renderer, x, y, z); }
@@ -89,7 +90,7 @@ public abstract class RenderLivingEvent<T extends EntityLivingBase> extends Even
         public Specials(EntityLivingBase entity, RenderLivingBase<T> renderer, double x, double y, double z){ super(entity, renderer, 0, x, y, z); }
 
         @Cancelable
-        public static class Pre<T extends EntityLivingBase> extends Specials<T>
+        public static class Pre<T extends EntityLivingBase> extends Specials<T> implements Cancellable
         {
             public Pre(EntityLivingBase entity, RenderLivingBase<T> renderer, double x, double y, double z){ super(entity, renderer, x, y, z); }
         }

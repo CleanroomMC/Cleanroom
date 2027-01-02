@@ -20,6 +20,7 @@
 package net.minecraftforge.registries;
 
 import java.lang.reflect.Method;
+import java.util.AbstractSet;
 import java.util.BitSet;
 import java.util.Collection;
 import java.util.Collections;
@@ -28,6 +29,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.function.ToIntFunction;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -39,11 +42,15 @@ import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.BiMap;
 import com.google.common.collect.HashBiMap;
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.Iterators;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Multimap;
 import com.google.common.collect.Sets;
 
+import com.cleanroommc.cleanroom.util.WatchedBiMap;
+
+import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
@@ -60,22 +67,47 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
 {
     public static final boolean DEBUG = Boolean.parseBoolean(System.getProperty("forge.debugRegistryEntries", "false"));
     private final RegistryManager stage;
-    private final BiMap<Integer, V> ids = HashBiMap.create();
-    private final BiMap<ResourceLocation, V> names = HashBiMap.create();
+
+    // Mods read and write these by reflection and mixins, so names, types and order stay. They are the maps of the
+    // current contents, and direct writes to ids and names count as changes
+    private BiMap<Integer, V> ids;
+    private BiMap<ResourceLocation, V> names;
+
     private final Class<V> superType;
-    private final Map<ResourceLocation, ResourceLocation> aliases = Maps.newHashMap();
+
+    private Map<ResourceLocation, ResourceLocation> aliases;
+
     final Map<ResourceLocation, ?> slaves = Maps.newHashMap();
     private final ResourceLocation defaultKey;
+
+    private volatile Contents<V> contents;
+    @Nullable
+    private BiMap<ResourceLocation, Integer> localRecipeIds;
+    /**
+     * Where {@link #replaceAll} builds the next contents. Only its thread reads it.
+     */
+    @Nullable
+    private Contents<V> staged;
+    @Nullable
+    private Thread stager;
+    /**
+     * Counts writes, so object holders and caches built from this registry can tell whether the contents changed.
+     */
+    private volatile int changes;
+    private ById byId = new ById(-1, null);
+
     private final CreateCallback<V> create;
     private final AddCallback<V> add;
     private final ClearCallback<V> clear;
     private final ValidateCallback<V> validate;
     private final MissingFactory<V> missing;
-    private final BitSet availabilityMap;
-    private final Set<ResourceLocation> dummies = Sets.newHashSet();
-    private final Set<Integer> blocked = Sets.newHashSet();
-    private final Multimap<ResourceLocation, V> overrides = ArrayListMultimap.create();
-    private final BiMap<OverrideOwner, V> owners = HashBiMap.create();
+
+    private BitSet availabilityMap;
+    private Set<ResourceLocation> dummies;
+    private Set<Integer> blocked;
+    private Multimap<ResourceLocation, V> overrides;
+    private BiMap<OverrideOwner, V> owners;
+
     private final DummyFactory<V> dummyFactory;
     private final boolean isDelegated;
     private final int min;
@@ -83,7 +115,6 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
     private final boolean allowOverrides;
     private final boolean isModifiable;
 
-    private V defaultValue = null;
     boolean isFrozen = false;
 
     ForgeRegistry(Class<V> superType, ResourceLocation defaultKey, int min, int max, @Nullable CreateCallback<V> create, @Nullable AddCallback<V> add, @Nullable ClearCallback<V> clear, @Nullable ValidateCallback<V> validate, RegistryManager stage, boolean allowOverrides, boolean isModifiable, @Nullable DummyFactory<V> dummyFactory, @Nullable MissingFactory<V> missing)
@@ -93,7 +124,7 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
         this.defaultKey = defaultKey;
         this.min = min;
         this.max = max;
-        this.availabilityMap = new BitSet(Math.min(max + 1, 0x0FFF));
+        publish(new Contents<>(max, superType == IRecipe.class));
         this.create = create;
         this.add = add;
         this.clear = clear;
@@ -117,6 +148,9 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
     public Iterator<V> iterator() {
         return new Iterator<V>()
         {
+            final Contents<V> c = contents;
+            final ById known = byId();
+
             int cur = -1;
             V next = null;
             { next(); }
@@ -132,14 +166,38 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
             {
                 V ret = next;
                 do {
-                    cur = availabilityMap.nextSetBit(cur + 1);
-                    next = ids.get(cur);
+                    cur = c.availabilityMap.nextSetBit(cur + 1);
+                    if (known.values != null && cur >= 0 && known.changes == changes)
+                        next = (V) known.values[cur];
+                    else
+                        next = c.ids.get(cur);
                 } while (next == null && cur != -1); // nextSetBit returns -1 when none is found
                 return ret;
             }
             //TODO add remove support?
         };
     }
+
+    // Holds values once the registry is iterated twice without a change, so iterating between additions stays cheap
+    private ById byId()
+    {
+        ById known = this.byId;
+        int now = this.changes;
+        if (known.changes != now)
+            this.byId = known = new ById(now, null);
+        else if (known.values == null)
+        {
+            Object[] values = new Object[this.contents.availabilityMap.length()];
+            this.contents.ids.forEach((id, value) -> {
+                if (id >= 0 && id < values.length)
+                    values[id] = value;
+            });
+            this.byId = known = new ById(now, values);
+        }
+        return known;
+    }
+
+    private record ById(int changes, @Nullable Object[] values) { }
 
     @Override
     public Class<V> getRegistrySuperType()
@@ -157,45 +215,48 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
     @Override
     public boolean containsKey(ResourceLocation key)
     {
-        while (key != null)
-        {
-            if (this.names.containsKey(key))
-                return true;
-            key = this.aliases.get(key);
-        }
-        return false;
+        return resolve(this.contents, key) != null;
     }
 
     @Override
     public boolean containsValue(V value)
     {
-        return this.names.containsValue(value);
+        Contents<V> c = this.contents;
+        return c.names.containsValue(value);
     }
 
     @Override
     public V getValue(ResourceLocation key)
     {
-        V ret = this.names.get(key);
-        key = this.aliases.get(key);
-        while (ret == null && key != null)
-        {
-            ret = this.names.get(key);
-            key = this.aliases.get(key);
-        }
-        return ret == null ? this.defaultValue : ret;
+        Contents<V> c = this.contents;
+        V ret = resolve(c, key);
+        return ret == null ? c.defaultValue : ret;
+    }
+
+    /**
+     * The value of {@code key}, or of the first of its aliases that has one.
+     */
+    @Nullable
+    private static <V> V resolve(Contents<V> c, ResourceLocation key)
+    {
+        V ret = c.names.get(key);
+        while (ret == null && (key = c.aliases.get(key)) != null)
+            ret = c.names.get(key);
+        return ret;
     }
 
     @Override
     public ResourceLocation getKey(V value)
     {
-        ResourceLocation ret = this.names.inverse().get(value);
+        Contents<V> c = this.contents;
+        ResourceLocation ret = c.names.inverse().get(value);
         return ret == null ? this.defaultKey : ret;
     }
 
     @Override
     public Set<ResourceLocation> getKeys()
     {
-        return Collections.unmodifiableSet(this.names.keySet());
+        return new Live<>(c -> c.names.keySet());
     }
 
     /**
@@ -205,20 +266,52 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
     @Override
     public List<V> getValues()
     {
-        return ImmutableList.copyOf(this.names.values());
+        Contents<V> c = this.contents;
+        return ImmutableList.copyOf(c.names.values());
     }
 
     @Nonnull
     @Override
     public Collection<V> getValuesCollection()
     {
-        return Collections.unmodifiableSet(this.names.values());
+        return new Live<>(c -> c.names.values());
     }
 
     @Override
     public Set<Entry<ResourceLocation, V>> getEntries()
     {
-        return Collections.unmodifiableSet(this.names.entrySet());
+        return new Live<>(c -> c.names.entrySet());
+    }
+
+    /**
+     * A read-only view that follows {@link #replaceAll}, which swaps the contents it reads.
+     */
+    private final class Live<T> extends AbstractSet<T>
+    {
+        private final Function<Contents<V>, Set<T>> view;
+
+        Live(Function<Contents<V>, Set<T>> view)
+        {
+            this.view = view;
+        }
+
+        @Override
+        public Iterator<T> iterator()
+        {
+            return Iterators.unmodifiableIterator(this.view.apply(ForgeRegistry.this.contents).iterator());
+        }
+
+        @Override
+        public int size()
+        {
+            return this.view.apply(ForgeRegistry.this.contents).size();
+        }
+
+        @Override
+        public boolean contains(Object o)
+        {
+            return this.view.apply(ForgeRegistry.this.contents).contains(o);
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -237,36 +330,42 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
 
     public int getID(V value)
     {
-        Integer ret = this.ids.inverse().get(value);
-        if (ret == null && this.defaultValue != null)
-            ret = this.ids.inverse().get(this.defaultValue);
-        return ret == null ? -1 : ret.intValue();
+        Contents<V> c = this.contents;
+        return id(c, value, c.defaultValue);
     }
 
     public int getID(ResourceLocation name)
     {
-        return getID(this.names.get(name));
+        Contents<V> c = this.contents;
+        return id(c, c.names.get(name), c.defaultValue);
     }
-    private int getIDRaw(V value)
-    {
-        Integer ret = this.ids.inverse().get(value);
-        return ret == null ? -1 : ret.intValue();
-    }
+
     private int getIDRaw(ResourceLocation name)
     {
-        return getIDRaw(this.names.get(name));
+        Contents<V> c = this.contents;
+        return id(c, c.names.get(name), null);
+    }
+
+    private static <V> int id(Contents<V> c, @Nullable V value, @Nullable V fallback)
+    {
+        Integer ret = value == null ? null : c.ids.inverse().get(value);
+        if (ret == null && fallback != null)
+            ret = c.ids.inverse().get(fallback);
+        return ret == null ? -1 : ret;
     }
 
     public V getValue(int id)
     {
-        V ret = this.ids.get(id);
-        return ret == null ? this.defaultValue : ret;
+        Contents<V> c = this.contents;
+        V ret = c.ids.get(id);
+        return ret == null ? c.defaultValue : ret;
     }
 
     void validateKey()
     {
+        Contents<V> c = this.contents;
         if (this.defaultKey != null)
-            Validate.notNull(this.defaultValue, "Missing default of ForgeRegistry: " + this.defaultKey + " Type: " + this.superType);
+            Validate.notNull(c.defaultValue, "Missing default of ForgeRegistry: " + this.defaultKey + " Type: " + this.superType);
     }
 
     ForgeRegistry<V> copy(RegistryManager stage)
@@ -281,15 +380,21 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
         return add(id, value, owner);
     }
 
-    int add(int id, V value, String owner)
+    synchronized int add(int id, V value, String owner)
     {
+        Contents<V> c = w();
         ResourceLocation key = value == null ? null : value.getRegistryName();
         Preconditions.checkNotNull(key, "Can't use a null-name for the registry, object %s.", value);
         Preconditions.checkNotNull(value, "Can't add null-object to the registry, name %s.", key);
 
-        int idToUse = id;
-        if (idToUse < 0 || availabilityMap.get(idToUse))
-            idToUse = availabilityMap.nextClearBit(min);
+        Integer reserved = c.recipeIds == null ? null : c.recipeIds.get(key);
+        int idToUse = reserved == null ? id : reserved;
+        if (reserved == null && (idToUse < 0 || c.availabilityMap.get(idToUse) ||
+            c.recipeIds != null && c.recipeIds.containsValue(idToUse)))
+        {
+            // EnchantmentControl changes the only read of idToUse between min and max
+            idToUse = c.nextFreeId(min);
+        }
 
         if (idToUse > max)
             throw new RuntimeException(String.format("Invalid id %d - maximum id range exceeded.", idToUse));
@@ -298,7 +403,7 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
         if (oldEntry == value) // already registered, return prev registration's id
         {
             FMLLog.bigWarning("Registry {}: The object {} has been registered twice for the same name {}.", this.superType.getSimpleName(), value, key);
-            return this.getID(value);
+            return c.ids.inverse().get(value);
         }
         if (oldEntry != null) // duplicate name
         {
@@ -308,14 +413,14 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
                 throw new IllegalStateException(String.format("Could not determine owner for the override on %s. Value: %s", key, value));
             if (DEBUG)
                 FMLLog.log.debug("Registry {} Override: {} {} -> {}", this.superType.getSimpleName(), key, oldEntry, value);
-            idToUse = this.getID(oldEntry);
+            idToUse = c.ids.inverse().get(oldEntry);
         }
 
-        Integer foundId = this.ids.inverse().get(value); //Is this ever possible to trigger with otherThing being different?
+        Integer foundId = c.ids.inverse().get(value); //Is this ever possible to trigger with otherThing being different?
         if (foundId != null)
         {
-            V otherThing = this.ids.get(foundId);
-            throw new IllegalArgumentException(String.format("The object %s{%x} has been registered twice, using the names %s and %s. (Other object at this id is %s{%x})", value, System.identityHashCode(value), getKey(value), key, otherThing, System.identityHashCode(otherThing)));
+            V otherThing = c.ids.get(foundId);
+            throw new IllegalArgumentException(String.format("The object %s{%x} has been registered twice, using the names %s and %s. (Other object at this id is %s{%x})", value, System.identityHashCode(value), c.names.inverse().get(value), key, otherThing, System.identityHashCode(otherThing)));
         }
 
         if (isLocked())
@@ -323,24 +428,26 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
 
         if (defaultKey != null && defaultKey.equals(key))
         {
-            if (this.defaultValue != null)
+            if (c.defaultValue != null)
                 throw new IllegalStateException(String.format("Attemped to override already set default value. This is not allowed: The object %s (name %s)", value, key));
-            this.defaultValue = value;
+            c.defaultValue = value;
         }
 
-        this.names.put(key, value);
-        this.ids.put(idToUse, value);
-        this.availabilityMap.set(idToUse);
-        this.owners.put(new OverrideOwner(owner == null ? key.getNamespace() : owner, key), value);
+        c.names.put(key, value);
+        c.ids.put(idToUse, value);
+        c.availabilityMap.set(idToUse);
+        if (c.recipeIds != null)
+            c.recipeIds.put(key, idToUse);
+        c.owners.put(new OverrideOwner(owner == null ? key.getNamespace() : owner, key), value);
 
         if (isDelegated)
         {
             getDelegate(value).setName(key);
             if (oldEntry != null)
             {
-                if (!this.overrides.get(key).contains(oldEntry))
-                    this.overrides.put(key, oldEntry);
-                this.overrides.get(key).remove(value);
+                if (!c.overrides.get(key).contains(oldEntry))
+                    c.overrides.put(key, oldEntry);
+                c.overrides.get(key).remove(value);
                 if (this.stage == RegistryManager.ACTIVE)
                     getDelegate(oldEntry).changeReference(value);
             }
@@ -349,35 +456,31 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
         if (this.add != null)
             this.add.onAdd(this, this.stage, idToUse, value, oldEntry);
 
-        if (this.dummies.remove(key) && DEBUG)
+        if (c.dummies.remove(key) && DEBUG)
             FMLLog.log.debug("Registry {} Dummy Remove: {}", this.superType.getSimpleName(), key);
 
         if (DEBUG)
             FMLLog.log.trace("Registry {} add: {} {} {} (req. id {})", this.superType.getSimpleName(), key, idToUse, value, id);
 
+        this.changes++;
         return idToUse;
     }
 
     private V getRaw(ResourceLocation key)
     {
-        V ret = this.names.get(key);
-        key = this.aliases.get(key);
-        while (ret == null && key != null)
-        {
-            ret = this.names.get(key);
-            key = this.aliases.get(key);
-        }
-        return ret;
+        return resolve(writable(), key);
     }
 
     @Deprecated //Public for ByteByfUtils only!
     public V getRaw(int id)
     {
-        return this.ids.get(id);
+        Contents<V> c = this.contents;
+        return c.ids.get(id);
     }
 
-    void addAlias(ResourceLocation from, ResourceLocation to)
+    synchronized void addAlias(ResourceLocation from, ResourceLocation to)
     {
+        Contents<V> c = w();
         if (this.isLocked())
             throw new IllegalStateException(String.format("Attempted to register the alias %s -> %s to late", from, to));
         if (from.equals(to))
@@ -385,16 +488,17 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
             FMLLog.log.warn("Registry {} Ignoring invalid alias: {} -> {}", this.superType.getSimpleName(), from, to);
             return;
         }
-        this.aliases.put(from, to);
+        c.aliases.put(from, to);
         if (DEBUG)
             FMLLog.log.trace("Registry {} alias: {} -> {}", this.superType.getSimpleName(), from, to);
     }
 
-    void addDummy(ResourceLocation key)
+    synchronized void addDummy(ResourceLocation key)
     {
+        Contents<V> c = w();
         if (this.isLocked())
             throw new IllegalStateException(String.format("Attempted to register the dummy %s to late", key));
-        this.dummies.add(key);
+        c.dummies.add(key);
         if (DEBUG)
             FMLLog.log.trace("Registry {} dummy: {}", this.superType.getSimpleName(), key);
     }
@@ -409,34 +513,39 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
 
     void resetDelegates()
     {
+        Contents<V> c = this.contents;
         if (!this.isDelegated)
             return;
 
-        for (V value : this)
+        for (V value : c.ids.values())
             getDelegate(value).changeReference(value);
 
-        for (V value: this.overrides.values())
+        for (V value: c.overrides.values())
             getDelegate(value).changeReference(value);
     }
 
     V getDefault()
     {
-        return this.defaultValue;
+        Contents<V> c = this.contents;
+        return c.defaultValue;
     }
 
     boolean isDummied(ResourceLocation key)
     {
-        return this.dummies.contains(key);
+        Contents<V> c = this.contents;
+        return c.dummies.contains(key);
     }
 
 
-    void validateContent(ResourceLocation registryName)
+    // holds the lock so a replacement can't swap the contents between this check's lookups
+    synchronized void validateContent(ResourceLocation registryName)
     {
+        Contents<V> c = this.contents;
         try
         {
             Method method = BitSet.class.getDeclaredMethod("trimToSize");
             method.setAccessible(true);
-            method.invoke(this.availabilityMap);
+            method.invoke(c.availabilityMap);
         }
         catch (Exception e)
         {
@@ -480,8 +589,9 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
         }
     }
 
-    void sync(ResourceLocation name, ForgeRegistry<V> from)
+    synchronized void sync(ResourceLocation name, ForgeRegistry<V> from)
     {
+        Contents<V> c = w();
         if (DEBUG)
             FMLLog.log.debug("Registry {} Sync: {} -> {}", this.superType.getSimpleName(), this.stage.getName(), from.stage.getName());
         if (this == from)
@@ -499,21 +609,32 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
         this.max = from.max;
         this.min = from.min;
         */
-        this.aliases.clear();
-        from.aliases.forEach(this::addAlias);
+        c.aliases.clear();
+        from.contents.aliases.forEach(this::addAlias);
 
-        this.ids.clear();
-        this.names.clear();
-        this.availabilityMap.clear(0, this.availabilityMap.length());
-        this.defaultValue = null;
-        this.overrides.clear();
-        this.owners.clear();
+        c.ids.clear();
+        c.names.clear();
+        c.availabilityMap.clear(0, c.availabilityMap.length());
+        c.defaultValue = null;
+        c.overrides.clear();
+        c.owners.clear();
+        if (c.recipeIds != null)
+        {
+            if (localRecipeIds != null)
+            {
+                c.recipeIds.clear();
+                c.recipeIds.putAll(localRecipeIds);
+                localRecipeIds = null;
+            }
+            c.recipeIds.putAll(from.contents.recipeIds);
+            c.recipeIds.values().forEach(c.availabilityMap::set);
+        }
 
         boolean errored = false;
 
-        for (Entry<ResourceLocation, V> entry : from.names.entrySet())
+        for (Entry<ResourceLocation, V> entry : from.contents.names.entrySet())
         {
-            List<V> overrides = Lists.newArrayList(from.overrides.get(entry.getKey()));
+            List<V> overrides = Lists.newArrayList(from.contents.overrides.get(entry.getKey()));
             int id = from.getID(entry.getKey());
             if (overrides.isEmpty())
             {
@@ -529,7 +650,7 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
                 overrides.add(entry.getValue());
                 for (V value : overrides)
                 {
-                    OverrideOwner owner = from.owners.inverse().get(value);
+                    OverrideOwner owner = from.contents.owners.inverse().get(value);
                     if (owner == null)
                     {
                         FMLLog.log.warn("Registry {}: Override did not have an associated owner object. Name: {} Value: {}", this.superType.getSimpleName(), entry.getKey(), value);
@@ -547,8 +668,8 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
         }
 
         //Needs to be below add so that dummies are persisted
-        this.dummies.clear();
-        from.dummies.forEach(this::addDummy);
+        c.dummies.clear();
+        from.contents.dummies.forEach(this::addDummy);
 
         if (errored)
             throw new RuntimeException("One of more entry values did not copy to the correct id. Check log for details!");
@@ -557,8 +678,9 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
 
 
     @Override
-    public void clear()
+    public synchronized void clear()
     {
+        Contents<V> c = w();
         if (!this.isModifiable)
             throw new UnsupportedOperationException("Attempted to clear a non-modifiable Forge Registry");
 
@@ -569,27 +691,127 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
             this.clear.onClear(this, stage);
 
 
-        this.aliases.clear();
-        this.dummies.clear();
+        c.aliases.clear();
+        c.dummies.clear();
 
-        this.ids.clear();
-        this.names.clear();
-        this.availabilityMap.clear(0, this.availabilityMap.length());
+        c.ids.clear();
+        c.names.clear();
+        c.availabilityMap.clear(0, c.availabilityMap.length());
+        if (c.recipeIds != null)
+            c.recipeIds.values().forEach(c.availabilityMap::set);
+    }
+
+    /**
+     * Builds the registry from {@code values} aside and publishes it in one write, so other threads see either the old
+     * contents or the new. Aliases carry over, and so does a dummy whose value comes back. Blocked ids don't, so a registry
+     * holding any is refused. A registry with clear or add callbacks is refused too, because their effects would show
+     * before the new contents.
+     * <p>
+     * Reads from any other thread see the old contents until every value is in. Writes from other threads wait until
+     * the new contents are published, and then go into them.
+     *
+     * @param ids the numeric id of each value, as a server assigned them, or null to assign them here
+     */
+    public synchronized void replaceAll(Collection<V> values, @Nullable ToIntFunction<V> ids)
+    {
+        if (!this.isModifiable)
+            throw new UnsupportedOperationException("Attempted to replace a non-modifiable Forge Registry");
+
+        if (this.isLocked())
+            throw new IllegalStateException("Attempted to replace the registry to late.");
+
+        Contents<V> current = this.contents;
+        if (!current.blocked.isEmpty())
+            throw new IllegalStateException("Attempted to replace a registry holding blocked ids " + current.blocked + ", which replaceAll would drop.");
+
+        if (this.clear != null || this.add != null)
+            throw new IllegalStateException("Attempted to replace a registry with clear or add callbacks, which would run before the new contents are published.");
+
+        Contents<V> next = new Contents<>(this.max, current.recipeIds != null);
+        next.aliases.putAll(current.aliases);
+        if (next.recipeIds != null && ids == null)
+        {
+            next.recipeIds.putAll(current.recipeIds);
+            next.recipeIds.values().forEach(next.availabilityMap::set);
+        }
+        this.staged = next;
+        this.stager = Thread.currentThread();
+        try
+        {
+            for (V value : values)
+            {
+                if (ids == null)
+                    register(value);
+                else
+                {
+                    int id = ids.applyAsInt(value);
+                    if (id < min || id > max || next.availabilityMap.get(id) || add(id, value) != id)
+                        throw new IllegalArgumentException("Invalid replacement id " + id + " for " + value.getRegistryName());
+                }
+            }
+        }
+        finally
+        {
+            this.staged = null;
+            this.stager = null;
+        }
+        for (ResourceLocation dummy : current.dummies)
+        {
+            V value = current.names.get(dummy);
+            if (value != null && next.names.get(dummy) == value)
+                next.dummies.add(dummy);
+        }
+        if (ids != null && localRecipeIds == null)
+            localRecipeIds = current.recipeIds;
+        publish(next);
+        this.changes++;
+    }
+
+    private void publish(Contents<V> next)
+    {
+        this.ids = new WatchedBiMap<>(next.ids, () -> this.changes++);
+        this.names = new WatchedBiMap<>(next.names, () -> this.changes++);
+        this.aliases = next.aliases;
+        this.availabilityMap = next.availabilityMap;
+        this.dummies = next.dummies;
+        this.blocked = next.blocked;
+        this.overrides = next.overrides;
+        this.owners = next.owners;
+        this.contents = next;
+    }
+
+    public int changes()
+    {
+        return this.changes;
+    }
+
+    private Contents<V> w()
+    {
+        this.changes++;
+        return writable();
+    }
+
+    private Contents<V> writable()
+    {
+        // writes wait on the registry's lock while another thread replaces, so only the stager sees the staged contents
+        Contents<V> s = this.staged;
+        return s != null && this.stager == Thread.currentThread() ? s : this.contents;
     }
 
     @Override
-    public V remove(ResourceLocation key)
+    public synchronized V remove(ResourceLocation key)
     {
+        Contents<V> c = w();
         if (!this.isModifiable)
             throw new UnsupportedOperationException("Attempted to remove from a non-modifiable Forge Registry");
 
         if (this.isLocked())
             throw new IllegalStateException("Attempted to remove from the registry to late.");
 
-        V value = this.names.remove(key);
+        V value = c.names.remove(key);
         if (value != null)
         {
-            Integer id = this.ids.inverse().remove(value);
+            Integer id = c.ids.inverse().remove(value);
             if (id == null)
                 throw new IllegalStateException("Removed a entry that did not have an associated id: " + key + " " + value.toString() + " This should never happen unless hackery!");
 
@@ -597,13 +819,15 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
                 FMLLog.log.trace("Registry {} remove: {} {}", this.superType.getSimpleName(), key, id);
         }
 
+        this.changes++;
         return value;
     }
 
-    void block(int id)
+    synchronized void block(int id)
     {
-        this.blocked.add(id);
-        this.availabilityMap.set(id);
+        Contents<V> c = w();
+        c.blocked.add(id);
+        c.availabilityMap.set(id);
     }
 
     @Override
@@ -642,8 +866,9 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
         ids.forEach(id -> FMLLog.log.trace("  Registry: {} {} {}", id, getKey(getValue(id)), getValue(id)));
     }
 
-    public void loadIds(Map<ResourceLocation, Integer> ids, Map<ResourceLocation, String> overrides, Map<ResourceLocation, Integer> missing, Map<ResourceLocation, Integer[]> remapped, ForgeRegistry<V> old, ResourceLocation name)
+    public synchronized void loadIds(Map<ResourceLocation, Integer> ids, Map<ResourceLocation, String> overrides, Map<ResourceLocation, Integer> missing, Map<ResourceLocation, Integer[]> remapped, ForgeRegistry<V> old, ResourceLocation name)
     {
+        Contents<V> c = w();
         Map<ResourceLocation, String> ovs = Maps.newHashMap(overrides);
         for (Map.Entry<ResourceLocation, Integer> entry : ids.entrySet())
         {
@@ -666,15 +891,15 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
             V obj = old.getRaw(itemName);
             Preconditions.checkState(obj != null, "objectKey has an ID but no object. Reflection/ASM hackery? Registry bug?");
 
-            List<V> lst = Lists.newArrayList(old.overrides.get(itemName));
+            List<V> lst = Lists.newArrayList(old.contents.overrides.get(itemName));
             String primaryName = null;
-            if (old.overrides.containsKey(itemName))
+            if (old.contents.overrides.containsKey(itemName))
             {
                 if (!overrides.containsKey(itemName))
                 {
                     lst.add(obj);
-                    obj = old.overrides.get(itemName).iterator().next(); //Get the first one in the list, Which should be the first one registered
-                    primaryName = old.owners.inverse().get(obj).owner;
+                    obj = old.contents.overrides.get(itemName).iterator().next(); //Get the first one in the list, Which should be the first one registered
+                    primaryName = old.contents.owners.inverse().get(obj).owner;
                 }
                 else
                     primaryName = overrides.get(itemName);
@@ -682,7 +907,7 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
 
             for (V value : lst)
             {
-                OverrideOwner owner = old.owners.inverse().get(value);
+                OverrideOwner owner = old.contents.owners.inverse().get(value);
                 if (owner == null)
                 {
                     FMLLog.log.warn("Registry {}: Override did not have an associated owner object. Name: {} Value: {}", this.superType.getSimpleName(), entry.getKey(), value);
@@ -707,10 +932,10 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
         {
             ResourceLocation itemName = entry.getKey();
             String owner = entry.getValue();
-            String current = this.owners.inverse().get(this.getRaw(itemName)).owner;
+            String current = c.owners.inverse().get(this.getRaw(itemName)).owner;
             if (!owner.equals(current))
             {
-                V _new = this.owners.get(new OverrideOwner(owner, itemName));
+                V _new = c.owners.get(new OverrideOwner(owner, itemName));
                 if (_new == null)
                 {
                     FMLLog.log.warn("Registry {}: Skipping override for {}, Unknown owner {}", this.superType.getSimpleName(), itemName, owner);
@@ -727,8 +952,9 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
         }
     }
 
-    boolean markDummy(ResourceLocation key, int id)
+    synchronized boolean markDummy(ResourceLocation key, int id)
     {
+        Contents<V> c = w();
         if (this.dummyFactory == null)
             return false;
 
@@ -737,16 +963,16 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
             FMLLog.log.debug("Registry Dummy Add: {} {} -> {}", key, id, dummy);
 
         //It was blocked before so we need to unset the blocking map
-        this.availabilityMap.clear(id);
+        c.availabilityMap.clear(id);
         if (this.containsKey(key))
         {
             //If the entry already exists, we need to delete it so we can add a dummy...
-            V value = this.names.remove(key);
+            V value = c.names.remove(key);
             if (value == null)
                 throw new IllegalStateException("ContainsKey for " + key + " was true, but removing by name returned no value.. This should never happen unless hackery!");
 
 
-            Integer oldid = this.ids.inverse().remove(value);
+            Integer oldid = c.ids.inverse().remove(value);
             if (oldid == null)
                 throw new IllegalStateException("Removed a entry that did not have an associated id: " + key + " " + value.toString() + " This should never happen unless hackery!");
 
@@ -760,7 +986,7 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
         int realId = this.add(id, dummy);
         if (realId != id)
             FMLLog.log.warn("Registry {}: Object did not get ID it asked for. Name: {} Expected: {} Got: {}", this.superType.getSimpleName(), key, id, realId);
-        this.dummies.add(key);
+        c.dummies.add(key);
 
         return true;
     }
@@ -768,22 +994,31 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
     //Public for tests
     public Snapshot makeSnapshot()
     {
+        Contents<V> c = this.contents;
         Snapshot ret = new Snapshot();
-        this.ids.forEach((id, value) -> ret.ids.put(getKey(value), id));
-        ret.aliases.putAll(this.aliases);
-        ret.blocked.addAll(this.blocked);
-        ret.dummied.addAll(this.dummies);
-        ret.overrides.putAll(getOverrideOwners());
+        c.ids.forEach((id, value) -> {
+            ResourceLocation key = c.names.inverse().get(value);
+            ret.ids.put(key == null ? this.defaultKey : key, id);
+        });
+        ret.aliases.putAll(c.aliases);
+        ret.blocked.addAll(c.blocked);
+        ret.dummied.addAll(c.dummies);
+        ret.overrides.putAll(getOverrideOwners(c));
         return ret;
     }
 
     Map<ResourceLocation, String> getOverrideOwners()
     {
+        return getOverrideOwners(this.contents);
+    }
+
+    private Map<ResourceLocation, String> getOverrideOwners(Contents<V> c)
+    {
         Map<ResourceLocation, String> ret = Maps.newHashMap();
-        for (ResourceLocation key : this.overrides.keySet())
+        for (ResourceLocation key : c.overrides.keySet())
         {
-            V obj = this.names.get(key);
-            OverrideOwner owner = this.owners.inverse().get(obj);
+            V obj = c.names.get(key);
+            OverrideOwner owner = c.owners.inverse().get(obj);
             if (owner == null && DEBUG)
                 FMLLog.log.debug("Registry {} {}: Invalid override {} {}", this.superType.getSimpleName(), this.stage.getName(), key, obj);
             ret.put(key, owner.owner);
@@ -974,6 +1209,39 @@ public class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements IForgeRe
 
         if (failed.isEmpty() && ignored > 0)
             FMLLog.log.debug("There were {} missing mappings that have been ignored", ignored);
+    }
+
+    /**
+     * Everything {@link #replaceAll} swaps at once, so a reader never sees half of a replacement.
+     */
+    private static final class Contents<V>
+    {
+        final BiMap<Integer, V> ids = HashBiMap.create();
+        final BiMap<ResourceLocation, V> names = HashBiMap.create();
+        @Nullable
+        final BiMap<ResourceLocation, Integer> recipeIds;
+        final Map<ResourceLocation, ResourceLocation> aliases = Maps.newHashMap();
+        final BitSet availabilityMap;
+        final Set<ResourceLocation> dummies = Sets.newHashSet();
+        final Set<Integer> blocked = Sets.newHashSet();
+        final Multimap<ResourceLocation, V> overrides = ArrayListMultimap.create();
+        final BiMap<OverrideOwner, V> owners = HashBiMap.create();
+
+        V defaultValue = null;
+
+        Contents(int max, boolean stableRecipeIds)
+        {
+            this.availabilityMap = new BitSet(Math.min(max + 1, 0x0FFF));
+            this.recipeIds = stableRecipeIds ? HashBiMap.create() : null;
+        }
+
+        int nextFreeId(int from)
+        {
+            int id = this.availabilityMap.nextClearBit(from);
+            while (this.recipeIds != null && this.recipeIds.containsValue(id))
+                id = this.availabilityMap.nextClearBit(id + 1);
+            return id;
+        }
     }
 
     private static class OverrideOwner

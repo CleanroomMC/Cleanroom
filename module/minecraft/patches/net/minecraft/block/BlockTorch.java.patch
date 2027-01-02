@@ -8,10 +8,10 @@
 -        boolean flag = block == Blocks.END_GATEWAY || block == Blocks.LIT_PUMPKIN;
 -        if (worldIn.getBlockState(pos).isTopSolid()) {
 -            return !flag;
+-        } else {
+-            boolean flag1 = block instanceof BlockFence || block == Blocks.GLASS || block == Blocks.COBBLESTONE_WALL || block == Blocks.STAINED_GLASS;
+-            return flag1 && !flag;
 -        }
--
--        boolean flag1 = block instanceof BlockFence || block == Blocks.GLASS || block == Blocks.COBBLESTONE_WALL || block == Blocks.STAINED_GLASS;
--        return flag1 && !flag;
 +        IBlockState state = worldIn.getBlockState(pos);
 +        return state.getBlock().canPlaceTorchOnTop(state, worldIn, pos);
      }

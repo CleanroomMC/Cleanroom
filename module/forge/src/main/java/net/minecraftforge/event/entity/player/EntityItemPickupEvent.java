@@ -19,6 +19,8 @@
 
 package net.minecraftforge.event.entity.player;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
+import com.cleanroommc.cleanroom.event.Event.WithResult;
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
 import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraft.entity.item.EntityItem;
@@ -36,7 +38,7 @@ import net.minecraft.entity.player.EntityPlayer;
  */
 @Cancelable
 @Event.HasResult
-public class EntityItemPickupEvent extends PlayerEvent
+public class EntityItemPickupEvent extends PlayerEvent implements Cancellable, WithResult
 {
     private final EntityItem item;
 

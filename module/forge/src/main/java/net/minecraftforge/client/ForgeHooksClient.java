@@ -37,15 +37,19 @@ import javax.vecmath.Matrix4f;
 import javax.vecmath.Vector3f;
 import javax.vecmath.Vector4f;
 
-import com.cleanroommc.client.LoadingTracker;
-import com.cleanroommc.client.sdl.NativeWindow;
-import com.cleanroommc.client.sdl.Window;
-import com.cleanroommc.client.sdl.SDL;
-import com.cleanroommc.client.sdl.events.SystemThemeEvent;
-import com.cleanroommc.client.sdl.events.WindowEvent;
-import com.cleanroommc.client.windows.DwmApi;
-import com.cleanroommc.client.windows.NtDll;
-import com.cleanroommc.client.windows.WindowsProperties;
+import com.cleanroommc.cleanroom.event.Events;
+import com.cleanroommc.cleanroom.client.LoadingTracker;
+import com.cleanroommc.cleanroom.client.ReloadOverlay;
+import com.cleanroommc.cleanroom.client.sdl.NativeWindow;
+import com.cleanroommc.cleanroom.client.sdl.Window;
+import com.cleanroommc.cleanroom.client.sdl.SDL;
+import com.cleanroommc.cleanroom.client.sdl.events.SystemThemeEvent;
+import com.cleanroommc.cleanroom.client.sdl.events.WindowEvent;
+import com.cleanroommc.cleanroom.client.windows.DwmApi;
+import com.cleanroommc.cleanroom.client.windows.NtDll;
+import com.cleanroommc.cleanroom.client.windows.WindowsProperties;
+import com.cleanroommc.cleanroom.strata.client.AsyncModelLoad;
+import com.cleanroommc.platformutils.Platform;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
@@ -139,8 +143,6 @@ import net.minecraftforge.client.resource.SelectiveReloadStateHandler;
 import net.minecraftforge.client.resource.VanillaResourceType;
 import net.minecraftforge.client.model.pipeline.QuadGatheringTransformer;
 import net.minecraftforge.common.ForgeModContainer;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.common.model.IModelPart;
 import net.minecraftforge.common.model.ITransformation;
 import net.minecraftforge.common.model.TRSRTransformation;
@@ -148,7 +150,6 @@ import net.minecraftforge.fml.client.FMLClientHandler;
 import net.minecraftforge.fml.client.registry.ClientRegistry;
 import net.minecraftforge.fml.common.FMLLog;
 
-import org.apache.commons.lang3.SystemUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.logging.log4j.core.async.ThreadNameCachingStrategy;
 import org.apache.logging.log4j.core.impl.ReusableLogEventFactory;
@@ -190,49 +191,50 @@ public class ForgeHooksClient
 
     public static boolean onDrawBlockHighlight(RenderGlobal context, EntityPlayer player, RayTraceResult target, int subID, float partialTicks)
     {
-        return MinecraftForge.EVENT_BUS.post(new DrawBlockHighlightEvent(context, player, target, subID, partialTicks));
+        return Events.post(new DrawBlockHighlightEvent(context, player, target, subID, partialTicks));
     }
 
     public static void dispatchRenderLast(RenderGlobal context, float partialTicks)
     {
-        MinecraftForge.EVENT_BUS.post(new RenderWorldLastEvent(context, partialTicks));
+        Events.post(new RenderWorldLastEvent(context, partialTicks));
     }
 
     public static boolean renderFirstPersonHand(RenderGlobal context, float partialTicks, int renderPass)
     {
-        return MinecraftForge.EVENT_BUS.post(new RenderHandEvent(context, partialTicks, renderPass));
+        return Events.post(new RenderHandEvent(context, partialTicks, renderPass));
     }
 
     public static boolean renderSpecificFirstPersonHand(EnumHand hand, float partialTicks, float interpPitch, float swingProgress, float equipProgress, ItemStack stack)
     {
-        return MinecraftForge.EVENT_BUS.post(new RenderSpecificHandEvent(hand, partialTicks, interpPitch, swingProgress, equipProgress, stack));
+        return Events.post(new RenderSpecificHandEvent(hand, partialTicks, interpPitch, swingProgress, equipProgress, stack));
     }
 
     public static boolean renderSpecificFirstPersonArm(RenderPlayer renderer, AbstractClientPlayer player, EnumHandSide arm)
     {
-        return MinecraftForge.EVENT_BUS.post(new RenderArmEvent(renderer, player, arm));
+        return Events.post(new RenderArmEvent(renderer, player, arm));
     }
 
     public static void onTextureStitchedPre(TextureMap map)
     {
-        MinecraftForge.EVENT_BUS.post(new TextureStitchEvent.Pre(map));
+        Events.post(new TextureStitchEvent.Pre(map));
         ModelLoader.White.INSTANCE.register(map);
         ModelDynBucket.LoaderDynBucket.INSTANCE.register(map);
+        AsyncModelLoad.registeredSprites(map);
     }
 
     public static void onTextureStitchedPost(TextureMap map)
     {
-        MinecraftForge.EVENT_BUS.post(new TextureStitchEvent.Post(map));
+        Events.post(new TextureStitchEvent.Post(map));
     }
 
     public static void onBlockColorsInit(BlockColors blockColors)
     {
-        MinecraftForge.EVENT_BUS.post(new ColorHandlerEvent.Block(blockColors));
+        Events.post(new ColorHandlerEvent.Block(blockColors));
     }
 
     public static void onItemColorsInit(ItemColors itemColors, BlockColors blockColors)
     {
-        MinecraftForge.EVENT_BUS.post(new ColorHandlerEvent.Item(itemColors, blockColors));
+        Events.post(new ColorHandlerEvent.Item(itemColors, blockColors));
     }
 
     static int renderPass = -1;
@@ -277,19 +279,19 @@ public class ForgeHooksClient
 
     public static boolean postMouseEvent()
     {
-        return MinecraftForge.EVENT_BUS.post(new MouseEvent());
+        return Events.post(new MouseEvent());
     }
 
     public static float getOffsetFOV(EntityPlayer entity, float fov)
     {
         FOVUpdateEvent fovUpdateEvent = new FOVUpdateEvent(entity, fov);
-        MinecraftForge.EVENT_BUS.post(fovUpdateEvent);
+        Events.post(fovUpdateEvent);
         return fovUpdateEvent.getNewfov();
     }
 
     public static float getFOVModifier(EntityRenderer renderer, Entity entity, IBlockState state, double renderPartialTicks, float fov) {
         EntityViewRenderEvent.FOVModifier event = new EntityViewRenderEvent.FOVModifier(renderer, entity, state, renderPartialTicks, fov);
-        MinecraftForge.EVENT_BUS.post(event);
+        Events.post(event);
         return event.getFOV();
     }
 
@@ -385,7 +387,7 @@ public class ForgeHooksClient
     public static ISound playSound(SoundManager manager, ISound sound)
     {
         PlaySoundEvent e = new PlaySoundEvent(manager, sound);
-        MinecraftForge.EVENT_BUS.post(e);
+        Events.post(e);
         return e.getResultSound();
     }
 
@@ -399,27 +401,29 @@ public class ForgeHooksClient
 
     public static void drawScreen(GuiScreen screen, int mouseX, int mouseY, float partialTicks)
     {
-        if (!MinecraftForge.EVENT_BUS.post(new GuiScreenEvent.DrawScreenEvent.Pre(screen, mouseX, mouseY, partialTicks)))
+        if (!Events.post(new GuiScreenEvent.DrawScreenEvent.Pre(screen, mouseX, mouseY, partialTicks)))
             screen.drawScreen(mouseX, mouseY, partialTicks);
-        MinecraftForge.EVENT_BUS.post(new GuiScreenEvent.DrawScreenEvent.Post(screen, mouseX, mouseY, partialTicks));
+        Events.post(new GuiScreenEvent.DrawScreenEvent.Post(screen, mouseX, mouseY, partialTicks));
     }
 
     public static float getFogDensity(EntityRenderer renderer, Entity entity, IBlockState state, float partial, float density)
     {
         EntityViewRenderEvent.FogDensity event = new EntityViewRenderEvent.FogDensity(renderer, entity, state, partial, density);
-        if (MinecraftForge.EVENT_BUS.post(event)) return event.getDensity();
+        if (Events.post(event)) return event.getDensity();
         return -1;
     }
 
     public static void onFogRender(EntityRenderer renderer, Entity entity, IBlockState state, float partial, int mode, float distance)
     {
-        MinecraftForge.EVENT_BUS.post(new EntityViewRenderEvent.RenderFogEvent(renderer, entity, state, partial, mode, distance));
+        Events.post(new EntityViewRenderEvent.RenderFogEvent(renderer, entity, state, partial, mode, distance));
     }
 
     public static void onModelBake(ModelManager modelManager, IRegistry<ModelResourceLocation, IBakedModel> modelRegistry, ModelLoader modelLoader)
     {
-        MinecraftForge.EVENT_BUS.post(new ModelBakeEvent(modelManager, modelRegistry, modelLoader));
+        Events.post(new ModelBakeEvent(modelManager, modelRegistry, modelLoader));
+        modelLoader.remapStates();
         modelLoader.onPostBakeEvent(modelRegistry);
+        ModelLoader.install(modelLoader);
     }
 
     private static final Matrix4f flipX;
@@ -912,19 +916,19 @@ public class ForgeHooksClient
     {
         RenderGameOverlayEvent.BossInfo evt = new RenderGameOverlayEvent.BossInfo(new RenderGameOverlayEvent(Animation.getPartialTickTime(), res),
                 BOSSINFO, bossInfo, x, y, increment);
-        MinecraftForge.EVENT_BUS.post(evt);
+        Events.post(evt);
         return evt;
     }
 
     public static void bossBarRenderPost(ScaledResolution res)
     {
-        MinecraftForge.EVENT_BUS.post(new RenderGameOverlayEvent.Post(new RenderGameOverlayEvent(Animation.getPartialTickTime(), res), BOSSINFO));
+        Events.post(new RenderGameOverlayEvent.Post(new RenderGameOverlayEvent(Animation.getPartialTickTime(), res), BOSSINFO));
     }
 
     public static ScreenshotEvent onScreenshot(BufferedImage image, File screenshotFile)
     {
         ScreenshotEvent event = new ScreenshotEvent(image, screenshotFile);
-        MinecraftForge.EVENT_BUS.post(event);
+        Events.post(event);
         return event;
     }
 
@@ -939,7 +943,7 @@ public class ForgeHooksClient
 
     public static void onInputUpdate(EntityPlayer player, MovementInput movementInput)
     {
-        MinecraftForge.EVENT_BUS.post(new InputUpdateEvent(player, movementInput));
+        Events.post(new InputUpdateEvent(player, movementInput));
     }
 
     public static String getHorseArmorTexture(EntityHorse horse, ItemStack armorStack)
@@ -993,7 +997,7 @@ public class ForgeHooksClient
     private static boolean styleListenersRegistered = false;
 
     public static void setWindowStyle(boolean isFullScreen) {
-        if (SystemUtils.IS_OS_WINDOWS) {
+        if (Platform.current().isWindows()) {
             listenForStyleChanges();
             DwmApi.updateDwm(isFullScreen, WindowsProperties.handle);
         }
@@ -1014,34 +1018,17 @@ public class ForgeHooksClient
             return;
         }
         styleListenersRegistered = true;
-        SDL.events().register(new WindowStyleListener());
-    }
-
-    private static final class WindowStyleListener {
-
-        @SubscribeEvent
-        public void onSystemTheme(SystemThemeEvent event) {
-            updateWindowStyle();
-        }
-
-        @SubscribeEvent
-        public void onFullscreen(WindowEvent.Fullscreen event) {
-            setWindowStyle(event.fullscreen());
-        }
-
-        @SubscribeEvent
-        public void onBorderless(WindowEvent.Borderless event) {
-            updateWindowStyle();
-        }
-
+        SDL.events().on(SystemThemeEvent.class).listen(event -> updateWindowStyle());
+        SDL.events().on(WindowEvent.Fullscreen.class).listen(event -> setWindowStyle(event.fullscreen()));
+        SDL.events().on(WindowEvent.Borderless.class).listen(event -> updateWindowStyle());
     }
 
     public static void initializeWindowsInformation() {
-        if (SystemUtils.IS_OS_WINDOWS) {
+        if (Platform.current().isWindows()) {
             Window window = SDL.window();
             if (window != null) {
                 NativeWindow nativeWindow = window.nativeWindow();
-                if (nativeWindow.compositor() == com.cleanroommc.client.sdl.Compositor.WIN32) {
+                if (nativeWindow.compositor() == com.cleanroommc.cleanroom.client.sdl.Compositor.WIN32) {
                     NtDll.initializeWindowsInformation(nativeWindow.handle());
                 } else {
                     NtDll.initializeWindowsInformation(window.nativeHandle());
@@ -1056,6 +1043,7 @@ public class ForgeHooksClient
 
     public static void clearTaskbarProgress() {
         LoadingTracker.finish();
+        ReloadOverlay.install();
         Window window = SDL.window();
         if (window != null)
         {

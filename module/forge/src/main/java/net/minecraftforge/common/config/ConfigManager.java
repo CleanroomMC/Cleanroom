@@ -25,15 +25,16 @@ import java.lang.reflect.Modifier;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
+import com.cleanroommc.cleanroom.discovery.IndexedValues;
 import com.google.common.base.Joiner;
 import com.google.common.base.Strings;
 import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Multimap;
-import com.google.common.collect.Sets;
 
-import com.cleanroommc.common.CleanroomEnvironment;
+import com.cleanroommc.cleanroom.util.CleanroomEnvironment;
 import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.common.config.Config.Comment;
 import net.minecraftforge.common.config.Config.LangKey;
@@ -45,7 +46,6 @@ import net.minecraftforge.fml.common.LoaderState;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.common.discovery.ASMDataTable;
 import net.minecraftforge.fml.common.discovery.ASMDataTable.ASMData;
-import net.minecraftforge.fml.common.discovery.asm.ModAnnotation.EnumHolder;
 
 import org.apache.commons.lang3.StringUtils;
 
@@ -54,9 +54,11 @@ public class ConfigManager
     private static final Map<String, Multimap<Config.Type, ASMData>> asm_data = Maps.newHashMap();
     static Map<Class<?>, ITypeAdapter> ADAPTERS = Maps.newHashMap();
     static Map<Class<?>, Class<?>> ARRAY_REMAP = Maps.newHashMap();
-    private static final Map<String, Configuration> CONFIGS = Maps.newHashMap();
-    private static final Map<String, Set<Class<?>>> MOD_CONFIG_CLASSES = Maps.newHashMap();
-    private static final Map<Class<?>, Configuration> CLASS_TO_CONFIG = Maps.newHashMap();
+
+    // mods' lifecycle handlers sync and register configs in parallel
+    private static final Map<String, Configuration> CONFIGS = new ConcurrentHashMap<>();
+    private static final Map<String, Set<Class<?>>> MOD_CONFIG_CLASSES = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, Configuration> CLASS_TO_CONFIG = new ConcurrentHashMap<>();
 
     static
     {
@@ -112,14 +114,14 @@ public class ConfigManager
         Side currentSide = currentSide();
         for (ASMData target : data.getAll(Config.class))
         {
-            String modid = (String)target.getAnnotationInfo().get("modid");
+            String modid = IndexedValues.text(target, "modid");
             Multimap<Config.Type, ASMData> map = asm_data.computeIfAbsent(modid, k -> ArrayListMultimap.create());
 
-            EnumHolder tholder = (EnumHolder)target.getAnnotationInfo().get("type");
-            Config.Type type = tholder == null ? Config.Type.INSTANCE : Config.Type.valueOf(tholder.getValue());
+            String typeName = IndexedValues.text(target, "type");
+            Config.Type type = typeName == null ? Config.Type.INSTANCE : Config.Type.valueOf(typeName);
 
-            EnumHolder sideHolder = (EnumHolder)target.getAnnotationInfo().get("side");
-            Config.Side side = sideHolder == null ? Config.Side.BOTH : Config.Side.valueOf(sideHolder.getValue());
+            String sideName = IndexedValues.text(target, "side");
+            Config.Side side = sideName == null ? Config.Side.BOTH : Config.Side.valueOf(sideName);
             if (side.notAppliesTo(currentSide))
             {
                 FMLLog.log.debug("Skipping @Config class {} on side {}: marked as {}", target.getClassName(), currentSide, side);
@@ -127,6 +129,14 @@ public class ConfigManager
             }
 
             map.put(type, target);
+        }
+        for (String modid : asm_data.keySet())
+        {
+            // a mod this side disables keeps its classes unloaded, since their fields may name the other side's types
+            if (Loader.isModLoaded(modid))
+            {
+                sync(modid, Config.Type.INSTANCE);
+            }
         }
     }
 
@@ -147,7 +157,7 @@ public class ConfigManager
      * does not exist, it will be created with default values derived from the mods config classes variable default values
      * and comments and ranges, as well as configuration names based on the appropriate annotations found in {@code @Config}.
      *
-     * Note, that this method is being called by the {@link net.minecraftforge.fml.common.FMLModContainer}, so the mod needn't call it in init().
+     * Note, that {@link #loadData(ASMDataTable)} calls this method for every mod before any of them is constructed, so the mod needn't call it in init().
      *
      * If this method is called after the initial load, it will check whether the values in the Configuration object differ
      * from the values in the corresponding variables. If they differ, it will either overwrite the variables if the Configuration
@@ -180,30 +190,26 @@ public class ConfigManager
                     continue;
                 }
 
-                Set<Class<?>> modConfigClasses = MOD_CONFIG_CLASSES.computeIfAbsent(modid, k -> Sets.<Class<?>>newHashSet());
+                Set<Class<?>> modConfigClasses = MOD_CONFIG_CLASSES.computeIfAbsent(modid, k -> ConcurrentHashMap.newKeySet());
                 modConfigClasses.add(cls);
 
-                String name = (String)targ.getAnnotationInfo().get("name");
+                String name = IndexedValues.text(targ, "name");
                 if (name == null)
                     name = modid;
-                String category = (String)targ.getAnnotationInfo().get("category");
+                String category = IndexedValues.text(targ, "category");
                 if (category == null)
                     category = "general";
 
                 File file = new File(configDir, name + ".cfg");
 
-                Configuration cfg = CONFIGS.get(file.getAbsolutePath());
-                if (cfg == null)
+                Configuration cfg = configuration(file);
+                // mods can share a file
+                synchronized (cfg)
                 {
-                    cfg = new Configuration(file);
-                    cfg.load();
-                    CONFIGS.put(file.getAbsolutePath(), cfg);
+                    sync(cfg, cls, modid, category, !Loader.instance().hasReachedState(LoaderState.AVAILABLE), null);
+                    cfg.save();
                 }
-
-                sync(cfg, cls, modid, category, !Loader.instance().hasReachedState(LoaderState.AVAILABLE), null);
-
-                cfg.save();
-
+                CLASS_TO_CONFIG.put(cls, cfg);
             }
             catch (Exception e)
             {
@@ -215,7 +221,8 @@ public class ConfigManager
 
     public static Class<?>[] getModConfigClasses(String modid)
     {
-        return (MOD_CONFIG_CLASSES.containsKey(modid) ? MOD_CONFIG_CLASSES.get(modid).toArray(new Class<?>[0]) : new Class<?>[0]);
+        Set<Class<?>> classes = MOD_CONFIG_CLASSES.get(modid);
+        return classes == null ? new Class<?>[0] : classes.toArray(new Class<?>[0]);
     }
 
     public static boolean hasConfigForMod(String modid)
@@ -234,6 +241,15 @@ public class ConfigManager
         return CONFIGS.get(configFile.getAbsolutePath());
     }
     
+    private static Configuration configuration(File file)
+    {
+        return CONFIGS.computeIfAbsent(file.getAbsolutePath(), path -> {
+            Configuration cfg = new Configuration(file);
+            cfg.load();
+            return cfg;
+        });
+    }
+
     private static Side currentSide()
     {
         try
@@ -430,19 +446,16 @@ public class ConfigManager
             return;
         }
         String modId = config.modid();
-        Set<Class<?>> modConfigClasses = MOD_CONFIG_CLASSES.computeIfAbsent(modId, k -> Sets.newHashSet());
+        Set<Class<?>> modConfigClasses = MOD_CONFIG_CLASSES.computeIfAbsent(modId, k -> ConcurrentHashMap.newKeySet());
         modConfigClasses.add(configClass);
         File configDir = new File(Launch.minecraftHome, "config");
         String name = config.name();
         File configFile = new File(configDir, (Strings.isNullOrEmpty(name) ? config.modid() : name) + ".cfg");
-        Configuration cfg = CONFIGS.get(configFile.getAbsolutePath());
-        if (cfg == null) {
-            cfg = new Configuration(configFile);
-            cfg.load();
-            CONFIGS.put(configFile.getAbsolutePath(), cfg);
+        Configuration cfg = configuration(configFile);
+        synchronized (cfg) {
+            sync(cfg, configClass, modId, config.category(), true, null);
+            cfg.save();
         }
-        sync(cfg, configClass, modId, config.category(), true, null);
-        cfg.save();
         
         CLASS_TO_CONFIG.put(configClass, cfg);
     }
@@ -456,8 +469,10 @@ public class ConfigManager
         Config config = configClass.getAnnotation(Config.class);
         String modId = config.modid();
         Configuration cfg = CLASS_TO_CONFIG.get(configClass);
-        sync(cfg, configClass, modId, config.category(), false, null);
-        cfg.save();
+        synchronized (cfg) {
+            sync(cfg, configClass, modId, config.category(), false, null);
+            cfg.save();
+        }
     }
     
 }

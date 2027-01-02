@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cleanroom furnace fuels",
+  "description": "Furnace fuel burn times in ticks, at data/<namespace>/fuels.json. 0 disables an item or label as fuel.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "For editors. Cleanroom ignores it."
+    },
+    "schema": {
+      "$ref": "mod.schema.json#/$defs/schema"
+    },
+    "conditions": {
+      "$ref": "condition.schema.json#/$defs/list"
+    },
+    "remove": {
+      "const": true,
+      "description": "Drops the lower layers' file of this namespace."
+    },
+    "replace": {
+      "type": "boolean",
+      "default": false,
+      "description": "Clears fuel rules accumulated from lower layers before applying 'values'."
+    },
+    "values": {
+      "type": "object",
+      "description": "Maps an item ('ns:path' for any meta, 'ns:path:meta' for one meta) or label ('#ns:path') to burn time in ticks.",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "required": [
+        "remove"
+      ]
+    },
+    {
+      "required": [
+        "values"
+      ]
+    }
+  ]
+}

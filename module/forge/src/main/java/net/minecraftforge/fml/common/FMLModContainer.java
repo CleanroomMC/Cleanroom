@@ -37,10 +37,11 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 
-import com.cleanroommc.loader.LanguageAdapterRegistry;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.config.Config;
-import net.minecraftforge.common.config.ConfigManager;
+import com.cleanroommc.cleanroom.boot.scala.provider.ScalaProvider;
+import com.cleanroommc.cleanroom.discovery.ModSource;
+import com.cleanroommc.cleanroom.language.LanguageAdapterRegistry;
+import com.cleanroommc.cleanroom.mod.forge.ForgeLifecycle;
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
 import net.minecraftforge.fml.common.Mod.Instance;
 import net.minecraftforge.fml.common.Mod.Metadata;
 import net.minecraftforge.fml.common.discovery.ASMDataTable;
@@ -78,6 +79,7 @@ import org.apache.logging.log4j.message.FormattedMessage;
 
 import javax.annotation.Nullable;
 
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.mod.ModHandle")
 public class FMLModContainer implements ModContainer
 {
     private Object modInstance;
@@ -104,16 +106,21 @@ public class FMLModContainer implements ModContainer
     private Disableable disableability;
     private final ListMultimap<Class<? extends FMLEvent>, Method> eventMethods;
     private Map<String, String> customModProperties;
-    private final ModCandidate candidate;
+    private final ModSource modSource;
     private URL updateJSONUrl;
     private int classVersion;
 
     public FMLModContainer(String className, ModCandidate container, Map<String, Object> modDescriptor)
     {
+        this(className, container.source(), modDescriptor);
+    }
+
+    public FMLModContainer(String className, ModSource container, Map<String, Object> modDescriptor)
+    {
         this.className = className;
-        this.source = container.getModContainer();
-        this.resource = container.getResourcePathRoot();
-        this.candidate = container;
+        this.source = container.file();
+        this.resource = container.resources();
+        this.modSource = container;
         this.descriptor = modDescriptor;
         this.eventMethods = ArrayListMultimap.create();
 
@@ -544,11 +551,6 @@ public class FMLModContainer implements ModContainer
     public void constructMod(FMLConstructionEvent event)
     {
         ModClassLoader modClassLoader = event.getModClassLoader();
-        modClassLoader.clearNegativeCacheFor(candidate.getClassList());
-
-        //Only place I could think to add this...
-        MinecraftForge.preloadCrashClasses(event.getASMHarvestedData(), getModId(), candidate.getClassList());
-
         Class<?> clazz;
         try
         {
@@ -560,7 +562,7 @@ public class FMLModContainer implements ModContainer
             throw new LoaderException(message.getFormattedMessage(), e);
         }
 
-        Certificate[] certificates = clazz.getProtectionDomain().getCodeSource().getCertificates();
+        Certificate[] certificates = ScalaProvider.certificates(clazz, source);
         ImmutableList<String> certList = CertificateHelper.getFingerprints(certificates);
         sourceFingerprints = ImmutableSet.copyOf(certList);
 
@@ -620,14 +622,15 @@ public class FMLModContainer implements ModContainer
             FormattedMessage message = new FormattedMessage("{} Failed to load new mod instance.", getModId());
             throw new LoaderException(message.getFormattedMessage(), e);
         }
-        NetworkRegistry.INSTANCE.register(this, clazz, (String)(descriptor.getOrDefault("acceptableRemoteVersions", null)), event.getASMHarvestedData());
-        if (fingerprintNotPresent)
+        ForgeLifecycle lifecycle = ForgeLifecycle.current();
+        if (controller != null)
         {
-            eventBus.post(new FMLFingerprintViolationEvent(source.isDirectory(), source, ImmutableSet.copyOf(this.sourceFingerprints), expectedFingerprint));
+            controller.sendEventToModContainer(event, this);
         }
+        eventMethods.forEach((type, method) -> lifecycle.handler(this, type, ForgeLifecycle.bind(method, modInstance)));
+        NetworkRegistry.INSTANCE.register(this, clazz, (String)(descriptor.getOrDefault("acceptableRemoteVersions", null)), event.getASMHarvestedData());
         ProxyInjector.inject(this, event.getASMHarvestedData(), FMLCommonHandler.instance().getSide(), languageAdapter);
         AutomaticEventSubscriber.inject(this, event.getASMHarvestedData(), FMLCommonHandler.instance().getSide());
-        ConfigManager.sync(this.getModId(), Config.Type.INSTANCE);
 
         try
         {
@@ -638,25 +641,14 @@ public class FMLModContainer implements ModContainer
             FormattedMessage message = new FormattedMessage("{} Failed to process field annotations.", getModId());
             throw new LoaderException(message.getFormattedMessage(), e);
         }
-    }
-
-    @Subscribe
-    public void handleModStateEvent(FMLEvent event)
-    {
-        if (!eventMethods.containsKey(event.getClass()))
+        // the mod's own construction handlers run after this, so its fingerprint handler runs first
+        if (fingerprintNotPresent)
         {
-            return;
-        }
-        try
-        {
-            for (Method m : eventMethods.get(event.getClass()))
+            FMLFingerprintViolationEvent violation = new FMLFingerprintViolationEvent(source.isDirectory(), source, ImmutableSet.copyOf(this.sourceFingerprints), expectedFingerprint);
+            for (Method m : eventMethods.get(FMLFingerprintViolationEvent.class))
             {
-                m.invoke(modInstance, event);
+                ForgeLifecycle.bind(m, modInstance).accept(violation);
             }
-        }
-        catch (Throwable t)
-        {
-            controller.errorOccurred(this, t);
         }
     }
 
@@ -748,7 +740,7 @@ public class FMLModContainer implements ModContainer
     @Override
     public List<String> getOwnedPackages()
     {
-        return candidate.getContainedPackages();
+        return modSource.packages();
     }
 
     private boolean isTrue(Boolean value)

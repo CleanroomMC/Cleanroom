@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common.asm.transformers;
 
+import com.cleanroommc.cleanroom.util.ExposeToUserdev;
+
 import net.minecraft.launchwrapper.IClassTransformer;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
@@ -34,6 +36,7 @@ import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
+@ExposeToUserdev
 public class SoundEngineFixTransformer implements IClassTransformer
 {
     @Override
@@ -45,7 +48,7 @@ public class SoundEngineFixTransformer implements IClassTransformer
                 ClassReader classReader = new ClassReader(basicClass);
                 classReader.accept(classNode, 0);
 
-                classNode.fields.add(new FieldNode(Opcodes.ACC_PUBLIC, "removed", "Z", null, null)); // adding field 'public boolean removed;'
+                classNode.fields.add(new FieldNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_VOLATILE, "removed", "Z", null, null)); // adding field 'public volatile boolean removed;'
 
 
                 ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);

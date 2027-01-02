@@ -1,0 +1,35 @@
+--- original/net/minecraft/world/gen/structure/template/TemplateManager.java
++++ modified/net/minecraft/world/gen/structure/template/TemplateManager.java
+@@ -88,18 +88,16 @@
+         String s1 = id.getPath();
+         InputStream inputstream = null;
+ 
+-        boolean flag;
+         try {
+-            inputstream = MinecraftServer.class.getResourceAsStream("/assets/" + s + "/structures/" + s1 + ".nbt");
++            inputstream = com.cleanroommc.cleanroom.strata.VanillaStructures.open(id);
+             this.readTemplateFromStream(s1, inputstream);
+-            return true;
+         } catch (Throwable throwable) {
+-            flag = false;
++            return false;
+         } finally {
+             IOUtils.closeQuietly(inputstream);
+         }
+ 
+-        return flag;
++        return true;
+     }
+ 
+     /** reads a template from an inputstream */
+@@ -149,6 +147,10 @@
+         }
+     }
+ 
++    public void clear() {
++        this.templates.clear();
++    }
++
+     public void remove(ResourceLocation templatePath) {
+         this.templates.remove(templatePath.getPath());
+     }

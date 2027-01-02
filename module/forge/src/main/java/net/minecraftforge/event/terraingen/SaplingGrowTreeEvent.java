@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.terraingen;
 
+import com.cleanroommc.cleanroom.event.Event.WithResult;
 import java.util.Random;
 
 import net.minecraft.block.BlockSapling;
@@ -46,7 +47,7 @@ import net.minecraftforge.event.world.WorldEvent;
  * This event is fired on the {@link MinecraftForge#TERRAIN_GEN_BUS}.<br>
  **/
 @HasResult
-public class SaplingGrowTreeEvent extends WorldEvent
+public class SaplingGrowTreeEvent extends WorldEvent implements WithResult
 {
     private final BlockPos pos;
     private final Random rand;

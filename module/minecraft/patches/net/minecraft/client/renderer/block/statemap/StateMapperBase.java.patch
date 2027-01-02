@@ -1,0 +1,28 @@
+--- original/net/minecraft/client/renderer/block/statemap/StateMapperBase.java
++++ modified/net/minecraft/client/renderer/block/statemap/StateMapperBase.java
+@@ -15,24 +15,7 @@
+     protected Map<IBlockState, ModelResourceLocation> mapStateModelLocations = Maps.newLinkedHashMap();
+ 
+     public String getPropertyString(Map<IProperty<?>, Comparable<?>> values) {
+-        StringBuilder stringbuilder = new StringBuilder();
+-
+-        for (Entry<IProperty<?>, Comparable<?>> entry : values.entrySet()) {
+-            if (stringbuilder.length() != 0) {
+-                stringbuilder.append(",");
+-            }
+-
+-            IProperty<?> iproperty = entry.getKey();
+-            stringbuilder.append(iproperty.getName());
+-            stringbuilder.append("=");
+-            stringbuilder.append(this.getPropertyName(iproperty, entry.getValue()));
+-        }
+-
+-        if (stringbuilder.length() == 0) {
+-            stringbuilder.append("normal");
+-        }
+-
+-        return stringbuilder.toString();
++        return com.cleanroommc.cleanroom.strata.client.StateVariants.variant(values);
+     }
+ 
+     private <T extends Comparable<T>> String getPropertyName(IProperty<T> property, Comparable<?> value) {

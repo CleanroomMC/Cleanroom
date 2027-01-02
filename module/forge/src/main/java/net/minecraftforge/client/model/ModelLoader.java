@@ -19,14 +19,19 @@
 
 package net.minecraftforge.client.model;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 import net.minecraft.block.Block;
@@ -59,6 +64,7 @@ import net.minecraft.client.renderer.block.model.multipart.Multipart;
 import net.minecraft.client.renderer.block.model.multipart.Selector;
 import net.minecraft.client.renderer.block.statemap.BlockStateMapper;
 import net.minecraft.client.renderer.block.statemap.IStateMapper;
+import net.minecraft.client.renderer.block.statemap.StateMap;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
@@ -77,6 +83,7 @@ import net.minecraftforge.common.model.animation.IClip;
 import net.minecraftforge.common.property.IExtendedBlockState;
 import net.minecraftforge.common.property.Properties;
 import net.minecraftforge.fml.client.FMLClientHandler;
+import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.FMLLog;
 import net.minecraftforge.fml.common.ProgressManager;
 import net.minecraftforge.fml.common.ProgressManager.ProgressBar;
@@ -87,7 +94,12 @@ import net.minecraftforge.registries.IRegistryDelegate;
 import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.function.Function;
+import java.util.function.Supplier;
+import com.cleanroommc.cleanroom.mod.Zones;
+import com.cleanroommc.cleanroom.strata.client.AsyncModelLoad;
+import com.cleanroommc.cleanroom.client.LoadingTracker;
 import com.google.common.base.Joiner;
+import com.google.common.base.MoreObjects;
 import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
 import java.util.Optional;
@@ -97,6 +109,7 @@ import java.util.stream.StreamSupport;
 import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
+import com.google.common.collect.Collections2;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
@@ -108,18 +121,57 @@ import com.google.common.collect.Multimaps;
 import com.google.common.collect.Sets;
 import org.lwjgl.util.vector.Vector3f;
 
+import com.cleanroommc.cleanroom.boot.util.Parallelism;
+import com.cleanroommc.cleanroom.strata.client.ModelBake;
+import com.cleanroommc.cleanroom.strata.client.QuadPool;
+import com.cleanroommc.cleanroom.strata.client.ModelResolution;
+import com.cleanroommc.cleanroom.strata.client.StrataResourceManager;
+import com.cleanroommc.cleanroom.util.Mapping;
+import com.cleanroommc.vectra.api.map.objs.Obj2ObjMap;
+
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import java.lang.reflect.Field;
+import net.minecraft.util.registry.RegistrySimple;
+import zone.rong.imaginebreaker.Index;
 
 public final class ModelLoader extends ModelBakery
 {
-    private final Map<ModelResourceLocation, IModel> stateModels = Maps.newHashMap();
-    private final Map<ModelResourceLocation, ModelBlockDefinition> multipartDefinitions = Maps.newHashMap();
-    private final Map<ModelBlockDefinition, IModel> multipartModels = Maps.newHashMap();
+    // models load on several threads, so every map they write is concurrent
+    private final Map<ModelResourceLocation, IModel> stateModels = new ConcurrentHashMap<>(expectedVariants());
+    private final Map<ModelResourceLocation, ModelBlockDefinition> multipartDefinitions = new ConcurrentHashMap<>();
+    private final Map<ModelBlockDefinition, IModel> multipartModels = new ConcurrentHashMap<>();
     // TODO: nothing adds to missingVariants, remove it?
     private final Set<ModelResourceLocation> missingVariants = Sets.newHashSet();
-    private final Map<ResourceLocation, Exception> loadingExceptions = Maps.newHashMap();
+    private final Map<ResourceLocation, Exception> loadingExceptions = new ConcurrentHashMap<>();
+
     private IModel missingModel = null;
+
+    @Nullable
+    private final StrataResourceManager strata;
+    private final Map<String, ResourceLocation> textureLocations = new ConcurrentHashMap<>();
+    private final Map<Object, IModel> processedModels = new ConcurrentHashMap<>();
+    private final Map<ResourceLocation, ModelBlockDefinition> definitions = new ConcurrentHashMap<>();
+    private final Map<VariantList, IModel> variantModels = new ConcurrentHashMap<>();
+    private final Obj2ObjMap<IBlockState, ModelResourceLocation> stateLocations = Obj2ObjMap.identity(expectedVariants());
+    private final Obj2ObjMap<Block, Object> stateMappings = Obj2ObjMap.identity();
+
+    /**
+     * One variant per block state and per item, so the map of every variant rarely grows while loading.
+     */
+    private static int expectedVariants()
+    {
+        int variants = 0;
+        for(Block block : Block.REGISTRY)
+        {
+            variants += block.getBlockState().getValidStates().size();
+        }
+        for(Item ignored : Item.REGISTRY)
+        {
+            variants++;
+        }
+        return variants;
+    }
 
     private boolean isLoading = false;
     public boolean isLoading()
@@ -133,6 +185,7 @@ public final class ModelLoader extends ModelBakery
     public ModelLoader(IResourceManager manager, TextureMap map, BlockModelShapes shapes)
     {
         super(manager, map, shapes);
+        strata = StrataResourceManager.of(manager);
         VanillaLoader.INSTANCE.setLoader(this);
         VariantLoader.INSTANCE.setLoader(this);
         ModelLoaderRegistry.clearModelCache(manager);
@@ -146,6 +199,8 @@ public final class ModelLoader extends ModelBakery
             return bakedRegistry;
 
         isLoading = true;
+        // workers would race to make it
+        getMissingModel();
         loadBlocks();
         loadVariantItemModels();
         missingModel = ModelLoaderRegistry.getMissingModel();
@@ -162,37 +217,56 @@ public final class ModelLoader extends ModelBakery
         HashMultimap<IModel, ModelResourceLocation> models = HashMultimap.create();
         Multimaps.invertFrom(Multimaps.forMap(stateModels), models);
 
-        ProgressBar bakeBar = ProgressManager.push("ModelLoader: baking", models.keySet().size(), false, com.cleanroommc.client.LoadingTracker.Phase.RELOAD_BAKING);
+        IModel[] distinct = models.keySet().toArray(new IModel[0]);
+        ProgressBar bakeBar = ProgressManager.push("ModelLoader: baking", distinct.length, false, LoadingTracker.Phase.RELOAD_BAKING);
+        QuadPool.open();
+        ModelBake.Baked baked = new ModelBake(
+            distinct,
+            model -> model == getMissingModel() ? missingBaked : model.bake(model.getDefaultState(), DefaultVertexFormats.ITEM, DefaultTextureGetter.INSTANCE),
+            ModelLoader::bakedChildren
+        ).run(
+            Parallelism.serial() ? 1 : Parallelism.threads() + 1,
+            i -> bakeBar.step(() -> "[" + Joiner.on(", ").join(models.get(distinct[i])) + "]"),
+            FMLCommonHandler.instance()::processWindowMessages
+        );
+        ProgressManager.pop(bakeBar);
 
-        for(IModel model : models.keySet())
+        for(int i = 0; i < distinct.length; i++)
         {
-            String modelLocations = "[" + Joiner.on(", ").join(models.get(model)) + "]";
-            bakeBar.step(modelLocations);
-            if(model == getMissingModel())
+            if(baked.failures()[i] != null)
             {
-                bakedModels.put(model, missingBaked);
+                FMLLog.log.error("Exception baking model for location(s) {}:", "[" + Joiner.on(", ").join(models.get(distinct[i])) + "]", baked.failures()[i]);
+                bakedModels.put(distinct[i], missingBaked);
             }
             else
             {
-                try
-                {
-                    bakedModels.put(model, model.bake(model.getDefaultState(), DefaultVertexFormats.ITEM, DefaultTextureGetter.INSTANCE));
-                }
-                catch (Exception e)
-                {
-                    FMLLog.log.error("Exception baking model for location(s) {}:", modelLocations, e);
-                    bakedModels.put(model, missingBaked);
-                }
+                bakedModels.put(distinct[i], baked.models()[i]);
             }
         }
-
-        ProgressManager.pop(bakeBar);
 
         for (Entry<ModelResourceLocation, IModel> e : stateModels.entrySet())
         {
             bakedRegistry.putObject(e.getKey(), bakedModels.get(e.getValue()));
         }
         return bakedRegistry;
+    }
+
+    static Collection<IModel> bakedChildren(IModel model)
+    {
+        // its bake bakes no other model, and a first getDependencies call writes stateModels
+        if(model instanceof VanillaModelWrapper)
+        {
+            return List.of();
+        }
+        if(model instanceof WeightedRandomModel weighted)
+        {
+            return weighted.models;
+        }
+        if(model instanceof MultipartModel multipart)
+        {
+            return multipart.partModels.values();
+        }
+        return Collections2.transform(model.getDependencies(), ModelLoaderRegistry::getModelOrMissing);
     }
 
     // NOOP, replaced by dependency resolution
@@ -203,6 +277,15 @@ public final class ModelLoader extends ModelBakery
     @Override
     protected void loadMultipartVariantModels() {}
 
+    /**
+     * Threads loading models beside the client thread. Only a load through a Strata resource manager is parallel,
+     * since it answers lookups on any thread and other managers may not.
+     */
+    private int loadingWorkers()
+    {
+        return strata == null || Parallelism.serial() ? 0 : Parallelism.threads();
+    }
+
     @Override
     protected void loadBlocks()
     {
@@ -210,19 +293,89 @@ public final class ModelLoader extends ModelBakery
                 .filter(block -> block.getRegistryName() != null)
                 .sorted(Comparator.comparing(b -> b.getRegistryName().toString()))
                 .collect(Collectors.toList());
-        ProgressBar blockBar = ProgressManager.push("ModelLoader: blocks", blocks.size(), false, com.cleanroommc.client.LoadingTracker.Phase.RELOAD_BLOCKS);
 
         BlockStateMapper mapper = this.blockModelShapes.getBlockStateMapper();
 
+        // mappers keep state across calls, so the client thread maps every block before the blockstates load
+        Map<ResourceLocation, Map<Block, Set<ModelResourceLocation>>> blockstates = new LinkedHashMap<>();
         for(Block block : blocks)
         {
-            blockBar.step(block.getRegistryName().toString());
-            for(ResourceLocation location : mapper.getBlockstateLocations(block))
+            // the mapper builds every state's variant on each call, so map once and group the variants by blockstate
+            Map<IBlockState, ModelResourceLocation> variants = mapper.getVariants(block);
+            stateLocations.putAll(variants);
+            Object mapping = mapper.mapping(block);
+            if(mapping != null)
             {
-                loadBlock(mapper, block, location);
+                stateMappings.put(block, mapping);
+            }
+            for(ModelResourceLocation variant : variants.values())
+            {
+                blockstates.computeIfAbsent(new ResourceLocation(variant.getNamespace(), variant.getPath()), location -> new LinkedHashMap<>())
+                        .computeIfAbsent(block, b -> new LinkedHashSet<>())
+                        .add(variant);
             }
         }
+
+        List<Entry<ResourceLocation, Map<Block, Set<ModelResourceLocation>>>> files = new ArrayList<>(blockstates.entrySet());
+        ProgressBar blockBar = ProgressManager.push("ModelLoader: blocks", files.size(), false, LoadingTracker.Phase.RELOAD_BLOCKS);
+        ModelResolution.run(
+            files.size(),
+            loadingWorkers(),
+            i -> loadBlockstate(files.get(i).getKey(), files.get(i).getValue()),
+            i -> blockBar.step(() -> files.get(i).getKey().toString()),
+            FMLCommonHandler.instance()::processWindowMessages
+        );
         ProgressManager.pop(blockBar);
+    }
+
+    /**
+     * One blockstate, for every block mapped to it in turn, since a multipart definition takes each block's states
+     * while its variants load.
+     */
+    private void loadBlockstate(ResourceLocation location, Map<Block, Set<ModelResourceLocation>> blocks)
+    {
+        ModelBlockDefinition definition = getModelBlockDefinition(location);
+        for(Entry<Block, Set<ModelResourceLocation>> block : blocks.entrySet())
+        {
+            if(definition.hasMultipartData())
+            {
+                definition.getMultipartData().setStateContainer(block.getKey().getBlockState());
+                registerMultipartVariant(definition, block.getValue());
+            }
+            else
+            {
+                for(ModelResourceLocation variant : block.getValue())
+                {
+                    registerVariant(definition, variant);
+                }
+            }
+        }
+    }
+
+    /**
+     * Maps again what a {@code ModelBakeEvent} handler may have changed. That is each block with another mapper than it
+     * loaded with, and each block with a mod's own mapper, which may answer differently each time.
+     */
+    public void remapStates()
+    {
+        BlockStateMapper mapper = this.blockModelShapes.getBlockStateMapper();
+        for(Block block : Block.REGISTRY)
+        {
+            Object mapping = mapper.mapping(block);
+            if(mapping != stateMappings.get(block) || mapping != null && mapping != mapper && mapping.getClass() != StateMap.class)
+            {
+                block.getBlockState().getValidStates().forEach(stateLocations::remove);
+                stateLocations.putAll(mapper.getVariants(block));
+            }
+        }
+    }
+
+    /**
+     * Every block state's variant, as {@link net.minecraft.client.renderer.block.statemap.BlockStateMapper#putAllStateModelLocations} maps them.
+     */
+    public Obj2ObjMap<IBlockState, ModelResourceLocation> getStateLocations()
+    {
+        return stateLocations;
     }
 
     @Override
@@ -251,6 +404,48 @@ public final class ModelLoader extends ModelBakery
         }
     }
 
+    /**
+     * Models name the same textures over and over, so each name parses once per load.
+     */
+    private ResourceLocation textureLocation(String name)
+    {
+        return textureLocations.computeIfAbsent(name, ResourceLocation::new);
+    }
+
+    /**
+     * The model a variant makes of {@code key}'s base, made once per load for every variant that makes the same.
+     */
+    static IModel processed(Object key, Supplier<IModel> process)
+    {
+        Map<Object, IModel> processed = VanillaLoader.INSTANCE.getLoader().processedModels;
+        IModel model = processed.get(key);
+        if (model == null)
+        {
+            model = process.get();
+            model = MoreObjects.firstNonNull(processed.putIfAbsent(key, model), model);
+        }
+        return model;
+    }
+
+    private static final class MissingBlockstateException extends Exception
+    {
+        private final ResourceLocation location;
+        private final ResourceLocation file;
+
+        MissingBlockstateException(ResourceLocation location, ResourceLocation file)
+        {
+            super(null, null, false, false);
+            this.location = location;
+            this.file = file;
+        }
+
+        @Override
+        public String getMessage()
+        {
+            return "Could not load model definition for variant " + location + ", " + file + " does not exist";
+        }
+    }
+
     private void storeException(ResourceLocation location, Exception exception)
     {
         loadingExceptions.put(location, exception);
@@ -259,9 +454,23 @@ public final class ModelLoader extends ModelBakery
     @Override
     protected ModelBlockDefinition getModelBlockDefinition(ResourceLocation location)
     {
+        // every variant asks for its definition, so the location is built once and the cache is checked first
+        ResourceLocation file = new ResourceLocation(location.getNamespace(), "blockstates/" + location.getPath() + ".json");
+        ModelBlockDefinition definition = definitions.get(file);
+        if(definition != null)
+        {
+            return definition;
+        }
+        // items try their blockstate before their model, and most have none
+        if(strata != null && !strata.has(file))
+        {
+            storeException(location, new MissingBlockstateException(location, file));
+            return new ModelBlockDefinition(new ArrayList<>());
+        }
         try
         {
-            return super.getModelBlockDefinition(location);
+            definition = loadMultipartMBD(location, file);
+            return MoreObjects.firstNonNull(definitions.putIfAbsent(file, definition), definition);
         }
         catch (Exception exception)
         {
@@ -277,44 +486,57 @@ public final class ModelLoader extends ModelBakery
 
         List<Item> items = StreamSupport.stream(Item.REGISTRY.spliterator(), false)
                 .filter(item -> item.getRegistryName() != null)
-                .sorted(Comparator.comparing(i -> i.getRegistryName().toString()))
+                .sorted(Comparator.comparing(Item::getRegistryName))
                 .collect(Collectors.toList());
 
-        ProgressBar itemBar = ProgressManager.push("ModelLoader: items", items.size(), false, com.cleanroommc.client.LoadingTracker.Phase.RELOAD_ITEMS);
-        for(Item item : items)
+        ProgressBar itemBar = ProgressManager.push("ModelLoader: items", items.size(), false, com.cleanroommc.cleanroom.client.LoadingTracker.Phase.RELOAD_ITEMS);
+        ModelResolution.run(
+            items.size(),
+            loadingWorkers(),
+            i -> loadItem(items.get(i)),
+            i -> itemBar.step(() -> items.get(i).getRegistryName().toString()),
+            FMLCommonHandler.instance()::processWindowMessages
+        );
+        ProgressManager.pop(itemBar);
+    }
+
+    private void loadItem(Item item)
+    {
+        for(String s : getVariantNames(item))
         {
-            itemBar.step(item.getRegistryName().toString());
-            for(String s : getVariantNames(item))
+            ResourceLocation file = getItemLocation(s);
+            ModelResourceLocation memory = getInventoryVariant(s);
+            IModel model = ModelLoaderRegistry.getMissingModel();
+            Exception exception = null;
+            try
             {
-                ResourceLocation file = getItemLocation(s);
-                ModelResourceLocation memory = getInventoryVariant(s);
-                IModel model = ModelLoaderRegistry.getMissingModel();
-                Exception exception = null;
+                // most items have no blockstate, so the attempt could only fail
+                ResourceLocation blockstate = new ResourceLocation(memory.getNamespace(), "blockstates/" + memory.getPath() + ".json");
+                if(strata != null && !strata.has(blockstate) && ModelLoaderRegistry.onlyVariantLoaderAccepts(memory))
+                {
+                    throw new MissingBlockstateException(memory, blockstate);
+                }
+                model = ModelLoaderRegistry.getModel(memory);
+            }
+            catch (Exception blockstateException)
+            {
                 try
                 {
-                    model = ModelLoaderRegistry.getModel(memory);
+                    model = ModelLoaderRegistry.getModel(file);
+                    ModelLoaderRegistry.addAlias(memory, file);
                 }
-                catch (Exception blockstateException)
+                catch (Exception normalException)
                 {
-                    try
-                    {
-                        model = ModelLoaderRegistry.getModel(file);
-                        ModelLoaderRegistry.addAlias(memory, file);
-                    }
-                    catch (Exception normalException)
-                    {
-                        exception = new ItemLoadingException("Could not load item model either from the normal location " + file + " or from the blockstate", normalException, blockstateException);
-                    }
+                    exception = new ItemLoadingException("Could not load item model either from the normal location " + file + " or from the blockstate", normalException, blockstateException);
                 }
-                if (exception != null)
-                {
-                    storeException(memory, exception);
-                    model = ModelLoaderRegistry.getMissingModel(memory, exception);
-                }
-                stateModels.put(memory, model);
             }
+            if (exception != null)
+            {
+                storeException(memory, exception);
+                model = ModelLoaderRegistry.getMissingModel(memory, exception);
+            }
+            stateModels.put(memory, model);
         }
-        ProgressManager.pop(itemBar);
     }
 
     /**
@@ -342,6 +564,13 @@ public final class ModelLoader extends ModelBakery
         private final boolean uvlock;
         private final ModelBlockAnimation animation;
 
+        // both are asked for once per variant using the model, and only change with the model
+        // volatile, so a thread that sees the textures also sees the parent set before them
+        @Nullable
+        private volatile Collection<ResourceLocation> dependencies;
+        @Nullable
+        private volatile Collection<ResourceLocation> textures;
+
         public VanillaModelWrapper(ResourceLocation location, ModelBlock model, boolean uvlock, ModelBlockAnimation animation)
         {
             this.location = location;
@@ -353,6 +582,10 @@ public final class ModelLoader extends ModelBakery
         @Override
         public Collection<ResourceLocation> getDependencies()
         {
+            if(dependencies != null)
+            {
+                return dependencies;
+            }
             Set<ResourceLocation> set = Sets.newHashSet();
             for(ResourceLocation dep : model.getOverrideLocations())
             {
@@ -360,31 +593,48 @@ public final class ModelLoader extends ModelBakery
                 {
                     set.add(dep);
                     // TODO: check if this can go somewhere else, random access to global things is bad
-                    stateModels.put(getInventoryVariant(dep.toString()), ModelLoaderRegistry.getModelOrLogError(dep, "Could not load override model " + dep + " for model " + location));
+                    IModel override = ModelLoaderRegistry.getModelOrLogError(dep, "Could not load override model " + dep + " for model " + location);
+                    stateModels.put(getInventoryVariant(dep.toString()), override);
                 }
             }
             if(model.getParentLocation() != null && !model.getParentLocation().getPath().startsWith("builtin/"))
             {
                 set.add(model.getParentLocation());
             }
-            return ImmutableSet.copyOf(set);
+            return dependencies = ImmutableSet.copyOf(set);
         }
 
         @Override
         public Collection<ResourceLocation> getTextures()
         {
+            if(textures != null)
+            {
+                return textures;
+            }
             // setting parent here to make textures resolve properly
             ResourceLocation parentLocation = model.getParentLocation();
-            if(parentLocation != null && model.parent == null)
+            boolean orphan;
+            // wrappers of one model share it across threads
+            synchronized(model)
             {
+                orphan = model.parent == null;
+            }
+            if(parentLocation != null && orphan)
+            {
+                ModelBlock resolved;
                 if(parentLocation.getPath().equals("builtin/generated"))
                 {
-                    model.parent = MODEL_GENERATED;
+                    resolved = MODEL_GENERATED;
                 }
                 else
                 {
-                    model.parent = ModelLoaderRegistry.getModelOrLogError(parentLocation, "Could not load vanilla model parent '" + parentLocation + "' for '" + model + "'")
-                            .asVanillaModel().orElseThrow(() -> new IllegalStateException("vanilla model '" + model + "' can't have non-vanilla parent"));
+                    IModel parent = ModelLoaderRegistry.getModelOrLogError(parentLocation, "Could not load vanilla model parent '" + parentLocation + "' for '" + location + "'");
+                    resolved = parent.asVanillaModel().orElseThrow(() -> new IllegalStateException("vanilla model '" + model + "' can't have non-vanilla parent"));
+                }
+                // locked only now, since loading the parent may wait on a thread that wants this model
+                synchronized(model)
+                {
+                    if(model.parent == null) model.parent = resolved;
                 }
             }
 
@@ -395,10 +645,9 @@ public final class ModelLoader extends ModelBakery
                 for(String s : ItemModelGenerator.LAYERS)
                 {
                     String r = model.resolveTextureName(s);
-                    ResourceLocation loc = new ResourceLocation(r);
                     if(!r.equals(s))
                     {
-                        builder.add(loc);
+                        builder.add(textureLocation(r));
                     }
                 }
             }
@@ -406,15 +655,20 @@ public final class ModelLoader extends ModelBakery
             {
                 if(!s.startsWith("#"))
                 {
-                    builder.add(new ResourceLocation(s));
+                    builder.add(textureLocation(s));
                 }
             }
-            return builder.build();
+            return textures = builder.build();
         }
 
         @Override
         public IBakedModel bake(IModelState state, VertexFormat format, Function<ResourceLocation, TextureAtlasSprite> bakedTextureGetter)
         {
+            // keys almost never repeat within a load, the cache only pays off for animated models baking each frame
+            if(isLoading)
+            {
+                return bakeImpl(state, format, bakedTextureGetter);
+            }
             return VanillaLoader.INSTANCE.modelCache.getUnchecked(new BakedModelCacheKey(this, state, format, bakedTextureGetter));
         }
 
@@ -438,21 +692,23 @@ public final class ModelLoader extends ModelBakery
             Map<TransformType, TRSRTransformation> tMap = Maps.newEnumMap(TransformType.class);
             tMap.putAll(PerspectiveMapWrapper.getTransforms(transforms));
             tMap.putAll(PerspectiveMapWrapper.getTransforms(state));
-            IModelState perState = new SimpleModelState(ImmutableMap.copyOf(tMap), state.apply(Optional.empty()));
+            ImmutableMap<TransformType, TRSRTransformation> perspective = ImmutableMap.copyOf(tMap);
 
             if(hasItemModel(model))
             {
-                return new ItemLayerModel(model).bake(perState, format, bakedTextureGetter);
+                return new ItemLayerModel(model).bake(new SimpleModelState(perspective, state.apply(Optional.empty())), format, bakedTextureGetter);
             }
             if(isCustomRenderer(model)) return new BuiltInModel(transforms, model.createOverrides());
-            return bakeNormal(model, perState, state, newTransforms, format, bakedTextureGetter, uvlock);
+            return bakeNormal(model, perspective, state, newTransforms, format, bakedTextureGetter, uvlock);
         }
 
-        private IBakedModel bakeNormal(ModelBlock model, IModelState perState, final IModelState modelState, List<TRSRTransformation> newTransforms, final VertexFormat format, final Function<ResourceLocation, TextureAtlasSprite> bakedTextureGetter, boolean uvLocked)
+        private IBakedModel bakeNormal(ModelBlock model, ImmutableMap<TransformType, TRSRTransformation> perspective, final IModelState modelState, List<TRSRTransformation> newTransforms, final VertexFormat format, final Function<ResourceLocation, TextureAtlasSprite> bakedTextureGetter, boolean uvLocked)
         {
             final TRSRTransformation baseState = modelState.apply(Optional.empty()).orElse(TRSRTransformation.identity());
             TextureAtlasSprite particle = bakedTextureGetter.apply(new ResourceLocation(model.resolveTextureName("particle")));
             SimpleBakedModel.Builder builder = (new SimpleBakedModel.Builder(model, model.createOverrides())).setTexture(particle);
+            // faces mostly share a few textures, and each resolve walks the parents and builds a location
+            Map<String, TextureAtlasSprite> sprites = new HashMap<>();
             for(int i = 0; i < model.getElements().size(); i++)
             {
                 if(modelState.apply(Optional.of(Models.getHiddenModelPart(ImmutableList.of(Integer.toString(i))))).isPresent())
@@ -468,11 +724,12 @@ public final class ModelLoader extends ModelBakery
                     if(rot == null) rot = new BlockPartRotation(new Vector3f(), EnumFacing.Axis.Y, 0, false);
                     part = new BlockPart(part.positionFrom, part.positionTo, part.mapFaces, rot, part.shade);
                 }
+                boolean integer = TRSRTransformation.isInteger(transformation.getMatrix());
                 for(Map.Entry<EnumFacing, BlockPartFace> e : part.mapFaces.entrySet())
                 {
-                    TextureAtlasSprite textureatlassprite1 = bakedTextureGetter.apply(new ResourceLocation(model.resolveTextureName(e.getValue().texture)));
+                    TextureAtlasSprite textureatlassprite1 = sprites.computeIfAbsent(e.getValue().texture, texture -> bakedTextureGetter.apply(new ResourceLocation(model.resolveTextureName(texture))));
 
-                    if (e.getValue().cullFace == null || !TRSRTransformation.isInteger(transformation.getMatrix()))
+                    if (e.getValue().cullFace == null || !integer)
                     {
                         builder.addGeneralQuad(makeBakedQuad(part, e.getValue(), textureatlassprite1, e.getKey(), transformation, uvLocked));
                     }
@@ -483,7 +740,7 @@ public final class ModelLoader extends ModelBakery
                 }
             }
 
-            return new PerspectiveMapWrapper(builder.makeBakedModel(), perState)
+            return new PerspectiveMapWrapper(builder.makeBakedModel(), perspective)
             {
                 private final ItemOverrideList overrides = new AnimationItemOverrideList(VanillaModelWrapper.this, modelState, format, bakedTextureGetter, super.getOverrides());
 
@@ -520,10 +777,15 @@ public final class ModelLoader extends ModelBakery
             if (textures.isEmpty())
                 return this;
 
-            List<BlockPart> elements = Lists.newArrayList(); //We have to duplicate this so we can edit it below.
-            for (BlockPart part : this.model.getElements())
+            // the parts are copied only to remove the faces of textures set to nothing
+            List<BlockPart> elements = this.model.getElements();
+            if (textures.containsValue(""))
             {
-                elements.add(new BlockPart(part.positionFrom, part.positionTo, Maps.newHashMap(part.mapFaces), part.partRotation, part.shade));
+                elements = Lists.newArrayList();
+                for (BlockPart part : this.model.getElements())
+                {
+                    elements.add(new BlockPart(part.positionFrom, part.positionTo, Maps.newHashMap(part.mapFaces), part.partRotation, part.shade));
+                }
             }
 
             ModelBlock newModel = new ModelBlock(this.model.getParentLocation(), elements,
@@ -561,9 +823,12 @@ public final class ModelLoader extends ModelBakery
             newModel.textures.putAll(remapped);
 
             //Remove any faces that use a null texture, this is for performance reasons, also allows some cool layering stuff.
-            for (BlockPart part : newModel.getElements())
+            if (!removed.isEmpty())
             {
-                part.mapFaces.entrySet().removeIf(entry -> removed.contains(entry.getValue().texture));
+                for (BlockPart part : newModel.getElements())
+                {
+                    part.mapFaces.entrySet().removeIf(entry -> removed.contains(entry.getValue().texture));
+                }
             }
 
             return new VanillaModelWrapper(location, newModel, uvlock, animation);
@@ -612,7 +877,10 @@ public final class ModelLoader extends ModelBakery
             {
                 return this;
             }
-            return new VanillaModelWrapper(location, model, value, animation);
+            VanillaModelWrapper wrapper = new VanillaModelWrapper(location, model, value, animation);
+            wrapper.dependencies = dependencies;
+            wrapper.textures = textures;
+            return wrapper;
         }
 
         @Override
@@ -658,11 +926,16 @@ public final class ModelLoader extends ModelBakery
                 }
 
                 // FIXME: is this the place? messes up dependency and texture resolution
-                model = v.process(model);
-                for(ResourceLocation location : model.getDependencies())
+                IModel processed = v.process(model);
+                // getModel already resolved the dependencies of the model it returned
+                if(processed != model)
                 {
-                    ModelLoaderRegistry.getModelOrMissing(location);
+                    for(ResourceLocation location : processed.getDependencies())
+                    {
+                        ModelLoaderRegistry.getModelOrMissing(location);
+                    }
                 }
+                model = processed;
                 //FMLLog.getLogger().error("Exception resolving indirect dependencies for model" + loc, e);
                 textures.addAll(model.getTextures()); // Kick this, just in case.
 
@@ -926,6 +1199,67 @@ public final class ModelLoader extends ModelBakery
     /**
      * Internal, do not use.
      */
+    private static final Field REGISTRY_OBJECTS = Index.get().declaredField(RegistrySimple.class,
+        Mapping.name("registryObjects", "field_82596_a"));
+
+    private static @Nullable ModelLoader installed;
+
+    /**
+     * Empties the previous bake's loader once this one is installed. Mods keep loaders alive through cached models and
+     * wrappers, and each kept loader would hold its whole model registry.
+     */
+    public static void install(ModelLoader loader)
+    {
+        ModelLoader previous = installed;
+        installed = loader;
+        if (previous != null && previous != loader)
+        {
+            previous.release();
+        }
+    }
+
+    /**
+     * Every loaded variant's model, the live map.
+     */
+    public Map<ModelResourceLocation, IModel> stateModels()
+    {
+        return stateModels;
+    }
+
+    /**
+     * The document behind a vanilla model, null for any other model.
+     */
+    public static @Nullable ModelBlock vanillaModel(IModel model)
+    {
+        return model instanceof VanillaModelWrapper wrapper ? wrapper.model : null;
+    }
+
+    /**
+     * The models a multipart model picks from, null for any other model.
+     */
+    public static @Nullable Collection<IModel> parts(IModel model)
+    {
+        return model instanceof MultipartModel multipart ? multipart.partModels.values() : null;
+    }
+
+    private void release()
+    {
+        stateModels.clear();
+        multipartDefinitions.clear();
+        multipartModels.clear();
+        missingVariants.clear();
+        loadingExceptions.clear();
+        textureLocations.clear();
+        processedModels.clear();
+        definitions.clear();
+        variantModels.clear();
+        stateLocations.clear();
+        stateMappings.clear();
+        sprites.clear();
+        ((Map<?, ?>) Index.get().get(bakedRegistry, REGISTRY_OBJECTS)).clear();
+        missingModel = null;
+    }
+
     public void onPostBakeEvent(IRegistry<ModelResourceLocation, IBakedModel> modelRegistry)
     {
         if (!isLoading) return;
@@ -937,11 +1271,9 @@ public final class ModelLoader extends ModelBakery
         Multimap<ModelResourceLocation, String> reverseItemMap = HashMultimap.create();
         if(enableVerboseMissingInfo)
         {
-            reverseBlockMap = HashMultimap.create();
-            for(Map.Entry<IBlockState, ModelResourceLocation> entry : blockModelShapes.getBlockStateMapper().putAllStateModelLocations().entrySet())
-            {
-                reverseBlockMap.put(entry.getValue(), entry.getKey());
-            }
+            Multimap<ModelResourceLocation, IBlockState> reversed = HashMultimap.create();
+            stateLocations.forEach((state, location) -> reversed.put(location, state));
+            reverseBlockMap = reversed;
             ForgeRegistries.ITEMS.forEach(item ->
             {
                 for(String s : getVariantNames(item))
@@ -1050,6 +1382,12 @@ public final class ModelLoader extends ModelBakery
         }
         loadingExceptions.clear();
         missingVariants.clear();
+        // loading caches go, and later lookups read the resource manager again. Weather2 keeps this loader and reads stateModels
+        processedModels.clear();
+        definitions.clear();
+        variantModels.clear();
+        multipartModels.clear();
+        textureLocations.clear();
         isLoading = false;
     }
 
@@ -1060,6 +1398,7 @@ public final class ModelLoader extends ModelBakery
      */
     public static void setCustomStateMapper(Block block, IStateMapper mapper)
     {
+        Zones.MODELS.write();
         customStateMappers.put(block.delegate, mapper);
     }
 
@@ -1083,7 +1422,9 @@ public final class ModelLoader extends ModelBakery
      */
     public static void setCustomModelResourceLocation(Item item, int metadata, ModelResourceLocation model)
     {
+        Zones.MODELS.write();
         customModels.put(Pair.of(item.delegate, metadata), model);
+        AsyncModelLoad.customItem(mesher -> mesher.register(item.delegate.get(), metadata, model));
         ModelBakery.registerItemVariants(item, model);
     }
 
@@ -1093,7 +1434,9 @@ public final class ModelLoader extends ModelBakery
      */
     public static void setCustomMeshDefinition(Item item, ItemMeshDefinition meshDefinition)
     {
+        Zones.MODELS.write();
         customMeshDefinitions.put(item.delegate, meshDefinition);
+        AsyncModelLoad.customItem(mesher -> mesher.register(item.delegate.get(), meshDefinition));
     }
 
     /**
@@ -1117,6 +1460,7 @@ public final class ModelLoader extends ModelBakery
         {
             mesher.register(e.getKey().getLeft().get(), e.getKey().getRight(), e.getValue());
         }
+        AsyncModelLoad.registeredItems(mesher);
     }
 
     private static enum DefaultTextureGetter implements Function<ResourceLocation, TextureAtlasSprite>
@@ -1168,7 +1512,19 @@ public final class ModelLoader extends ModelBakery
             try
             {
                 VariantList variants = definition.getVariant(variant.getVariant());
-                return new WeightedRandomModel(variant, variants);
+                // states that list equal variants make the same model, which then bakes once
+                if(!variants.getVariantList().stream().allMatch(BlockStateLoader::comparesByValue))
+                {
+                    return new WeightedRandomModel(variant, variants);
+                }
+                IModel model = loader.variantModels.get(variants);
+                if(model == null)
+                {
+                    model = new WeightedRandomModel(variant, variants);
+                    IModel raced = loader.variantModels.putIfAbsent(variants, model);
+                    if(raced != null) model = raced;
+                }
+                return model;
             }
             catch (MissingVariantException e)
             {
@@ -1178,7 +1534,8 @@ public final class ModelLoader extends ModelBakery
                     if (model == null)
                     {
                         model = new MultipartModel(new ResourceLocation(variant.getNamespace(), variant.getPath()), definition.getMultipartData());
-                        loader.multipartModels.put(definition, model);
+                        IModel raced = loader.multipartModels.putIfAbsent(definition, model);
+                        if (raced != null) model = raced;
                     }
                     return model;
                 }

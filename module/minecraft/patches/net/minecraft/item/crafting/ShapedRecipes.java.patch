@@ -59,9 +59,9 @@
                  int k = i - p_77573_2_;
                  int l = j - p_77573_3_;
                  Ingredient ingredient = Ingredient.EMPTY;
-@@ -315,4 +312,14 @@
-         int j = useCount ? JsonUtils.getInt(json, "count", 1) : 1;
-         return new ItemStack(item, j, i);
+@@ -307,4 +304,14 @@
+             return new ItemStack(item, j, i);
+         }
      }
 +
 +    //================================================ FORGE START ================================================

@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.world;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import java.util.ArrayList;
 import java.util.Hashtable;
 import java.util.List;
@@ -128,7 +129,7 @@ public class WorldEvent extends Event
      * Canceling the event will result in a empty list, meaning no entity will be spawned.
      */
     @Cancelable
-    public static class PotentialSpawns extends WorldEvent
+    public static class PotentialSpawns extends WorldEvent implements Cancellable
     {
         private final EnumCreatureType type;
         private final BlockPos pos;
@@ -170,7 +171,7 @@ public class WorldEvent extends Event
      * Canceling the event will prevent the vanilla code from running.
      */
     @Cancelable
-    public static class CreateSpawnPosition extends WorldEvent
+    public static class CreateSpawnPosition extends WorldEvent implements Cancellable
     {
         private final WorldSettings settings;
         public CreateSpawnPosition(World world, WorldSettings settings)

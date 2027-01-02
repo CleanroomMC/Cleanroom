@@ -3,7 +3,7 @@
 Cleanroom is an ecosystem for Minecraft 1.12.2, built on a continuation of MinecraftForge.
 - Runs on modern Java versions (25+)
 - LWJGL 3 + SDL 3 rendering and input stack
-- Compatible with almost all Forge mods, with edge cases handled by [Fugue](https://github.com/CleanroomMC/Fugue)
+- Compatible with almost all Forge mods, with fixes for edge cases built in
 
 If you want to...
 - Play or make modpacks? Jump to [Installation](#installation).
@@ -79,7 +79,7 @@ However, we have no guarantee that mods provide fallbacks as well.
 
 > How is the mod compatibility in Cleanroom?
  
-We retain compatibility with old Forge mods as much as possible, if not, Fugue can be installed to retain compatibility.
+We retain compatibility with old Forge mods as much as possible. The fixes Fugue used to provide are built in, and Cleanroom skips Fugue if it is installed.
 As for Cleanroom mods, before Cleanroom 1.0.0, no binary compatibility is guaranteed due to lots of internal reworks and rewrites that may happen.
 
 ## Version History
@@ -162,7 +162,7 @@ As for Cleanroom mods, before Cleanroom 1.0.0, no binary compatibility is guaran
 
 - The official template is [CleanroomModTemplate](https://github.com/CleanroomMC/CleanroomModTemplate). A porting guide is in the [Cleanroom wiki](https://cleanroommc.com/wiki/cleanroom-mod-development/introduction) (WIP).
 
-- Scala 3 and Kotlin 2 are both usable for mod code, through Scalar and Forgelin-Continuous.
+- Scala 2.11 and Scala 3 mods run on runtimes Cleanroom provides, Kotlin 2 is usable through Forgelin-Continuous.
 
 ## Development & Build System
 

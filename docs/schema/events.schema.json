@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cleanroom events.json",
+  "description": "A pack maker's rules for event listeners, at strata/events.json in the game directory. A listener selector is '<modid>:<class or listener name>', '<modid>:<class>#<method>', or '<modid>:<event class>#<index>'. An event selector is a class name, with an optional generic type in '<>'.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "For editors. Cleanroom ignores it."
+    },
+    "schema": {
+      "$ref": "mod.schema.json#/$defs/schema"
+    },
+    "disable": {
+      "type": "array",
+      "description": "Listeners that don't register, and events that don't post.",
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/listener"
+          },
+          {
+            "$ref": "#/$defs/event"
+          }
+        ]
+      }
+    },
+    "priority": {
+      "type": "object",
+      "description": "Listener selectors mapped to the priority they register at.",
+      "propertyNames": {
+        "$ref": "#/$defs/listener"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/priority"
+      }
+    },
+    "order": {
+      "type": "object",
+      "description": "Event selectors mapped to the order of listeners that share a priority. A selector may also be a mod id. Unlisted listeners run after.",
+      "propertyNames": {
+        "$ref": "#/$defs/event"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/listener"
+            },
+            {
+              "type": "string",
+              "pattern": "^[^:#]+$"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "listener": {
+      "type": "string",
+      "pattern": "^[^:]+:[^:#]+(#[^:#]+)?$"
+    },
+    "event": {
+      "type": "string",
+      "pattern": "^[^:#<>]+(<[^:#]+>)?$"
+    },
+    "priority": {
+      "oneOf": [
+        {
+          "enum": [
+            "HIGHEST",
+            "HIGH",
+            "NORMAL",
+            "LOW",
+            "LOWEST",
+            "MONITOR"
+          ]
+        },
+        {
+          "type": "integer",
+          "minimum": -128,
+          "maximum": 127
+        }
+      ]
+    }
+  }
+}

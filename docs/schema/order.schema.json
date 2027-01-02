@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cleanroom order.json",
+  "description": "A pack maker's ordering of strata, at strata/order.json in the game directory and then in a world's folder. Entries are mod ids, or 'strata/<pack>' for a pack in strata/.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "For editors. Cleanroom ignores it."
+    },
+    "schema": {
+      "$ref": "mod.schema.json#/$defs/schema"
+    },
+    "order": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Listed strata sit above unlisted ones of their band, and a later entry wins over an earlier one."
+    },
+    "disabled": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Packs that don't load. A mod can't be disabled."
+    }
+  }
+}

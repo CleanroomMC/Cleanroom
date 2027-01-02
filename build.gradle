@@ -1,7 +1,7 @@
 plugins {
     id 'java-library'
     id 'com.cleanroommc.cleanroomgradle'
-    id 'com.cleanroommc.conventions' version '1.4.3'
+    id 'com.cleanroommc.conventions' version '1.9.0'
 }
 
 base.archivesName = 'cleanroom'
@@ -11,6 +11,40 @@ cleanroom {
     loader {
         accessTransformers.from file('module/forge/src/main/resources/forge_at.cfg')
         sideAnnotationStrippers.from file('module/cleanroom/minecraft.sas')
+        userdevDiff = file('module/cleanroom/userdev.diff')
+        launchClass = 'com.cleanroommc.cleanroom.boot.Main'
+        clientTweakClass = 'com.cleanroommc.cleanroom.bedrock.legacy.BedrockClient'
+        serverTweakClass = 'com.cleanroommc.cleanroom.bedrock.legacy.BedrockServer'
+        installerJvmArgs = [ '-Djava.system.class.loader=com.cleanroommc.cleanroom.bedrock.LibraryLoader', '-XX:+UseCompactObjectHeaders' ]
+        bootLibraries = provider {
+            (configurations.bootLibrary.dependencies + configurations.zstdNative.dependencies).collect { "${it.group}:${it.name}" }
+        }
+        bootResources = ['log4j2.xml', 'log4j2_server.xml',
+            'META-INF/org/apache/logging/log4j/core/config/plugins/Log4j2Plugins.dat',
+            'META-INF/services/org.spongepowered.asm.service.IMixinService',
+            'META-INF/services/org.spongepowered.asm.service.IMixinServiceBootstrap',
+            'META-INF/cleanroom/overridden-mods.json'
+        ]
+    }
+    natives {
+        lwjglNative {
+            classifiers = [
+                'windows-x64': 'natives-windows', 'windows-x86': 'natives-windows-x86', 'windows-arm64': 'natives-windows-arm64',
+                'linux-x64': 'natives-linux', 'linux-arm32': 'natives-linux-arm32', 'linux-arm64': 'natives-linux-arm64',
+                'linux-ppc64le': 'natives-linux-ppc64le', 'linux-riscv64': 'natives-linux-riscv64',
+                'macos-x64': 'natives-macos', 'macos-arm64': 'natives-macos-arm64',
+                'freebsd-x64': 'natives-freebsd'
+            ]
+        }
+        zstdNative {
+            classifiers = [
+                'windows-x64': 'win_amd64', 'windows-x86': 'win_x86', 'windows-arm64': 'win_aarch64',
+                'linux-x64': 'linux_amd64', 'linux-arm32': 'linux_arm', 'linux-arm64': 'linux_aarch64',
+                'linux-ppc64le': 'linux_ppc64le', 'linux-riscv64': 'linux_riscv64',
+                'macos-x64': 'darwin_x86_64', 'macos-arm64': 'darwin_aarch64',
+                'freebsd-x64': 'freebsd_amd64'
+            ]
+        }
     }
     runs {
         kirinoClient {
@@ -30,12 +64,15 @@ tokenEnvoy {
     set 'ID', 'cleanroom'
     set 'BUILD', project.version
     set 'CLEANMIX_VERSION', providers.gradleProperty('cleanmix_version')
+    set 'MIN_JAVA_VERSION', providers.gradleProperty('min_java_version')
+    set 'MAX_JAVA_VERSION', providers.gradleProperty('max_java_version')
 }
 
 def modules = [
         'minecraft',
         'forge',
         'cleanroom',
+        'launchwrapper',
         'kirino',
         'builtin/mixinbooter',
         'builtin/configanytime',
@@ -45,18 +82,14 @@ def modules = [
 sourceSets {
     main {
         java.srcDirs modules.findAll { it != 'minecraft' }.collect { "module/${it}/src/main/java" }
-        // Fixme: Temp
-        java.exclude 'com/cleanroommc/kirino/utils/KsmlcUtils.java'
-        resources.srcDirs = modules.collect { "module/${it}/src/main/resources" }
+        resources.srcDirs modules.collect { "module/${it}/src/main/resources" }
     }
     test {
         java.srcDirs = modules.collect { "module/${it}/src/test/java" }
-        // Fixme: Temp
-        java.exclude 'com/cleanroommc/test/kirino/gl/ksml/**'
-        resources.srcDirs = modules.collect { "module/${it}/src/test/resources" }
+        resources.srcDirs modules.collect { "module/${it}/src/test/resources" }
     }
     benchmark {
-        java.srcDirs = modules.collect { "module/${it}/src/benchmark/java" }
+        java.srcDirs modules.collect { "module/${it}/src/benchmark/java" }
     }
 }
 
@@ -75,7 +108,7 @@ def builtin = [
         'zone/rong/mixinbooter/**',
         'fermiumbooter/**',
         'com/cleanroommc/configanytime/**',
-        'com/cleanroommc/client/windows/**'
+        'com/cleanroommc/cleanroom/client/windows/**'
 ]
 
 clearSkies {
@@ -88,11 +121,14 @@ formatJ {
 
 tasks.withType(Checkstyle).configureEach {
     exclude(*unformatted, *builtin)
+    // the parser runs out of the 512 MiB default on Strata's sources
+    maxHeapSize = '1g'
 }
 
 conventions {
     header {
         exclude(*unformatted, *builtin)
+        exclude 'com/cleanroommc/cleanroom/compute/**' // Has its own licence, see LICENSE.md there
     }
 }
 
@@ -151,6 +187,9 @@ configurations.configureEach { configuration ->
     }
 }
 
+configurations.dependencyScope('bootLibrary')
+configurations.api.extendsFrom configurations.bootLibrary
+
 configurations.named('vanillaNatives') {
     // LWJGL 2's natives are never loaded: LWJGLY reaches LWJGL 3's instead.
     exclude group: 'org.lwjgl.lwjgl'
@@ -167,34 +206,52 @@ dependencies {
         library_upgrades.each { coordinate, version -> api "${coordinate}:${version}" }
     }
 
+    // Minecraft patches only apply to the output of this exact pair
+    decompiler 'com.cleanroommc:cleanflower:1.1.0'
+    initialPatches 'com.cleanroommc:initial-patches:1.4.0'
+
     // ASM
     def asm_version = providers.gradleProperty('asm_version').get()
-    api "org.ow2.asm:asm:${asm_version}"
-    api "org.ow2.asm:asm-commons:${asm_version}"
-    api "org.ow2.asm:asm-tree:${asm_version}"
-    api "org.ow2.asm:asm-util:${asm_version}"
-    api "org.ow2.asm:asm-analysis:${asm_version}"
-    api "org.ow2.asm:asm-deprecated:7.1"
+    bootLibrary "org.ow2.asm:asm:${asm_version}"
+    bootLibrary "org.ow2.asm:asm-commons:${asm_version}"
+    bootLibrary "org.ow2.asm:asm-tree:${asm_version}"
+    bootLibrary "org.ow2.asm:asm-util:${asm_version}"
+    bootLibrary "org.ow2.asm:asm-analysis:${asm_version}"
+    bootLibrary "org.ow2.asm:asm-deprecated:7.1"
 
     // Mixin
-    api "com.cleanroommc:cleanmix:${providers.gradleProperty('cleanmix_version').get()}"
-    api "com.cleanroommc:mixinextras-common:${providers.gradleProperty('mixinextras_version').get()}"
+    bootLibrary "com.cleanroommc:cleanmix:${providers.gradleProperty('cleanmix_version').get()}"
+    bootLibrary "com.cleanroommc:mixinextras-common:${providers.gradleProperty('mixinextras_version').get()}"
 
-    compileOnly 'com.cleanroommc:hide-from-userdev:1.0.0'
-    api 'org.jspecify:jspecify:1.0.0'
-    api 'top.outlands:foundation:0.22.2'
-    api 'zone.rong:imaginebreaker:3.2'
-    api 'org.javassist:javassist:3.30.2-GA' // FIXME
-    api 'lzma:lzma:0.0.1'
+    bootLibrary 'org.jspecify:jspecify:1.0.1'
+    bootLibrary 'zone.rong:imaginebreaker:3.2'
+    bootLibrary 'com.cleanroommc:platform-utils:3.0.0'
+    bootLibrary 'com.cleanroommc:vectra:1.3.2'
+    bootLibrary 'lzma:lzma:0.0.1'
     api 'java3d:vecmath:1.5.2' // TODO: joml
     api 'net.sf.trove4j:core:3.1.0'
     api 'net.sf.trove4j:experimental:3.1.0'
-    api 'org.apache.maven:maven-artifact:3.9.16'
+    bootLibrary 'org.apache.maven:maven-artifact:3.9.16'
     api 'org.apache.commons:commons-text:1.15.0'
-    api 'org.tukaani:xz:1.12'
+    bootLibrary 'org.tukaani:xz:1.12'
+    // Each platform's jar carries the classes too, so the plain jar is only compiled against
+    compileOnly 'com.github.luben:zstd-jni:1.5.7-23'
+    zstdNative 'com.github.luben:zstd-jni:1.5.7-23'
     api 'com.ibm.icu:icu4j:78.3'
-    api 'org.slf4j:slf4j-api:2.0.18'
-    runtimeOnly 'org.apache.logging.log4j:log4j-slf4j2-impl:2.26.0'
+    bootLibrary 'org.slf4j:slf4j-api:2.0.18'
+    bootLibrary 'org.apache.logging.log4j:log4j-slf4j2-impl:2.26.0'
+
+    // Boot libraries that vanilla brings in
+    bootLibrary 'org.apache.logging.log4j:log4j-api'
+    bootLibrary 'org.apache.logging.log4j:log4j-core'
+    bootLibrary 'com.google.guava:guava'
+    bootLibrary 'com.google.guava:failureaccess'
+    bootLibrary 'com.google.code.gson:gson'
+    bootLibrary 'commons-io:commons-io'
+    bootLibrary 'org.apache.commons:commons-compress'
+    bootLibrary 'org.apache.commons:commons-lang3'
+    bootLibrary 'it.unimi.dsi:fastutil'
+    bootLibrary 'net.sf.jopt-simple:jopt-simple'
 
     // TODO reconsider
     // Apache HTTP 5
@@ -223,25 +280,27 @@ dependencies {
     runtimeOnly 'com.sun.istack:istack-commons-runtime:4.2.0'
 
     // Others
-    api 'org.jline:jline:4.1.3'
-    api 'com.github.oshi:oshi-core-ffm:7.7.1'
-    api 'com.github.oshi:oshi-common:7.7.1'
+    bootLibrary 'org.jline:jline:4.1.3'
+    bootLibrary 'com.github.oshi:oshi-core-ffm:7.7.1'
+    bootLibrary 'com.github.oshi:oshi-common:7.7.1'
     api 'net.java.dev.jna:jna-platform:5.19.1'
     // java-objc-bridge bumped here for updated OSX arm64 natives
     api 'ca.weblite:java-objc-bridge:1.2'
 
-    // LWJGL 3
+    // LWJGL 3, on the boot loader so the splash's window exists before the scan
     def lwjgl_version = '3.4.3'
     api platform("org.lwjgl:lwjgl-bom:${lwjgl_version}")
-    api 'org.lwjgl:lwjgl'
-    api 'org.lwjgl:lwjgl-jemalloc'
-    api 'org.lwjgl:lwjgl-opengl'
-    api 'org.lwjgl:lwjgl-openal'
-    api 'org.lwjgl:lwjgl-stb'
-    api 'org.lwjgl:lwjgl-sdl'
+    bootLibrary 'org.lwjgl:lwjgl'
+    bootLibrary 'org.lwjgl:lwjgl-jemalloc'
+    bootLibrary 'org.lwjgl:lwjgl-opengl'
+    bootLibrary 'org.lwjgl:lwjgl-openal'
+    bootLibrary 'org.lwjgl:lwjgl-stb'
+    bootLibrary 'org.lwjgl:lwjgl-sdl'
+    bootLibrary 'org.lwjgl:lwjgl-opencl' // OpenCL does not have natives
     // TODO
-    compileOnly 'com.cleanroommc:lwjgly-spi:2.8.0'
-    api 'com.cleanroommc:lwjgly:2.8.0'
+    compileOnly 'com.cleanroommc:lwjgly-spi:2.10.0'
+    // merges into LWJGL 3's classes, so it lives on the same loader
+    bootLibrary 'com.cleanroommc:lwjgly:2.10.0'
     lwjglNative "org.lwjgl:lwjgl:${lwjgl_version}"
     lwjglNative "org.lwjgl:lwjgl-jemalloc:${lwjgl_version}"
     lwjglNative "org.lwjgl:lwjgl-opengl:${lwjgl_version}"
@@ -250,23 +309,54 @@ dependencies {
     lwjglNative "org.lwjgl:lwjgl-sdl:${lwjgl_version}"
 
     // Kirino
+    api 'com.cleanroommc:ksmlc:1.0.1'
     api 'org.joml:joml:1.10.9'
     api 'io.github.classgraph:classgraph:4.8.184'
     api 'com.cleanroommc:mcttf:0.1.0'
-    api 'org.lwjgl:lwjgl-freetype'
+    bootLibrary 'org.lwjgl:lwjgl-freetype'
     lwjglNative "org.lwjgl:lwjgl-freetype:${lwjgl_version}"
+
+    // the runtimes ScalaProvider fetches, so tests seed its cache offline
+    testRuntimeOnly 'com.cleanroommc:scala211:1.0.0'
+    testRuntimeOnly 'com.typesafe:config:1.2.1'
+}
+
+tasks.withType(com.cleanroommc.gradle.api.task.mc.RunMinecraft).configureEach {
+    systemProperty 'terminal.jline', 'false'
+    systemProperty 'terminal.ansi', 'true'
 }
 
 tasks.withType(Test).configureEach {
     maxParallelForks = 1
     jvmArgs open_arguments + export_arguments
+    // scans in temporary game directories would otherwise persist on a thread that outlives the directory
+    systemProperty 'cleanroom.bedrock.cache', 'false'
+    systemProperty 'cleanroom.cache.root.global', temporaryDir
+    systemProperty 'cleanroom.test.userdevDiff', file('module/cleanroom/userdev.diff')
+}
+
+def testMinecraftAssets = tasks.register('testMinecraftAssets', Sync) {
+    from zipTree(tasks.named('downloadClientJar').map { it.outputs.files.singleFile })
+    include 'assets/**'
+    into layout.buildDirectory.dir('testMinecraftAssets')
+}
+
+// This suite installs its own game jar before bootstrap. The stock marker would shadow it.
+def recipeFixture = 'com/cleanroommc/cleanroom/strata/VanillaRecipesLoadTest.class'
+tasks.register('vanillaRecipesTest', Test) {
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    include recipeFixture
+    useJUnitPlatform()
 }
 
 tasks.register('isolatedTest', Test) {
     description = 'Runs Forge tests that require a fresh JVM.'
     group = 'verification'
     testClassesDirs = sourceSets.test.output.classesDirs
-    classpath = sourceSets.test.runtimeClasspath
+    classpath = sourceSets.test.runtimeClasspath + files(testMinecraftAssets)
+    exclude recipeFixture
     forkEvery = 1
     sourceSets.test.java.asFileTree.visit {
         if (!it.directory && it.file.text.contains('@ForgeTestRunner.Isolated')) {
@@ -279,13 +369,14 @@ tasks.register('isolatedTest', Test) {
 }
 
 tasks.named('test', Test) {
+    classpath += files(testMinecraftAssets)
     useJUnitPlatform {
         excludeTags 'forge-isolated'
     }
 }
 
 tasks.named('check') {
-    dependsOn tasks.named('isolatedTest')
+    dependsOn tasks.named('isolatedTest'), tasks.named('vanillaRecipesTest')
 }
 
 tasks.named('compileJava', JavaCompile).configure { compile ->
@@ -298,6 +389,34 @@ tasks.named('compileJava', JavaCompile).configure { compile ->
 
 tasks.withType(JavaCompile).configureEach {
     options.compilerArgs += export_arguments
+}
+
+interface InjectedExec {
+    @Inject
+    ExecOperations getExec()
+}
+
+// PostLinker rewrites Events.post(new E(...)) sites into invokedynamic
+// PatchModuleIndexer indexes @PatchModule classes into META-INF/cleanroom/patch-modules.list
+tasks.named('compileJava', JavaCompile).configure { compile ->
+    def exec = objects.newInstance(InjectedExec).exec
+    def java = compile.javaCompiler.map { it.executablePath.asFile.parentFile.toPath().resolve('java').toString() }
+    def classes = compile.destinationDirectory
+    def libraries = compile.classpath
+    ['com/cleanroommc/cleanroom/event/internal/PostLinker',
+     'com/cleanroommc/cleanroom/compatibility/PatchModuleIndexer'].each { tool ->
+        // A changed tool must see fresh javac output, including unchanged callers.
+        compile.inputs.file("module/cleanroom/src/main/java/${tool}.java")
+            .withPathSensitivity(PathSensitivity.RELATIVE)
+        compile.doLast {
+            exec.javaexec {
+                executable = java.get()
+                classpath(classes, libraries)
+                mainClass = tool.replace('/', '.')
+                args classes.get().asFile.absolutePath
+            }
+        }
+    }
 }
 
 // Fixme: nothing consumes these at the moment, wastes space

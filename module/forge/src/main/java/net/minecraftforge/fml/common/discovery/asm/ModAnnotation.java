@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common.discovery.asm;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.util.ArrayList;
 import java.util.Map;
 
@@ -30,6 +32,7 @@ import com.google.common.base.MoreObjects;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.boot.bedrock.ClassInfo.Annotation")
 public class ModAnnotation
 {
     public static class EnumHolder

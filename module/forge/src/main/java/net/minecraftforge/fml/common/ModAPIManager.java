@@ -19,6 +19,11 @@
 
 package net.minecraftforge.fml.common;
 
+import com.cleanroommc.cleanroom.discovery.IndexedDataTable;
+import com.cleanroommc.cleanroom.discovery.IndexedValues;
+import com.cleanroommc.cleanroom.discovery.ModSource;
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +33,6 @@ import java.util.stream.Collectors;
 
 import net.minecraftforge.fml.common.asm.transformers.ModAPITransformer;
 import net.minecraftforge.fml.common.discovery.ASMDataTable;
-import net.minecraftforge.fml.common.discovery.ModCandidate;
 import net.minecraftforge.fml.common.discovery.ASMDataTable.ASMData;
 import net.minecraftforge.fml.common.discovery.ModDiscoverer;
 import net.minecraftforge.fml.common.versioning.ArtifactVersion;
@@ -40,6 +44,8 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 
+@Deprecated
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.mod.Mods")
 public class ModAPIManager {
     public static final ModAPIManager INSTANCE = new ModAPIManager();
     @SuppressWarnings("unused")
@@ -166,11 +172,11 @@ public class ModAPIManager {
             APIContainer container = apiContainers.get(providedAPI);
             if (container == null)
             {
-                container = new APIContainer(providedAPI, apiVersion, data.getCandidate().getModContainer(), VersionParser.parseVersionReference(apiOwner));
+                container = new APIContainer(providedAPI, apiVersion, IndexedValues.source(data).file(), VersionParser.parseVersionReference(apiOwner));
                 apiContainers.put(providedAPI, container);
             }
             container.addOwnedPackage(apiPackage);
-            for (ModContainer mc : data.getCandidate().getContainedMods())
+            for (ModContainer mc : IndexedValues.source(data).mods())
             {
                 String embeddedIn = mc.getModId();
                 if (container.currentReferents.contains(embeddedIn))
@@ -189,10 +195,9 @@ public class ModAPIManager {
         {
             for (String pkg : container.packages)
             {
-                Set<ModCandidate> candidates = dataTable.getCandidatesFor(pkg);
-                for (ModCandidate candidate : candidates)
+                for (ModSource source : IndexedDataTable.sources(dataTable, pkg))
                 {
-                    List<String> candidateIds = candidate.getContainedMods().stream().map(ModContainer::getModId).collect(Collectors.toCollection(ArrayList::new));
+                    List<String> candidateIds = source.mods().stream().map(ModContainer::getModId).collect(Collectors.toCollection(ArrayList::new));
                     if (!candidateIds.contains(container.ownerMod.getLabel()) && !container.currentReferents.containsAll(candidateIds))
                     {
                         FMLLog.log.info("Found mod(s) {} containing declared API package {} (owned by {}) without associated API reference",candidateIds, pkg, container.ownerMod);

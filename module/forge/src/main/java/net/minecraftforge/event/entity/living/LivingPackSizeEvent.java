@@ -19,11 +19,12 @@
 
 package net.minecraftforge.event.entity.living;
 
+import com.cleanroommc.cleanroom.event.Event.WithResult;
 import net.minecraftforge.fml.common.eventhandler.Event.HasResult;
 import net.minecraft.entity.EntityLiving;
 
 @HasResult
-public class LivingPackSizeEvent extends LivingEvent
+public class LivingPackSizeEvent extends LivingEvent implements WithResult
 {
     private int maxPackSize;
     

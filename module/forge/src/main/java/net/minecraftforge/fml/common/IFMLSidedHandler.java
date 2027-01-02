@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.io.File;
 import java.util.List;
 import java.util.Set;
@@ -31,6 +33,7 @@ import net.minecraftforge.common.util.CompoundDataFixer;
 import net.minecraftforge.fml.common.eventhandler.EventBus;
 import net.minecraftforge.fml.relauncher.Side;
 
+@HideFromUserdev
 public interface IFMLSidedHandler
 {
     List<String> getAdditionalBrandingInformation();

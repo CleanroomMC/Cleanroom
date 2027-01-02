@@ -1,6 +1,53 @@
 --- original/net/minecraft/client/network/NetHandlerPlayClient.java
 +++ modified/net/minecraft/client/network/NetHandlerPlayClient.java
-@@ -302,7 +302,7 @@
+@@ -46,10 +46,6 @@
+ import net.minecraft.client.gui.IProgressMeter;
+ import net.minecraft.client.gui.MapItemRenderer;
+ import net.minecraft.client.gui.inventory.GuiContainerCreative;
+-import net.minecraft.client.gui.recipebook.GuiRecipeBook;
+-import net.minecraft.client.gui.recipebook.IRecipeShownListener;
+-import net.minecraft.client.gui.recipebook.RecipeList;
+-import net.minecraft.client.gui.toasts.RecipeToast;
+ import net.minecraft.client.multiplayer.ClientAdvancementManager;
+ import net.minecraft.client.multiplayer.PlayerControllerMP;
+ import net.minecraft.client.multiplayer.ServerData;
+@@ -62,7 +58,6 @@
+ import net.minecraft.client.renderer.debug.DebugRendererPathfinding;
+ import net.minecraft.client.resources.I18n;
+ import net.minecraft.client.settings.GameSettings;
+-import net.minecraft.client.util.RecipeBookClient;
+ import net.minecraft.creativetab.CreativeTabs;
+ import net.minecraft.entity.Entity;
+ import net.minecraft.entity.EntityAreaEffectCloud;
+@@ -118,7 +113,6 @@
+ import net.minecraft.inventory.InventoryBasic;
+ import net.minecraft.item.ItemMap;
+ import net.minecraft.item.ItemStack;
+-import net.minecraft.item.crafting.IRecipe;
+ import net.minecraft.nbt.NBTTagCompound;
+ import net.minecraft.network.NetworkManager;
+ import net.minecraft.network.Packet;
+@@ -221,7 +215,6 @@
+ import net.minecraft.scoreboard.ScorePlayerTeam;
+ import net.minecraft.scoreboard.Scoreboard;
+ import net.minecraft.scoreboard.Team;
+-import net.minecraft.stats.RecipeBook;
+ import net.minecraft.stats.StatBase;
+ import net.minecraft.tileentity.TileEntity;
+ import net.minecraft.tileentity.TileEntityBanner;
+@@ -294,6 +287,11 @@
+         this.world = null;
+     }
+ 
++    @Override
++    public boolean hasLeft() {
++        return this.world == null && !this.netManager.isChannelOpen();
++    }
++
+     /** Registers some server properties (gametype,hardcore-mode,terraintype,difficulty,player limit), creates a new WorldClient and sets the player initial dimension */
+     @Override
+     public void handleJoinGame(SPacketJoinGame packetIn) {
+@@ -302,7 +300,7 @@
          this.world = new WorldClient(
              this,
              new WorldSettings(0L, packetIn.getGameType(), false, packetIn.isHardcoreMode(), packetIn.getWorldType()),
@@ -9,7 +56,7 @@
              packetIn.getDifficulty(),
              this.client.profiler
          );
-@@ -735,15 +735,16 @@
+@@ -735,15 +733,16 @@
          Chunk chunk = this.world.getChunk(packetIn.getChunkX(), packetIn.getChunkZ());
          chunk.read(packetIn.getReadBuffer(), packetIn.getExtractedSize(), packetIn.isFullChunk());
          this.world
@@ -35,7 +82,7 @@
              chunk.resetRelightChecks();
          }
  
-@@ -751,7 +752,7 @@
+@@ -751,7 +750,7 @@
              BlockPos blockpos = new BlockPos(nbttagcompound.getInteger("x"), nbttagcompound.getInteger("y"), nbttagcompound.getInteger("z"));
              TileEntity tileentity = this.world.getTileEntity(blockpos);
              if (tileentity != null) {
@@ -44,7 +91,7 @@
              }
          }
      }
-@@ -846,7 +847,9 @@
+@@ -846,7 +845,9 @@
      @Override
      public void handleChat(SPacketChat packetIn) {
          PacketThreadUtil.checkThreadAndEnqueue(packetIn, this, this.client);
@@ -55,7 +102,7 @@
      }
  
      /** Renders a specified animation: Waking up a player, a living entity swinging its currently held item, being hurt or receiving a critical hit by normal or magical means */
-@@ -951,10 +954,7 @@
+@@ -951,10 +952,7 @@
                      if (entity1 == this.client.player && !flag) {
                          this.client
                              .ingameGUI
@@ -67,7 +114,7 @@
                      }
                  }
              }
-@@ -1188,6 +1188,12 @@
+@@ -1188,6 +1186,12 @@
                  || i == 10 && tileentity instanceof TileEntityShulkerBox
                  || i == 11 && tileentity instanceof TileEntityBed) {
                  tileentity.readFromNBT(packetIn.getNbtCompound());
@@ -80,7 +127,7 @@
              }
  
              if (flag && this.client.currentScreen instanceof GuiCommandBlock) {
-@@ -1279,27 +1285,27 @@
+@@ -1279,27 +1283,27 @@
                  this.client.displayGuiScreen(new GuiScreenDemo());
              } else if (f == 101.0F) {
                  this.client
@@ -125,7 +172,42 @@
              }
          } else if (i == 6) {
              this.world
-@@ -1440,7 +1446,8 @@
+@@ -1405,42 +1409,12 @@
+     }
+ 
+     @Override
+-    public void handleRecipeBook(SPacketRecipeBook packetIn) {
+-        PacketThreadUtil.checkThreadAndEnqueue(packetIn, this, this.client);
+-        RecipeBook recipebook = this.client.player.getRecipeBook();
+-        recipebook.setGuiOpen(packetIn.isGuiOpen());
+-        recipebook.setFilteringCraftable(packetIn.isFilteringCraftable());
+-        SPacketRecipeBook.State spacketrecipebook$state = packetIn.getState();
+-        switch (spacketrecipebook$state) {
+-            case REMOVE:
+-                for (IRecipe irecipe : packetIn.getRecipes()) {
+-                    recipebook.lock(irecipe);
+-                }
+-                break;
+-            case INIT:
+-                packetIn.getRecipes().forEach(recipebook::unlock);
+-                packetIn.getDisplayedRecipes().forEach(recipebook::markNew);
+-                break;
+-            case ADD:
+-                packetIn.getRecipes().forEach(p_194025_2_ -> {
+-                    recipebook.unlock(p_194025_2_);
+-                    recipebook.markNew(p_194025_2_);
+-                    RecipeToast.addOrUpdate(this.client.getToastGui(), p_194025_2_);
+-                });
+-        }
+-
+-        RecipeBookClient.ALL_RECIPES.forEach(p_194023_1_ -> p_194023_1_.updateKnownRecipes(recipebook));
+-        if (this.client.currentScreen instanceof IRecipeShownListener) {
+-            ((IRecipeShownListener)this.client.currentScreen).recipesUpdated();
+-        }
+-    }
+-
+-    @Override
+     public void handleEntityEffect(SPacketEntityEffect packetIn) {
          PacketThreadUtil.checkThreadAndEnqueue(packetIn, this, this.client);
          Entity entity = this.world.getEntityByID(packetIn.getEntityId());
          if (entity instanceof EntityLivingBase) {
@@ -135,7 +217,7 @@
              if (potion != null) {
                  PotionEffect potioneffect = new PotionEffect(
                      potion, packetIn.getDuration(), packetIn.getAmplifier(), packetIn.getIsAmbient(), packetIn.doesShowParticles()
-@@ -1643,7 +1650,7 @@
+@@ -1643,7 +1617,7 @@
                      File file2 = new File(file1, s2);
                      if (file2.isFile()) {
                          this.netManager.sendPacket(new CPacketResourcePackStatus(CPacketResourcePackStatus.Action.ACCEPTED));
@@ -144,7 +226,7 @@
                          return;
                      }
                  } catch (UnsupportedEncodingException unsupportedencodingexception) {
-@@ -1654,7 +1661,7 @@
+@@ -1654,7 +1628,7 @@
                  ServerData serverdata = this.client.getCurrentServerData();
                  if (serverdata != null && serverdata.getResourceMode() == ServerData.ServerResourceMode.ENABLED) {
                      this.netManager.sendPacket(new CPacketResourcePackStatus(CPacketResourcePackStatus.Action.ACCEPTED));
@@ -153,7 +235,7 @@
                  } else if (serverdata != null && serverdata.getResourceMode() != ServerData.ServerResourceMode.PROMPT) {
                      this.netManager.sendPacket(new CPacketResourcePackStatus(CPacketResourcePackStatus.Action.DECLINED));
                  } else {
-@@ -1680,7 +1687,8 @@
+@@ -1680,7 +1654,8 @@
                                                                  .sendPacket(new CPacketResourcePackStatus(CPacketResourcePackStatus.Action.ACCEPTED));
                                                              Futures.addCallback(
                                                                  NetHandlerPlayClient.this.client.getResourcePackRepository().downloadResourcePack(s, s1),
@@ -163,7 +245,7 @@
                                                              );
                                                          } else {
                                                              if (serverdata1 != null) {
-@@ -1786,6 +1794,7 @@
+@@ -1786,6 +1761,7 @@
              } catch (IOException ioexception) {
                  LOGGER.error("Couldn't load trade info", ioexception);
              } finally {
@@ -171,14 +253,39 @@
                  packetbuffer.release();
              }
          } else if ("MC|Brand".equals(packetIn.getChannelName())) {
-@@ -1985,8 +1994,8 @@
-                 IAttributeInstance iattributeinstance = abstractattributemap.getAttributeInstanceByName(spacketentityproperties$snapshot.getName());
-                 if (iattributeinstance == null) {
-                     iattributeinstance = abstractattributemap.registerAttribute(
--                        new RangedAttribute(null, spacketentityproperties$snapshot.getName(), 0.0, Double.MIN_NORMAL, Double.MAX_VALUE)
--                    );
-+                        new RangedAttribute(null, spacketentityproperties$snapshot.getName(), 0.0, -Double.MAX_VALUE, Double.MAX_VALUE)
-+                    ); // Forge: fix invalid value range (MC-150405)
-                 }
+@@ -1984,8 +1960,8 @@
+                     IAttributeInstance iattributeinstance = abstractattributemap.getAttributeInstanceByName(spacketentityproperties$snapshot.getName());
+                     if (iattributeinstance == null) {
+                         iattributeinstance = abstractattributemap.registerAttribute(
+-                            new RangedAttribute(null, spacketentityproperties$snapshot.getName(), 0.0, Double.MIN_NORMAL, Double.MAX_VALUE)
+-                        );
++                            new RangedAttribute(null, spacketentityproperties$snapshot.getName(), 0.0, -Double.MAX_VALUE, Double.MAX_VALUE)
++                        ); // Forge: fix invalid value range (MC-150405)
+                     }
  
-                 iattributeinstance.setBaseValue(spacketentityproperties$snapshot.getBaseValue());
+                     iattributeinstance.setBaseValue(spacketentityproperties$snapshot.getBaseValue());
+@@ -1999,19 +1975,13 @@
+         }
+     }
+ 
++    /** Returns this the NetworkManager instance registered with this NetworkHandlerPlayClient */
+     @Override
+-    public void func_194307_a(SPacketPlaceGhostRecipe p_194307_1_) {
+-        PacketThreadUtil.checkThreadAndEnqueue(p_194307_1_, this, this.client);
+-        Container container = this.client.player.openContainer;
+-        if (container.windowId == p_194307_1_.func_194313_b() && container.getCanCraft(this.client.player)) {
+-            if (this.client.currentScreen instanceof IRecipeShownListener) {
+-                GuiRecipeBook guirecipebook = ((IRecipeShownListener)this.client.currentScreen).func_194310_f();
+-                guirecipebook.setupGhostRecipe(p_194307_1_.func_194311_a(), container.inventorySlots);
+-            }
+-        }
+-    }
++    public void handleRecipeBook(SPacketRecipeBook packet) {}
+ 
+-    /** Returns this the NetworkManager instance registered with this NetworkHandlerPlayClient */
++    @Override
++    public void func_194307_a(SPacketPlaceGhostRecipe packet) {}
++
+     public NetworkManager getNetworkManager() {
+         return this.netManager;
+     }

@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.client;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.util.ArrayList;
 
 import com.google.common.base.Strings;
@@ -44,6 +46,7 @@ import static net.minecraft.util.text.TextFormatting.*;
  * @author cpw
  *
  */
+@HideFromUserdev
 public class GuiSlotModList extends GuiScrollingList
 {
 
@@ -103,24 +106,16 @@ public class GuiSlotModList extends GuiScrollingList
         FontRenderer font     = this.parent.getFontRenderer();
         CheckResult  vercheck = ForgeVersion.getCleanResult(mc);
 
-        if (Loader.instance().getModState(mc) == ModState.DISABLED)
-        {
-            drawString(name, 10, top + 2, RED);
-            drawString(version, 5 + height, top + 12, RED);
-        }
-        else
-        {
-            drawString(name, 10, top + 2, WHITE);
-            drawString(version, 5 + height, top + 12, WHITE);
+        drawString(name, 10, top + 2, WHITE);
+        drawString(version, 5 + height, top + 12, WHITE);
 
-            if (vercheck != null && vercheck.status.shouldDraw())
-            {
-                Minecraft.getMinecraft().getTextureManager().bindTexture(VERSION_CHECK_ICONS);
-                GlStateManager.color(1, 1, 1, 1);
-                GlStateManager.pushMatrix();
-                Gui.drawModalRectWithCustomSizedTexture(right - (height / 2 + 4), top + (height / 2 - 4), vercheck.status.getSheetOffset() * 8, (vercheck.status.isAnimated() && ((System.currentTimeMillis() / 800 & 1)) == 1) ? 8 : 0, 8, 8, 64, 16);
-                GlStateManager.popMatrix();
-            }
+        if (vercheck != null && vercheck.status.shouldDraw())
+        {
+            Minecraft.getMinecraft().getTextureManager().bindTexture(VERSION_CHECK_ICONS);
+            GlStateManager.color(1, 1, 1, 1);
+            GlStateManager.pushMatrix();
+            Gui.drawModalRectWithCustomSizedTexture(right - (height / 2 + 4), top + (height / 2 - 4), vercheck.status.getSheetOffset() * 8, (vercheck.status.isAnimated() && ((System.currentTimeMillis() / 800 & 1)) == 1) ? 8 : 0, 8, 8, 64, 16);
+            GlStateManager.popMatrix();
         }
     }
 

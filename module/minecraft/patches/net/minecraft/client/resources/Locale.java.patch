@@ -1,6 +1,22 @@
 --- original/net/minecraft/client/resources/Locale.java
 +++ modified/net/minecraft/client/resources/Locale.java
-@@ -46,23 +46,6 @@
+@@ -26,13 +26,14 @@
+     /** For each domain $D and language $L, attempts to load the resource $D:lang/$L.lang */
+     public synchronized void loadLocaleDataFiles(IResourceManager resourceManager, List<String> languageList) {
+         this.properties.clear();
++        com.cleanroommc.cleanroom.strata.ClientStrataHooks.lang(resourceManager, this.properties, languageList);
+ 
+         for (String s : languageList) {
+             String s1 = String.format("lang/%s.lang", s);
+ 
+             for (String s2 : resourceManager.getResourceDomains()) {
+                 try {
+-                    this.loadLocaleData(resourceManager.getAllResources(new ResourceLocation(s2, s1)));
++                    this.loadLocaleData(resourceManager.getAllResources(com.cleanroommc.cleanroom.strata.ClientStrataHooks.langFile(this.properties, new ResourceLocation(s2, s1))));
+                 } catch (IOException ioexception) {
+                 }
+             }
+@@ -46,23 +47,6 @@
      }
  
      private void checkUnicode() {
@@ -24,7 +40,7 @@
      }
  
      /** Loads the locale data for the list of resources. */
-@@ -79,6 +62,8 @@
+@@ -79,6 +63,8 @@
      }
  
      private void loadLocaleData(InputStream inputStreamIn) throws IOException {

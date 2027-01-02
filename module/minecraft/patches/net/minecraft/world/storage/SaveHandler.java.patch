@@ -19,24 +19,32 @@
      }
  
      /** Saves the given World Info with the given NBTTagCompound as the Player. */
-@@ -123,6 +125,8 @@
+@@ -123,6 +125,9 @@
          NBTTagCompound nbttagcompound1 = new NBTTagCompound();
          nbttagcompound1.setTag("Data", nbttagcompound);
  
 +        net.minecraftforge.fml.common.FMLCommonHandler.instance().handleWorldDataSave(this, worldInformation, nbttagcompound1);
++        com.cleanroommc.cleanroom.common.world.SaveHooks.trimLevel(nbttagcompound1, this.worldDirectory);
 +
          try {
              File file1 = new File(this.worldDirectory, "level.dat_new");
              File file2 = new File(this.worldDirectory, "level.dat_old");
-@@ -165,6 +169,7 @@
-             }
- 
-             file1.renameTo(file2);
+@@ -159,12 +164,8 @@
+             NBTTagCompound nbttagcompound = player.writeToNBT(new NBTTagCompound());
+             File file1 = new File(this.playersDirectory, player.getCachedUniqueIdString() + ".dat.tmp");
+             File file2 = new File(this.playersDirectory, player.getCachedUniqueIdString() + ".dat");
+-            CompressedStreamTools.writeCompressed(nbttagcompound, new FileOutputStream(file1));
+-            if (file2.exists()) {
+-                file2.delete();
+-            }
+-
+-            file1.renameTo(file2);
++            com.cleanroommc.cleanroom.common.world.SaveHooks.writePlayer(nbttagcompound, file1, file2, player);
 +            net.minecraftforge.event.ForgeEventFactory.firePlayerSavingEvent(player, this.playersDirectory, player.getUniqueID().toString());
          } catch (Exception exception) {
              LOGGER.warn("Failed to save player data for {}", player.getName());
          }
-@@ -189,6 +194,7 @@
+@@ -189,6 +190,7 @@
              player.readFromNBT(this.dataFixer.process(FixTypes.PLAYER, nbttagcompound));
          }
  
@@ -44,7 +52,7 @@
          return nbttagcompound;
      }
  
-@@ -229,4 +235,17 @@
+@@ -229,4 +231,17 @@
      public TemplateManager getStructureTemplateManager() {
          return this.structureTemplateManager;
      }

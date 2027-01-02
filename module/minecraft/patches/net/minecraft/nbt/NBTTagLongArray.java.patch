@@ -1,5 +1,14 @@
 --- original/net/minecraft/nbt/NBTTagLongArray.java
 +++ modified/net/minecraft/nbt/NBTTagLongArray.java
+@@ -45,7 +45,7 @@
+     void read(DataInput input, int depth, NBTSizeTracker sizeTracker) throws IOException {
+         sizeTracker.read(192L);
+         int i = input.readInt();
+-        sizeTracker.read(64 * i);
++        sizeTracker.read(64L * i);
+         this.data = new long[i];
+ 
+         for (int j = 0; j < i; j++) {
 @@ -90,4 +90,8 @@
      public int hashCode() {
          return super.hashCode() ^ Arrays.hashCode(this.data);

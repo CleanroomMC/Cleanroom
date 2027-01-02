@@ -1,14 +1,49 @@
 --- original/net/minecraft/world/storage/loot/LootTableManager.java
 +++ modified/net/minecraft/world/storage/loot/LootTableManager.java
-@@ -94,7 +94,7 @@
-                     }
+@@ -24,7 +24,7 @@
  
-                     try {
--                        return JsonUtils.gsonDeserialize(LootTableManager.GSON_INSTANCE, s, LootTable.class);
-+                        return net.minecraftforge.common.ForgeHooks.loadLootTable(LootTableManager.GSON_INSTANCE, resource, s, true, LootTableManager.this);
-                     } catch (JsonParseException | IllegalArgumentException runtimeexception) {
-                         LootTableManager.LOGGER.error("Couldn't load loot table {} from {}", resource, file1, runtimeexception);
-                         return LootTable.EMPTY_LOOT_TABLE;
+ public class LootTableManager {
+     private static final Logger LOGGER = LogManager.getLogger();
+-    private static final Gson GSON_INSTANCE = new GsonBuilder()
++    public static final Gson GSON_INSTANCE = new GsonBuilder()
+         .registerTypeAdapter(RandomValueRange.class, new RandomValueRange.Serializer())
+         .registerTypeAdapter(LootPool.class, new LootPool.Serializer())
+         .registerTypeAdapter(LootTable.class, new LootTable.Serializer())
+@@ -33,7 +33,7 @@
+         .registerTypeHierarchyAdapter(LootCondition.class, new LootConditionManager.Serializer())
+         .registerTypeHierarchyAdapter(LootContext.EntityTarget.class, new LootContext.EntityTarget.Serializer())
+         .create();
+-    private final LoadingCache<ResourceLocation, LootTable> registeredLootTables = CacheBuilder.newBuilder().build(new LootTableManager.Loader());
++    protected final LoadingCache<ResourceLocation, LootTable> registeredLootTables = CacheBuilder.newBuilder().build(new LootTableManager.Loader());
+     private final File baseFolder;
+ 
+     public LootTableManager(@Nullable File folder) {
+@@ -42,14 +42,14 @@
+     }
+ 
+     public LootTable getLootTableFromLocation(ResourceLocation ressources) {
+-        return this.registeredLootTables.getUnchecked(ressources);
++        return com.cleanroommc.cleanroom.strata.VanillaLootTables.get(ressources, this.registeredLootTables);
+     }
+ 
+     public void reloadLootTables() {
+         this.registeredLootTables.invalidateAll();
+ 
+         for (ResourceLocation resourcelocation : LootTableList.getAll()) {
+-            this.getLootTableFromLocation(resourcelocation);
++            this.registeredLootTables.put(resourcelocation, this.getLootTableFromLocation(resourcelocation));
+         }
+     }
+ 
+@@ -93,7 +93,7 @@
+                         }
+ 
+                         try {
+-                            return JsonUtils.gsonDeserialize(LootTableManager.GSON_INSTANCE, s, LootTable.class);
++                            return net.minecraftforge.common.ForgeHooks.loadLootTable(LootTableManager.GSON_INSTANCE, resource, s, true, LootTableManager.this);
+                         } catch (JsonParseException | IllegalArgumentException runtimeexception) {
+                             LootTableManager.LOGGER.error("Couldn't load loot table {} from {}", resource, file1, runtimeexception);
+                             return LootTable.EMPTY_LOOT_TABLE;
 @@ -121,7 +121,7 @@
                  }
  

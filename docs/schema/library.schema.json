@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cleanroom library file",
+  "description": "A library a source ships, shades or describes, at META-INF/cleanroom/libraries/<library>.json. Name the file after the library, so a jar shading several keeps every file. The first file for a Maven key wins. The mod list shows the library under the mods of every source holding a file for it, unless the source is the library's own jar.",
+  "type": "object",
+  "required": [
+    "maven"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "For editors. Cleanroom ignores it."
+    },
+    "schema": {
+      "$ref": "mod.schema.json#/$defs/schema"
+    },
+    "maven": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.+-]+:[A-Za-z0-9_.+-]+(:[A-Za-z0-9_.+-]+)?$",
+      "description": "The library's Maven key, group:name or group:name:classifier. It is the library's id, so mods require it by this key."
+    },
+    "version": {
+      "$ref": "mod.schema.json#/$defs/version",
+      "description": "A jar of the library wins over it. Left out, the version comes from the source when it is the library's jar, then from META-INF/maven/<group>/<name>/pom.properties in the source, then from a classpath jar in Maven's or Gradle's layout."
+    },
+    "name": {
+      "type": "string",
+      "description": "Defaults to the Maven key's name."
+    },
+    "summary": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "license": {
+      "type": "string"
+    },
+    "authors": {
+      "$ref": "mod.schema.json#/$defs/people"
+    },
+    "contributors": {
+      "$ref": "mod.schema.json#/$defs/people"
+    },
+    "credits": {
+      "type": "string"
+    },
+    "links": {
+      "$ref": "mod.schema.json#/$defs/links"
+    },
+    "art": {
+      "$ref": "mod.schema.json#/$defs/art",
+      "description": "Paths are looked up on the classpath, so keep them beside the file, such as META-INF/cleanroom/libraries/<library>.png."
+    },
+    "requiredBy": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Mod ids and Maven keys that request the library, in place of the mods of the source holding the file. Cleanroom names forge for the libraries it carries over from Forge."
+    },
+    "custom": {
+      "$ref": "mod.schema.json#/$defs/custom"
+    }
+  }
+}

@@ -19,6 +19,8 @@
 
 package net.minecraftforge.event.entity.player;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
+import com.cleanroommc.cleanroom.event.Event.WithResult;
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
 import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraft.block.state.IBlockState;
@@ -42,7 +44,7 @@ import javax.annotation.Nullable;
  */
 @Cancelable
 @Event.HasResult
-public class BonemealEvent extends PlayerEvent
+public class BonemealEvent extends PlayerEvent implements Cancellable, WithResult
 {
 
     private final World world;

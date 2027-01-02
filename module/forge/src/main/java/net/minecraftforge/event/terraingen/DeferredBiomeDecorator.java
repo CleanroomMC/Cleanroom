@@ -19,12 +19,13 @@
 
 package net.minecraftforge.event.terraingen;
 
+import com.cleanroommc.cleanroom.event.Events;
+
 import java.util.Random;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeDecorator;
 import net.minecraft.world.biome.Biome;
-import net.minecraftforge.common.MinecraftForge;
 
 public class DeferredBiomeDecorator extends BiomeDecorator {
     private BiomeDecorator wrapped;
@@ -59,7 +60,7 @@ public class DeferredBiomeDecorator extends BiomeDecorator {
         wrapped.waterlilyPerChunk = waterlilyPerChunk;
 
         BiomeEvent.CreateDecorator event = new BiomeEvent.CreateDecorator(biome, wrapped);
-        MinecraftForge.TERRAIN_GEN_BUS.post(event);
+        Events.post(event);
         biome.decorator = event.getNewBiomeDecorator();
     }
 }

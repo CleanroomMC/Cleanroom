@@ -20,7 +20,7 @@
              GlStateManager.rotate(i * 360.0F / 8.0F, 0.0F, 0.0F, 1.0F);
 +
 +            net.minecraftforge.client.event.RenderItemInFrameEvent event = new net.minecraftforge.client.event.RenderItemInFrameEvent(itemFrame, this);
-+            if (!net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event)) {
++            if (!com.cleanroommc.cleanroom.event.Events.post(event)) {
              if (flag) {
                  this.renderManager.renderEngine.bindTexture(MAP_BACKGROUND_TEXTURES);
                  GlStateManager.rotate(180.0F, 0.0F, 0.0F, 1.0F);

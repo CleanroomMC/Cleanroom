@@ -221,6 +221,13 @@ public class VillagerRegistry
         public ResourceLocation getZombieSkin() { return this.zombie; }
         public VillagerCareer getCareer(int id)
         {
+            // ids follow registration order, unless code took careers out of the list
+            if (id >= 0 && id < this.careers.size())
+            {
+                VillagerCareer career = this.careers.get(id);
+                if (career.id == id)
+                    return career;
+            }
             for (VillagerCareer car : this.careers)
             {
                 if (car.id == id)
@@ -232,6 +239,11 @@ public class VillagerRegistry
         public int getRandomCareer(Random rand)
         {
             return this.careers.get(rand.nextInt(this.careers.size())).id;
+        }
+
+        public List<VillagerCareer> getCareers()
+        {
+            return Collections.unmodifiableList(this.careers);
         }
     }
 
@@ -282,8 +294,19 @@ public class VillagerRegistry
         @Nullable
         public List<ITradeList> getTrades(int level)
         {
-            return level >= 0 && level < this.trades.size() ? Collections.unmodifiableList(this.trades.get(level)) : null;
+            List<ITradeList> levelTrades = level >= 0 && level < this.trades.size() ? this.trades.get(level) : null;
+            return levelTrades == null ? null : Collections.unmodifiableList(levelTrades);
         }
+
+        /**
+         * Every level's trades, from level 1 up. Mods change {@code trades} through reflection and access transformers,
+         * so nothing here caches it. They can leave a level null.
+         */
+        public List<List<ITradeList>> getTradeLevels()
+        {
+            return Collections.unmodifiableList(Lists.transform(this.trades, levelTrades -> levelTrades == null ? null : Collections.unmodifiableList(levelTrades)));
+        }
+
         private VillagerCareer init(EntityVillager.ITradeList[][] trades)
         {
             for (int x = 0; x < trades.length; x++)

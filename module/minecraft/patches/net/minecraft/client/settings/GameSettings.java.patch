@@ -24,7 +24,7 @@
      }
  
      /** Gets the display name for a key. */
-@@ -315,7 +318,7 @@
+@@ -317,7 +320,7 @@
                  this.mc.getTextureMapBlocks().setMipmapLevels(this.mipmapLevels);
                  this.mc.getTextureManager().bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
                  this.mc.getTextureMapBlocks().setBlurMipmapDirect(false, this.mipmapLevels > 0);
@@ -33,7 +33,7 @@
              }
          }
  
-@@ -340,7 +343,11 @@
+@@ -342,7 +345,11 @@
          }
  
          if (settingsOption == GameSettings.Options.GUI_SCALE) {
@@ -46,7 +46,7 @@
          }
  
          if (settingsOption == GameSettings.Options.PARTICLES) {
-@@ -366,7 +373,7 @@
+@@ -368,7 +375,7 @@
  
          if (settingsOption == GameSettings.Options.ANAGLYPH) {
              this.anaglyph = !this.anaglyph;
@@ -55,16 +55,163 @@
          }
  
          if (settingsOption == GameSettings.Options.GRAPHICS) {
-@@ -603,7 +610,7 @@
+@@ -552,92 +559,109 @@
+             if (settingOption == GameSettings.Options.SENSITIVITY) {
+                 if (f == 0.0F) {
+                     return s + I18n.format("options.sensitivity.min");
+-                } else if (f == 1.0F) {
+-                    return s + I18n.format("options.sensitivity.max");
+                 } else {
+-                    return s + (int)(f * 200.0F) + "%";
++                    return f == 1.0F ? s + I18n.format("options.sensitivity.max") : s + (int)(f * 200.0F) + "%";
+                 }
+             } else if (settingOption == GameSettings.Options.FOV) {
+                 if (f1 == 70.0F) {
+                     return s + I18n.format("options.fov.min");
+-                } else if (f1 == 110.0F) {
+-                    return s + I18n.format("options.fov.max");
+                 } else {
+-                    return s + (int)f1;
++                    return f1 == 110.0F ? s + I18n.format("options.fov.max") : s + (int)f1;
+                 }
+-            } else if (settingOption == GameSettings.Options.FRAMERATE_LIMIT) {
+-                return f1 == settingOption.valueMax
+-                    ? s + I18n.format("options.framerateLimit.max")
+-                    : s + I18n.format("options.framerate", (int)f1);
+-            } else if (settingOption == GameSettings.Options.RENDER_CLOUDS) {
+-                return f1 == settingOption.valueMin ? s + I18n.format("options.cloudHeight.min") : s + ((int)f1 + 128);
+-            } else if (settingOption == GameSettings.Options.GAMMA) {
+-                if (f == 0.0F) {
+-                    return s + I18n.format("options.gamma.min");
+-                } else if (f == 1.0F) {
+-                    return s + I18n.format("options.gamma.max");
++            } else {
++                if (settingOption == GameSettings.Options.FRAMERATE_LIMIT) {
++                    return f1 == settingOption.valueMax
++                        ? s + I18n.format("options.framerateLimit.max")
++                        : s + I18n.format("options.framerate", (int)f1);
++                }
++
++                if (settingOption == GameSettings.Options.RENDER_CLOUDS) {
++                    return f1 == settingOption.valueMin ? s + I18n.format("options.cloudHeight.min") : s + ((int)f1 + 128);
++                }
++
++                if (settingOption == GameSettings.Options.GAMMA) {
++                    if (f == 0.0F) {
++                        return s + I18n.format("options.gamma.min");
++                    } else {
++                        return f == 1.0F ? s + I18n.format("options.gamma.max") : s + "+" + (int)(f * 100.0F) + "%";
++                    }
++                } else if (settingOption == GameSettings.Options.SATURATION) {
++                    return s + (int)(f * 400.0F) + "%";
++                } else if (settingOption == GameSettings.Options.CHAT_OPACITY) {
++                    return s + (int)(f * 90.0F + 10.0F) + "%";
++                } else if (settingOption == GameSettings.Options.CHAT_HEIGHT_UNFOCUSED) {
++                    return s + GuiNewChat.calculateChatboxHeight(f) + "px";
++                } else if (settingOption == GameSettings.Options.CHAT_HEIGHT_FOCUSED) {
++                    return s + GuiNewChat.calculateChatboxHeight(f) + "px";
++                } else if (settingOption == GameSettings.Options.CHAT_WIDTH) {
++                    return s + GuiNewChat.calculateChatboxWidth(f) + "px";
++                } else if (settingOption == GameSettings.Options.RENDER_DISTANCE) {
++                    return s + I18n.format("options.chunks", (int)f1);
++                } else if (settingOption == GameSettings.Options.MIPMAP_LEVELS) {
++                    return f1 == 0.0F ? s + I18n.format("options.off") : s + (int)f1;
+                 } else {
+-                    return s + "+" + (int)(f * 100.0F) + "%";
++                    return f == 0.0F ? s + I18n.format("options.off") : s + (int)(f * 100.0F) + "%";
+                 }
+-            } else if (settingOption == GameSettings.Options.SATURATION) {
+-                return s + (int)(f * 400.0F) + "%";
+-            } else if (settingOption == GameSettings.Options.CHAT_OPACITY) {
+-                return s + (int)(f * 90.0F + 10.0F) + "%";
+-            } else if (settingOption == GameSettings.Options.CHAT_HEIGHT_UNFOCUSED) {
+-                return s + GuiNewChat.calculateChatboxHeight(f) + "px";
+-            } else if (settingOption == GameSettings.Options.CHAT_HEIGHT_FOCUSED) {
+-                return s + GuiNewChat.calculateChatboxHeight(f) + "px";
+-            } else if (settingOption == GameSettings.Options.CHAT_WIDTH) {
+-                return s + GuiNewChat.calculateChatboxWidth(f) + "px";
+-            } else if (settingOption == GameSettings.Options.RENDER_DISTANCE) {
+-                return s + I18n.format("options.chunks", (int)f1);
+-            } else if (settingOption == GameSettings.Options.MIPMAP_LEVELS) {
+-                return f1 == 0.0F ? s + I18n.format("options.off") : s + (int)f1;
+-            } else {
+-                return f == 0.0F ? s + I18n.format("options.off") : s + (int)(f * 100.0F) + "%";
              }
- 
-             if (settingOption == GameSettings.Options.GUI_SCALE) {
--                return s + getTranslation(GUISCALES, this.guiScale);
+-        } else if (settingOption.isBoolean()) {
+-            boolean flag = this.getOptionOrdinalValue(settingOption);
+-            return flag ? s + I18n.format("options.on") : s + I18n.format("options.off");
+-        } else if (settingOption == GameSettings.Options.MAIN_HAND) {
+-            return s + this.mainHand;
+-        } else if (settingOption == GameSettings.Options.GUI_SCALE) {
+-            return s + getTranslation(GUISCALES, this.guiScale);
+-        } else if (settingOption == GameSettings.Options.CHAT_VISIBILITY) {
+-            return s + I18n.format(this.chatVisibility.getResourceKey());
+-        } else if (settingOption == GameSettings.Options.PARTICLES) {
+-            return s + getTranslation(PARTICLES, this.particleSetting);
+-        } else if (settingOption == GameSettings.Options.AMBIENT_OCCLUSION) {
+-            return s + getTranslation(AMBIENT_OCCLUSIONS, this.ambientOcclusion);
+-        } else if (settingOption == GameSettings.Options.RENDER_CLOUDS) {
+-            return s + getTranslation(CLOUDS_TYPES, this.clouds);
+-        } else if (settingOption == GameSettings.Options.GRAPHICS) {
+-            if (this.fancyGraphics) {
+-                return s + I18n.format("options.graphics.fancy");
+-            } else {
++        } else {
++            if (settingOption.isBoolean()) {
++                boolean flag = this.getOptionOrdinalValue(settingOption);
++                return flag ? s + I18n.format("options.on") : s + I18n.format("options.off");
++            }
++
++            if (settingOption == GameSettings.Options.MAIN_HAND) {
++                return s + this.mainHand;
++            }
++
++            if (settingOption == GameSettings.Options.GUI_SCALE) {
 +                return s + (this.guiScale == 0 ? I18n.format("options.guiScale.auto") : this.guiScale);
++            }
++
++            if (settingOption == GameSettings.Options.CHAT_VISIBILITY) {
++                return s + I18n.format(this.chatVisibility.getResourceKey());
++            }
++
++            if (settingOption == GameSettings.Options.PARTICLES) {
++                return s + getTranslation(PARTICLES, this.particleSetting);
++            }
++
++            if (settingOption == GameSettings.Options.AMBIENT_OCCLUSION) {
++                return s + getTranslation(AMBIENT_OCCLUSIONS, this.ambientOcclusion);
++            }
++
++            if (settingOption == GameSettings.Options.RENDER_CLOUDS) {
++                return s + getTranslation(CLOUDS_TYPES, this.clouds);
++            }
++
++            if (settingOption == GameSettings.Options.GRAPHICS) {
++                if (this.fancyGraphics) {
++                    return s + I18n.format("options.graphics.fancy");
++                }
++
+                 String s1 = "options.graphics.fast";
+                 return s + I18n.format("options.graphics.fast");
++            } else if (settingOption == GameSettings.Options.ATTACK_INDICATOR) {
++                return s + getTranslation(ATTACK_INDICATORS, this.attackIndicator);
++            } else if (settingOption == GameSettings.Options.NARRATOR) {
++                return NarratorChatListener.INSTANCE.isActive()
++                    ? s + getTranslation(NARRATOR_MODES, this.narrator)
++                    : s + I18n.format("options.narrator.notavailable");
++            } else {
++                return s;
              }
- 
-             if (settingOption == GameSettings.Options.CHAT_VISIBILITY) {
-@@ -643,13 +650,14 @@
+-        } else if (settingOption == GameSettings.Options.ATTACK_INDICATOR) {
+-            return s + getTranslation(ATTACK_INDICATORS, this.attackIndicator);
+-        } else if (settingOption == GameSettings.Options.NARRATOR) {
+-            return NarratorChatListener.INSTANCE.isActive()
+-                ? s + getTranslation(NARRATOR_MODES, this.narrator)
+-                : s + I18n.format("options.narrator.notavailable");
+-        } else {
+-            return s;
+         }
+     }
  
      /** Loads the options from the options file. It appears that this has replaced the previous 'loadOptions' */
      public void loadOptions() {
@@ -80,7 +227,7 @@
              NBTTagCompound nbttagcompound = new NBTTagCompound();
  
              for (String s : list) {
-@@ -905,7 +913,11 @@
+@@ -893,7 +917,11 @@
  
                      for (KeyBinding keybinding : this.keyBindings) {
                          if (s1.equals("key_" + keybinding.getKeyDescription())) {
@@ -93,7 +240,7 @@
                          }
                      }
  
-@@ -920,6 +932,7 @@
+@@ -908,6 +936,7 @@
                              this.setModelPartEnabled(enumplayermodelparts, "true".equals(s2));
                          }
                      }
@@ -101,7 +248,7 @@
                  } catch (Exception exception1) {
                      LOGGER.warn("Skipping bad option: {}:{}", s1, s2);
                  }
-@@ -928,7 +941,7 @@
+@@ -916,7 +945,7 @@
              KeyBinding.resetKeyBindingArrayAndHash();
          } catch (Exception exception2) {
              LOGGER.error("Failed to load options", exception2);
@@ -110,7 +257,7 @@
      }
  
      private NBTTagCompound dataFix(NBTTagCompound p_189988_1_) {
-@@ -953,6 +966,7 @@
+@@ -943,6 +972,7 @@
  
      /** Saves the options to the options file. */
      public void saveOptions() {
@@ -118,7 +265,7 @@
          PrintWriter printwriter = null;
  
          try {
-@@ -1023,7 +1037,8 @@
+@@ -1013,7 +1043,8 @@
              printwriter.println("tutorialStep:" + this.tutorialStep.getName());
  
              for (KeyBinding keybinding : this.keyBindings) {
@@ -128,7 +275,7 @@
              }
  
              for (SoundCategory soundcategory : SoundCategory.values()) {
-@@ -1033,6 +1048,7 @@
+@@ -1023,6 +1054,7 @@
              for (EnumPlayerModelParts enumplayermodelparts : EnumPlayerModelParts.values()) {
                  printwriter.println("modelPart_" + enumplayermodelparts.getPartName() + ":" + this.setModelParts.contains(enumplayermodelparts));
              }
@@ -136,7 +283,7 @@
          } catch (Exception exception) {
              LOGGER.error("Failed to save options", exception);
          } finally {
-@@ -1226,4 +1242,33 @@
+@@ -1216,4 +1248,33 @@
              return value;
          }
      }

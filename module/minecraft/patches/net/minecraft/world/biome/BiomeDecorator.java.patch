@@ -1,11 +1,11 @@
 --- original/net/minecraft/world/biome/BiomeDecorator.java
 +++ modified/net/minecraft/world/biome/BiomeDecorator.java
-@@ -117,20 +117,25 @@
+@@ -118,20 +118,25 @@
      }
  
      protected void genDecorations(Biome biomeIn, World worldIn, Random random) {
 +        net.minecraft.util.math.ChunkPos forgeChunkPos = new net.minecraft.util.math.ChunkPos(chunkPos); // actual ChunkPos instead of BlockPos, used for events
-+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.terraingen.DecorateBiomeEvent.Pre(worldIn, random, forgeChunkPos));
++        com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.terraingen.DecorateBiomeEvent.Pre(worldIn, random, forgeChunkPos));
          this.generateOres(worldIn, random);
  
 +        if(net.minecraftforge.event.terraingen.TerrainGen.decorate(worldIn, random, forgeChunkPos, net.minecraftforge.event.terraingen.DecorateBiomeEvent.Decorate.EventType.SAND))
@@ -26,7 +26,7 @@
          for (int j1 = 0; j1 < this.gravelPatchesPerChunk; j1++) {
              int i2 = random.nextInt(16) + 8;
              int j6 = random.nextInt(16) + 8;
-@@ -142,6 +147,7 @@
+@@ -143,6 +148,7 @@
              k1++;
          }
  
@@ -34,7 +34,7 @@
          for (int j2 = 0; j2 < k1; j2++) {
              int k6 = random.nextInt(16) + 8;
              int l = random.nextInt(16) + 8;
-@@ -153,12 +159,14 @@
+@@ -154,12 +160,14 @@
              }
          }
  
@@ -49,7 +49,7 @@
          for (int l2 = 0; l2 < this.flowersPerChunk; l2++) {
              int i7 = random.nextInt(16) + 8;
              int l10 = random.nextInt(16) + 8;
-@@ -175,6 +183,7 @@
+@@ -176,6 +184,7 @@
              }
          }
  
@@ -57,7 +57,7 @@
          for (int i3 = 0; i3 < this.grassPerChunk; i3++) {
              int j7 = random.nextInt(16) + 8;
              int i11 = random.nextInt(16) + 8;
-@@ -185,6 +194,7 @@
+@@ -186,6 +195,7 @@
              }
          }
  
@@ -65,7 +65,7 @@
          for (int j3 = 0; j3 < this.deadBushPerChunk; j3++) {
              int k7 = random.nextInt(16) + 8;
              int j11 = random.nextInt(16) + 8;
-@@ -195,6 +205,7 @@
+@@ -196,6 +206,7 @@
              }
          }
  
@@ -73,7 +73,7 @@
          for (int k3 = 0; k3 < this.waterlilyPerChunk; k3++) {
              int l7 = random.nextInt(16) + 8;
              int k11 = random.nextInt(16) + 8;
-@@ -216,6 +227,7 @@
+@@ -217,6 +228,7 @@
              }
          }
  
@@ -81,7 +81,7 @@
          for (int l3 = 0; l3 < this.mushroomsPerChunk; l3++) {
              if (random.nextInt(4) == 0) {
                  int i8 = random.nextInt(16) + 8;
-@@ -256,6 +268,8 @@
+@@ -257,6 +269,8 @@
              }
          }
  
@@ -90,7 +90,7 @@
          for (int k4 = 0; k4 < this.reedsPerChunk; k4++) {
              int i9 = random.nextInt(16) + 8;
              int l12 = random.nextInt(16) + 8;
-@@ -276,6 +290,8 @@
+@@ -277,6 +291,8 @@
              }
          }
  
@@ -99,7 +99,7 @@
          if (random.nextInt(32) == 0) {
              int i5 = random.nextInt(16) + 8;
              int k9 = random.nextInt(16) + 8;
-@@ -286,6 +302,7 @@
+@@ -287,6 +303,7 @@
              }
          }
  
@@ -107,7 +107,7 @@
          for (int j5 = 0; j5 < this.cactiPerChunk; j5++) {
              int l9 = random.nextInt(16) + 8;
              int k13 = random.nextInt(16) + 8;
-@@ -297,6 +314,7 @@
+@@ -298,6 +315,7 @@
          }
  
          if (this.generateFalls) {
@@ -115,7 +115,7 @@
              for (int k5 = 0; k5 < 50; k5++) {
                  int i10 = random.nextInt(16) + 8;
                  int l13 = random.nextInt(16) + 8;
-@@ -308,6 +326,7 @@
+@@ -309,6 +327,7 @@
                  }
              }
  
@@ -123,21 +123,21 @@
              for (int l5 = 0; l5 < 20; l5++) {
                  int j10 = random.nextInt(16) + 8;
                  int i14 = random.nextInt(16) + 8;
-@@ -316,10 +335,13 @@
+@@ -317,10 +336,13 @@
                  new WorldGenLiquids(Blocks.FLOWING_LAVA).generate(worldIn, random, blockpos3);
              }
          }
-+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.terraingen.DecorateBiomeEvent.Post(worldIn, random, forgeChunkPos));
++        com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.terraingen.DecorateBiomeEvent.Post(worldIn, random, forgeChunkPos));
      }
  
      /** Generates ores in the current chunk */
      protected void generateOres(World worldIn, Random random) {
-+        net.minecraftforge.common.MinecraftForge.ORE_GEN_BUS.post(new net.minecraftforge.event.terraingen.OreGenEvent.Pre(worldIn, random, chunkPos));
++        com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.terraingen.OreGenEvent.Pre(worldIn, random, chunkPos));
 +        if (net.minecraftforge.event.terraingen.TerrainGen.generateOre(worldIn, random, dirtGen, chunkPos, net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.EventType.DIRT))
          this.genStandardOre1(
              worldIn,
              random,
-@@ -328,6 +350,7 @@
+@@ -329,6 +351,7 @@
              this.chunkProviderSettings.dirtMinHeight,
              this.chunkProviderSettings.dirtMaxHeight
          );
@@ -145,7 +145,7 @@
          this.genStandardOre1(
              worldIn,
              random,
-@@ -336,6 +359,7 @@
+@@ -337,6 +360,7 @@
              this.chunkProviderSettings.gravelMinHeight,
              this.chunkProviderSettings.gravelMaxHeight
          );
@@ -153,7 +153,7 @@
          this.genStandardOre1(
              worldIn,
              random,
-@@ -344,6 +368,7 @@
+@@ -345,6 +369,7 @@
              this.chunkProviderSettings.dioriteMinHeight,
              this.chunkProviderSettings.dioriteMaxHeight
          );
@@ -161,7 +161,7 @@
          this.genStandardOre1(
              worldIn,
              random,
-@@ -352,6 +377,7 @@
+@@ -353,6 +378,7 @@
              this.chunkProviderSettings.graniteMinHeight,
              this.chunkProviderSettings.graniteMaxHeight
          );
@@ -169,7 +169,7 @@
          this.genStandardOre1(
              worldIn,
              random,
-@@ -360,6 +386,7 @@
+@@ -361,6 +387,7 @@
              this.chunkProviderSettings.andesiteMinHeight,
              this.chunkProviderSettings.andesiteMaxHeight
          );
@@ -177,7 +177,7 @@
          this.genStandardOre1(
              worldIn,
              random,
-@@ -368,6 +395,7 @@
+@@ -369,6 +396,7 @@
              this.chunkProviderSettings.coalMinHeight,
              this.chunkProviderSettings.coalMaxHeight
          );
@@ -185,7 +185,7 @@
          this.genStandardOre1(
              worldIn,
              random,
-@@ -376,6 +404,7 @@
+@@ -377,6 +405,7 @@
              this.chunkProviderSettings.ironMinHeight,
              this.chunkProviderSettings.ironMaxHeight
          );
@@ -193,7 +193,7 @@
          this.genStandardOre1(
              worldIn,
              random,
-@@ -384,6 +413,7 @@
+@@ -385,6 +414,7 @@
              this.chunkProviderSettings.goldMinHeight,
              this.chunkProviderSettings.goldMaxHeight
          );
@@ -201,7 +201,7 @@
          this.genStandardOre1(
              worldIn,
              random,
-@@ -392,6 +422,7 @@
+@@ -393,6 +423,7 @@
              this.chunkProviderSettings.redstoneMinHeight,
              this.chunkProviderSettings.redstoneMaxHeight
          );
@@ -209,7 +209,7 @@
          this.genStandardOre1(
              worldIn,
              random,
-@@ -400,6 +431,7 @@
+@@ -401,6 +432,7 @@
              this.chunkProviderSettings.diamondMinHeight,
              this.chunkProviderSettings.diamondMaxHeight
          );
@@ -217,11 +217,11 @@
          this.genStandardOre2(
              worldIn,
              random,
-@@ -408,6 +440,7 @@
+@@ -409,6 +441,7 @@
              this.chunkProviderSettings.lapisCenterHeight,
              this.chunkProviderSettings.lapisSpread
          );
-+        net.minecraftforge.common.MinecraftForge.ORE_GEN_BUS.post(new net.minecraftforge.event.terraingen.OreGenEvent.Post(worldIn, random, chunkPos));
++        com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.terraingen.OreGenEvent.Post(worldIn, random, chunkPos));
      }
  
      /**

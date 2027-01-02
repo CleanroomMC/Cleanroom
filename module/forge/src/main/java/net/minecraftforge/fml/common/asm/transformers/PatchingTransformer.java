@@ -19,14 +19,17 @@
 
 package net.minecraftforge.fml.common.asm.transformers;
 
-import com.cleanroommc.util.patch.ClassPatchManager;
 import net.minecraft.launchwrapper.IClassTransformer;
 
+/**
+ * Returns its input. {@code GameLoader} applies binary patches where it reads stored bytes.
+ * This class stays so that mods naming it still link.
+ */
 public class PatchingTransformer implements IClassTransformer {
     @Override
     public byte[] transform(String name, String transformedName, byte[] bytes)
     {
-        return ClassPatchManager.INSTANCE.applyPatch(name, transformedName, bytes);
+        return bytes;
     }
 
 }

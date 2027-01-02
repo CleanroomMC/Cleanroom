@@ -18,26 +18,25 @@
                  int i = 4;
                  int j = 5;
                  boolean flag = false;
-@@ -236,7 +236,7 @@
-                         BlockPos blockpos4 = pos.down();
-                         IBlockState iblockstate2 = worldIn.getBlockState(blockpos4);
-                         Block block1 = iblockstate2.getBlock();
+@@ -237,7 +237,7 @@
+                         BlockPos blockpos4 = pos.offset(enumfacing1);
+                         IBlockState iblockstate3 = worldIn.getBlockState(blockpos4);
+                         Block block1 = iblockstate3.getBlock();
 -                        if (block1.material == Material.AIR) {
-+                        if (block1.isAir(iblockstate2, worldIn, blockpos4)) {
-                             IBlockState iblockstate3 = state;
++                        if (block1.isAir(iblockstate3, worldIn, blockpos4)) {
+                             EnumFacing enumfacing3 = enumfacing1.rotateY();
+                             EnumFacing enumfacing4 = enumfacing1.rotateYCCW();
+                             boolean flag1 = ((Boolean)state.getValue(getPropertyFor(enumfacing3))).booleanValue();
+@@ -263,7 +263,7 @@
+                         BlockPos blockpos3 = pos.down();
+                         IBlockState iblockstate = worldIn.getBlockState(blockpos3);
+                         Block block = iblockstate.getBlock();
+-                        if (block.material == Material.AIR) {
++                        if (block.isAir(iblockstate, worldIn, blockpos3)) {
+                             IBlockState iblockstate1 = state;
  
-                             for (EnumFacing enumfacing4 : EnumFacing.Plane.HORIZONTAL) {
-@@ -273,7 +273,8 @@
-                     BlockPos blockpos3 = pos.offset(enumfacing2);
-                     IBlockState iblockstate = worldIn.getBlockState(blockpos3);
-                     Block block = iblockstate.getBlock();
--                    if (block.material == Material.AIR) {
-+
-+                    if (block.isAir(iblockstate, worldIn, blockpos3)) {
-                         EnumFacing enumfacing = enumfacing2.rotateY();
-                         EnumFacing enumfacing1 = enumfacing2.rotateYCCW();
-                         boolean flag1 = state.getValue(getPropertyFor(enumfacing));
-@@ -462,15 +463,16 @@
+                             for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL) {
+@@ -461,15 +461,16 @@
          return i;
      }
  

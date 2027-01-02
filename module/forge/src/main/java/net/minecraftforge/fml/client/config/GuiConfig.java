@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.client.config;
 
+import com.cleanroommc.cleanroom.event.Events;
+
 import static net.minecraftforge.fml.client.config.GuiUtils.RESET_CHAR;
 import static net.minecraftforge.fml.client.config.GuiUtils.UNDO_CHAR;
 
@@ -33,7 +35,6 @@ import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.util.text.TextComponentString;
-import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.config.ConfigElement;
 import net.minecraftforge.common.config.ConfigManager;
 import net.minecraftforge.fml.client.config.GuiConfigEntries.IConfigEntry;
@@ -318,9 +319,9 @@ public class GuiConfig extends GuiScreen
                     if (Loader.isModLoaded(modID))
                     {
                         ConfigChangedEvent event = new OnConfigChangedEvent(modID, configID, isWorldRunning, requiresMcRestart);
-                        MinecraftForge.EVENT_BUS.post(event);
+                        Events.post(event);
                         if (!event.getResult().equals(Result.DENY))
-                            MinecraftForge.EVENT_BUS.post(new PostConfigChangedEvent(modID, configID, isWorldRunning, requiresMcRestart));
+                            Events.post(new PostConfigChangedEvent(modID, configID, isWorldRunning, requiresMcRestart));
 
                         if (requiresMcRestart)
                         {

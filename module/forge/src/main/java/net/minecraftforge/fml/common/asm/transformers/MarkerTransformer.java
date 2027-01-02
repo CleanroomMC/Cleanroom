@@ -117,7 +117,10 @@ public class MarkerTransformer implements IClassTransformer
 
         for (String marker : markers.get(name))
         {
-            classNode.interfaces.add(marker);
+            if (!classNode.interfaces.contains(marker))
+            {
+                classNode.interfaces.add(marker);
+            }
         }
 
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);

@@ -4,7 +4,7 @@
  public class GuiCommandBlock extends GuiScreen implements ITabCompleter {
      /** Text field containing the command block's command. */
      private GuiTextField commandTextField;
-+    private com.cleanroommc.client.chat.suggestion.CommandSuggestions suggestions;
++    private com.cleanroommc.cleanroom.client.chat.suggestion.CommandSuggestions suggestions;
      private GuiTextField previousOutputTextField;
      private final TileEntityCommandBlock commandBlock;
      /** "Done" button for the GUI. */
@@ -12,7 +12,7 @@
                  return commandblockbaselogic.getPosition();
              }
          };
-+        this.suggestions = new com.cleanroommc.client.chat.suggestion.CommandSuggestions(this.commandTextField, this.tabCompleter, true);
++        this.suggestions = new com.cleanroommc.cleanroom.client.chat.suggestion.CommandSuggestions(this.commandTextField, this.tabCompleter, true);
      }
  
      public void updateGui() {

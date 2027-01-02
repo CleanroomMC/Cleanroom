@@ -1,13 +1,18 @@
 package zone.rong.mixinbooter.service;
 
+import com.cleanroommc.cleanroom.boot.bedrock.ModDescriptor;
+import com.cleanroommc.cleanroom.boot.bedrock.SourceIndex;
+import com.cleanroommc.cleanroom.boot.bedrock.SourceScan;
 import com.cleanroommc.cleanmix.CleanMixHooks;
-import com.cleanroommc.discovery.CleanroomModDiscoverer;
+import com.cleanroommc.cleanroom.mod.Mods;
 
 import java.io.File;
+import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
- * @deprecated use {@link CleanroomModDiscoverer}
+ * @deprecated use {@link Mods}
  */
 @Deprecated
 public final class ModDiscoverer {
@@ -15,39 +20,47 @@ public final class ModDiscoverer {
     private ModDiscoverer() { }
 
     public static boolean isModPresent(String modId) {
-        return CleanroomModDiscoverer.instance().isModPresent(modId);
+        return Mods.isLoaded(modId);
     }
 
     public static String getModName(String modId) {
-        return CleanroomModDiscoverer.instance().modName(modId);
+        ModDescriptor mod = Mods.get(modId);
+        return mod == null ? null : mod.name();
     }
 
     public static String getModVersion(String modId) {
-        return CleanroomModDiscoverer.instance().modVersion(modId);
+        ModDescriptor mod = Mods.get(modId);
+        return mod == null || mod.version().isEmpty() ? null : mod.version();
     }
 
     public static boolean isModNamed(String modId, String name) {
-        return CleanroomModDiscoverer.instance().isModNamed(modId, name);
+        return name != null && name.equals(getModName(modId));
     }
 
     public static boolean isModVersionInRange(String modId, String range) {
-        return CleanroomModDiscoverer.instance().isModVersionInRange(modId, range);
+        return range != null && Mods.isLoaded(modId, range);
     }
 
     public static Set<String> getPresentMods() {
-        return CleanroomModDiscoverer.instance().presentMods();
+        return Mods.ids();
     }
 
     public static Set<File> getModSources(String modId) {
-        return CleanroomModDiscoverer.instance().modSources(modId);
+        SourceScan scan = Mods.source(modId);
+        return scan == null ? Set.of() : Set.of(scan.source().path().toFile());
     }
 
     public static String getModFromSource(File source) {
-        return CleanroomModDiscoverer.instance().modFromSource(source);
+        Set<String> ids = getModsFromSource(source);
+        return ids.isEmpty() ? null : ids.iterator().next();
     }
 
     public static Set<String> getModsFromSource(File source) {
-        return CleanroomModDiscoverer.instance().modsFromSource(source);
+        SourceIndex index = SourceIndex.current();
+        SourceScan scan = index == null ? null : index.source(source.toPath());
+        return scan == null
+            ? Set.of()
+            : index.mods().of(scan.source()).stream().map(ModDescriptor::id).collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     public static void applyForceLoadAsMod() {

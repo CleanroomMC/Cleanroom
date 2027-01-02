@@ -1,0 +1,16 @@
+[
+  { "id": "fermiumbooter", "name": "FermiumBooter", "action": "remove" },
+  { "id": "scalar", "name": "Scalar", "action": "remove" },
+  { "plugin": "com.cleanroommc.configanytime.ConfigAnytimePlugin", "action": "skip" },
+  { "plugin": "zone.rong.mixinbooter.MixinBooterPlugin", "action": "skip" },
+  { "plugin": "ilib.asm.Loader", "action": "skip" },
+  { "plugin": "org.dimdev.jeid.JEIDLoadingPlugin", "action": "skip" },
+  { "plugin": "lain.mods.skins.init.forge.asm.Plugin", "action": "skip" },
+  { "plugin": "advancedshader.core.Core", "action": "skip" },
+  { "plugin": "net.shadowfacts.forgelin.preloader.ForgelinPlugin", "action": "skip" },
+  { "plugin": "com.cleanroommc.relauncher.RelauncherEntryPoint", "action": "skip" },
+  { "plugin": "wanion.unidict.core.UniDictCoreMod", "action": "skip" },
+  { "plugin": "com.cleanroommc.fugue.common.FugueLoadingPlugin", "action": "skip" },
+  { "plugin": "zone.rong.persistency.Persistency", "action": "skip" },
+  { "plugin": "gkappa.modernsplash.MSLoadingPlugin", "action": "skip" }
+]

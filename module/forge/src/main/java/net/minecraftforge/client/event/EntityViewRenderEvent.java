@@ -19,6 +19,8 @@
 
 package net.minecraftforge.client.event;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
+import com.cleanroommc.cleanroom.event.Event.WithResult;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.EntityRenderer;
 import net.minecraft.entity.Entity;
@@ -69,7 +71,7 @@ public abstract class EntityViewRenderEvent extends Event
      * NOTE: In order to make this event have an effect, you must cancel the event
      */
     @Cancelable
-    public static class FogDensity extends EntityViewRenderEvent
+    public static class FogDensity extends EntityViewRenderEvent implements Cancellable
     {
         private float density;
 
@@ -94,7 +96,7 @@ public abstract class EntityViewRenderEvent extends Event
      * Event that allows any feature to customize the rendering of fog.
      */
     @HasResult
-    public static class RenderFogEvent extends EntityViewRenderEvent
+    public static class RenderFogEvent extends EntityViewRenderEvent implements WithResult
     {
         private final int fogMode;
         private final float farPlaneDistance;

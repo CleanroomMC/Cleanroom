@@ -19,40 +19,50 @@
 
 package net.minecraftforge.fml.common.asm.transformers;
 
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+
+import com.cleanroommc.cleanroom.boot.SideStripping;
+import com.cleanroommc.cleanroom.boot.transform.PoolFilter;
+import com.cleanroommc.cleanroom.util.ExposeToUserdev;
 
 import net.minecraft.launchwrapper.IClassTransformer;
 import net.minecraftforge.fml.relauncher.FMLLaunchHandler;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
+import org.objectweb.asm.AnnotationVisitor;
 import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.ClassWriter;
-import org.objectweb.asm.Handle;
+import org.objectweb.asm.FieldVisitor;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
-import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.MethodNode;
 
+@ExposeToUserdev
 public class SideTransformer implements IClassTransformer
 {
     private static final String SIDE = FMLLaunchHandler.side().name();
     private static final boolean DEBUG = false;
+    private static final PoolFilter SIDE_ONLY = PoolFilter.containsUtf8(OtherSide.SIDE_ONLY);
     @Override
     public byte[] transform(String name, String transformedName, byte[] bytes)
     {
         if (bytes == null) { return null; }
 
-        if (!new String(bytes, StandardCharsets.ISO_8859_1).contains("Lnet/minecraftforge/fml/relauncher/SideOnly;")) { return bytes; }
+        if (!SIDE_ONLY.matches(bytes)) { return bytes; }
+
+        ClassReader classReader = new ClassReader(bytes);
+        OtherSide otherSide = new OtherSide();
+        classReader.accept(otherSide, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        if (!otherSide.found) { return bytes; }
 
         ClassNode classNode = new ClassNode();
-        ClassReader classReader = new ClassReader(bytes);
         classReader.accept(classNode, 0);
 
         if (remove(classNode.visibleAnnotations, SIDE))
@@ -64,12 +74,14 @@ public class SideTransformer implements IClassTransformer
             throw new RuntimeException(String.format("Attempted to load class %s/%s for invalid side %s", name, transformedName, SIDE));
         }
 
+        boolean stripped = false;
         Iterator<FieldNode> fields = classNode.fields.iterator();
         while(fields.hasNext())
         {
             FieldNode field = fields.next();
             if (remove(field.visibleAnnotations, SIDE))
             {
+                stripped = true;
                 if (DEBUG)
                 {
                     System.out.printf("Removing Field: %s.%s%n", classNode.name, field.name);
@@ -78,45 +90,28 @@ public class SideTransformer implements IClassTransformer
             }
         }
 
-        LambdaGatherer lambdaGatherer = new LambdaGatherer();
+        List<MethodNode> removed = new ArrayList<>();
         Iterator<MethodNode> methods = classNode.methods.iterator();
         while(methods.hasNext())
         {
             MethodNode method = methods.next();
             if (remove(method.visibleAnnotations, SIDE))
             {
+                stripped = true;
                 if (DEBUG)
                 {
                     System.out.printf("Removing Method: %s.%s%s%n", classNode.name, method.name, method.desc);
                 }
                 methods.remove();
-                lambdaGatherer.accept(method);
+                removed.add(method);
             }
         }
 
-        // remove dynamic synthetic lambda methods that are inside of removed methods
-        for (List<Handle> dynamicLambdaHandles = lambdaGatherer.getDynamicLambdaHandles();
-             !dynamicLambdaHandles.isEmpty(); dynamicLambdaHandles = lambdaGatherer.getDynamicLambdaHandles())
+        SideStripping.dropLambdas(classNode, removed);
+
+        if (!stripped)
         {
-            lambdaGatherer = new LambdaGatherer();
-            methods = classNode.methods.iterator();
-            while (methods.hasNext())
-            {
-                MethodNode method = methods.next();
-                if ((method.access & Opcodes.ACC_SYNTHETIC) == 0) continue;
-                for (Handle dynamicLambdaHandle : dynamicLambdaHandles)
-                {
-                    if (method.name.equals(dynamicLambdaHandle.getName()) && method.desc.equals(dynamicLambdaHandle.getDesc()))
-                    {
-                        if (DEBUG)
-                        {
-                            System.out.printf("Removing Method: %s.%s%s%n", classNode.name, method.name, method.desc);
-                        }
-                        methods.remove();
-                        lambdaGatherer.accept(method);
-                    }
-                }
-            }
+            return bytes;
         }
 
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
@@ -126,68 +121,65 @@ public class SideTransformer implements IClassTransformer
 
     private boolean remove(List<AnnotationNode> anns, String side)
     {
-        if (anns == null)
-        {
-            return false;
-        }
-        for (AnnotationNode ann : anns)
-        {
-            if (ann.desc.equals(Type.getDescriptor(SideOnly.class)))
-            {
-                if (ann.values != null)
-                {
-                    for (int x = 0; x < ann.values.size() - 1; x += 2)
-                    {
-                        Object key = ann.values.get(x);
-                        Object value = ann.values.get(x+1);
-                        if (key instanceof String && key.equals("value"))
-                        {
-                            if (value instanceof String[] )
-                            {
-                                if (!((String[])value)[1].equals(side))
-                                {
-                                    return true;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        return false;
+        String only = SideStripping.sideOnly(anns);
+        return only != null && !only.equals(side);
     }
 
-    private static class LambdaGatherer extends MethodVisitor {
-        private static final Handle META_FACTORY = new Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
-                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;",
-                false);
-        private final List<Handle> dynamicLambdaHandles = new ArrayList<Handle>();
+    /**
+     * Finds whether the class, a field or a method is visibly annotated {@code @SideOnly} for the other side, without
+     * reading any code.
+     */
+    private static final class OtherSide extends ClassVisitor {
+        private static final String SIDE_ONLY = Type.getDescriptor(SideOnly.class);
 
-        public LambdaGatherer() {
+        private final AnnotationVisitor value = new AnnotationVisitor(Opcodes.ASM9) {
+            @Override
+            public void visitEnum(String name, String descriptor, String side)
+            {
+                if ("value".equals(name) && !side.equals(SIDE))
+                {
+                    found = true;
+                }
+            }
+        };
+        private final FieldVisitor field = new FieldVisitor(Opcodes.ASM9) {
+            @Override
+            public AnnotationVisitor visitAnnotation(String descriptor, boolean visible)
+            {
+                return OtherSide.this.visitAnnotation(descriptor, visible);
+            }
+        };
+        private final MethodVisitor method = new MethodVisitor(Opcodes.ASM9) {
+            @Override
+            public AnnotationVisitor visitAnnotation(String descriptor, boolean visible)
+            {
+                return OtherSide.this.visitAnnotation(descriptor, visible);
+            }
+        };
+
+        private boolean found;
+
+        OtherSide()
+        {
             super(Opcodes.ASM9);
         }
 
-        public void accept(MethodNode method) {
-            for (AbstractInsnNode insnNode : method.instructions) {
-                if (insnNode.getType() == AbstractInsnNode.INVOKE_DYNAMIC_INSN) {
-                    insnNode.accept(this);
-                }
-            }
+        @Override
+        public AnnotationVisitor visitAnnotation(String descriptor, boolean visible)
+        {
+            return visible && SIDE_ONLY.equals(descriptor) ? value : null;
         }
 
         @Override
-        public void visitInvokeDynamicInsn(String name, String desc, Handle bsm, Object... bsmArgs)
+        public FieldVisitor visitField(int access, String name, String descriptor, String signature, Object constant)
         {
-            if (META_FACTORY.equals(bsm))
-            {
-                Handle dynamicLambdaHandle = (Handle) bsmArgs[1];
-                dynamicLambdaHandles.add(dynamicLambdaHandle);
-            }
+            return field;
         }
 
-        public List<Handle> getDynamicLambdaHandles()
+        @Override
+        public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions)
         {
-            return dynamicLambdaHandles;
+            return method;
         }
     }
 }

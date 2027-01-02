@@ -93,7 +93,7 @@ public class ForgeBlockStateV1 extends Marker
                     // array of fully-defined variants
                     for (JsonElement a : e.getValue().getAsJsonArray())
                     {
-                        Variant.Deserializer.INSTANCE.simpleSubmodelKey = e.getKey();
+                        Variant.Deserializer.SIMPLE_SUBMODEL_KEY.set(e.getKey());
                         specified.put(e.getKey(), context.deserialize(a, Variant.class));
                     }
                 }
@@ -107,14 +107,14 @@ public class ForgeBlockStateV1 extends Marker
                         condensed.put(e.getKey(), subs);
                         for (Entry<String, JsonElement> se : e.getValue().getAsJsonObject().entrySet())
                         {
-                            Variant.Deserializer.INSTANCE.simpleSubmodelKey = e.getKey() + "=" + se.getKey();
+                            Variant.Deserializer.SIMPLE_SUBMODEL_KEY.set(e.getKey() + "=" + se.getKey());
                             subs.put(se.getKey(), context.deserialize(se.getValue(), Variant.class));
                         }
                     }
                     else
                     {
                         // fully-defined variant
-                        Variant.Deserializer.INSTANCE.simpleSubmodelKey = e.getKey();
+                        Variant.Deserializer.SIMPLE_SUBMODEL_KEY.set(e.getKey());
                         specified.put(e.getKey(), context.deserialize(e.getValue(), Variant.class));
                     }
                 }
@@ -440,8 +440,8 @@ public class ForgeBlockStateV1 extends Marker
         {
             static Variant.Deserializer INSTANCE = new Deserializer();
 
-            /** Used <i>once</i> (then set null) for the key to put a simple submodel declaration under in the submodel map. */
-            public String simpleSubmodelKey = null;
+            /** Used <i>once</i> (then removed) for the key to put a simple submodel declaration under in the submodel map. Blockstates parse on several threads at once. */
+            static final ThreadLocal<String> SIMPLE_SUBMODEL_KEY = new ThreadLocal<>();
 
             protected ResourceLocation getBlockLocation(String location)
             {
@@ -633,10 +633,10 @@ public class ForgeBlockStateV1 extends Marker
 
                     if (submodels.isJsonPrimitive())
                     {   // Load a simple submodel declaration.
-                        if (simpleSubmodelKey == null)
+                        String key = SIMPLE_SUBMODEL_KEY.get();
+                        if (key == null)
                             throw new RuntimeException("Attempted to use a simple submodel declaration outside a valid state variant declaration.");
-                        String key = simpleSubmodelKey;
-                        simpleSubmodelKey = null;
+                        SIMPLE_SUBMODEL_KEY.remove();
 
                         ret.model = getBlockLocation(submodels.getAsString());
                         ret.modelSet = true;
@@ -648,7 +648,7 @@ public class ForgeBlockStateV1 extends Marker
                     else
                     {   // Load full submodel declarations.
                         // Clear the simple submodel key so that when deserializing submodels, the deserializer doesn't use the key.
-                        simpleSubmodelKey = null;
+                        SIMPLE_SUBMODEL_KEY.remove();
 
                         for (Entry<String, JsonElement> submodel : submodels.getAsJsonObject().entrySet())
                         {
@@ -692,7 +692,7 @@ public class ForgeBlockStateV1 extends Marker
                     }
                 }
 
-                simpleSubmodelKey = null;
+                SIMPLE_SUBMODEL_KEY.remove();
 
                 return ret;
             }
