@@ -1,7 +1,7 @@
 package com.cleanroommc.compute.images.samplers;
 
+import com.cleanroommc.compute.utils.ErrorUtils;
 import com.cleanroommc.compute.Compute;
-import com.cleanroommc.compute.errors.ImageError;
 import com.cleanroommc.compute.smrtptr.GarbageCollector;
 import com.cleanroommc.compute.smrtptr.SmartPointer;
 import com.google.common.base.Preconditions;
@@ -103,14 +103,10 @@ public final class Sampler extends SmartPointer {
                     ? CL10.clCreateSampler(Compute.instance().context, normalized,
                     addressingMode.addressingMode, filteringMode.filteringMode, err)
                     : CL20.clCreateSamplerWithProperties(Compute.instance().context, buf, err);
-            switch (err.get(0)) {
-                case CL10.CL_INVALID_VALUE -> throw new ImageError("Unsupported sampler property.");
-                case CL10.CL_INVALID_OPERATION -> throw new ImageError("Images not supported by any device.");
-                case CL10.CL_OUT_OF_RESOURCES, CL10.CL_OUT_OF_HOST_MEMORY -> throw new OutOfMemoryError("Not enough resources to create sampler.");
-            }
+            ErrorUtils.check(err.get(0), "clCreateSamplerWithProperties");
             this.handle = res;
             this.cleanable = GarbageCollector.INSTANCE.cleaner.register(this,
-                GarbageCollector.INSTANCE.deletionTask(() -> CL20.clReleaseSampler(res))
+                () -> CL20.clReleaseSampler(res)
             );
         }
     }

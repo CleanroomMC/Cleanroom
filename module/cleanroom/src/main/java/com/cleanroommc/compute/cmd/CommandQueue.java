@@ -1,21 +1,18 @@
 package com.cleanroommc.compute.cmd;
 
+import com.cleanroommc.compute.utils.ErrorUtils;
 import com.cleanroommc.compute.Compute;
-import com.cleanroommc.compute.buffers.Buffer;
-import com.cleanroommc.compute.errors.UnavaliableDeviceError;
+import com.cleanroommc.compute.errors.ComputeException;
 import com.cleanroommc.compute.smrtptr.GarbageCollector;
 import com.cleanroommc.compute.smrtptr.SmartPointer;
 import com.google.common.base.Preconditions;
-import it.unimi.dsi.fastutil.objects.ReferenceArraySet;
 import org.jspecify.annotations.Nullable;
-import org.lwjgl.PointerBuffer;
 import org.lwjgl.opencl.CL10;
 import org.lwjgl.opencl.CL12;
 import org.lwjgl.system.MemoryStack;
 
 import java.lang.ref.Cleaner;
-import java.nio.*;
-import java.util.Set;
+import java.util.ArrayDeque;
 
 /**
  * An OpenCL CommandQueue
@@ -26,6 +23,7 @@ public class CommandQueue extends SmartPointer {
 
     private final Cleaner.Cleanable cleanable;
     public final long commandQueue;
+    private final PendingTransfers transfers = new PendingTransfers();
     private final long device;
     public final BufferCommands buffers = new BufferCommands(this);
     public final ImageCommands images = new ImageCommands(this);
@@ -39,12 +37,12 @@ public class CommandQueue extends SmartPointer {
      * @author EΣrie
      * @throws RuntimeException If the OpenCL context is invalid or,
      * the properties of the command queue are invalid or unsupported by the device.
-     * @throws UnavaliableDeviceError If the device is not available for the context.
-     * @throws OutOfMemoryError If there are not enough resources available to create the command queue.
+     * @throws ComputeException If the device is not available for the context.
+     * @throws ComputeException If there are not enough resources available to create the command queue.
      * @see CommandQueueDispatch#dispatch(String)
      * @see CommandQueueDispatch#dispatch(String, boolean, boolean, boolean)
      */
-    CommandQueue(long device) throws RuntimeException, UnavaliableDeviceError, OutOfMemoryError {
+    CommandQueue(long device) {
         super();
         int[] err = new int[1];
         commandQueue = CL10.clCreateCommandQueue(
@@ -54,18 +52,13 @@ public class CommandQueue extends SmartPointer {
                 err
         );
         this.device = device;
-        switch (err[0]) {
-            case CL10.CL_INVALID_CONTEXT -> throw new RuntimeException("Invalid OpenCL context.");
-            case CL10.CL_INVALID_DEVICE -> throw new UnavaliableDeviceError("Out of context device provided to command queue.");
-            case CL10.CL_INVALID_VALUE -> throw new RuntimeException("Invalid value provided as command queue properties.");
-            case CL10.CL_INVALID_QUEUE_PROPERTIES -> throw new RuntimeException("Queue properties unsupported by device");
-            case CL10.CL_OUT_OF_RESOURCES, CL10.CL_OUT_OF_HOST_MEMORY -> throw new OutOfMemoryError("Not enough resources available to create OpenCL command queue.");
-        }
+        ErrorUtils.check(err[0], "clCreateCommandQueue");
 
         final long tmp = commandQueue;
+        final PendingTransfers pending = this.transfers;
 
         this.cleanable = GarbageCollector.INSTANCE.cleaner.register(this,
-                GarbageCollector.INSTANCE.deletionTask(() -> CL10.clReleaseCommandQueue(tmp))
+                () -> pending.close(tmp)
         );
     }
 
@@ -81,16 +74,6 @@ public class CommandQueue extends SmartPointer {
     public void close() {
         super.close();
         this.cleanable.clean();
-    }
-
-    Event createWriteEvent(long eventID,
-                           MemoryStack stack,
-                           SmartPointer object,
-                           boolean blocking,
-                           @Nullable Set<SmartPointer> nonBlockingWrites) {
-        Event event = new Event(eventID, stack, nonBlockingWrites);
-        event.updateNonBlockingWrites(object, blocking);
-        return event;
     }
 
     /**
@@ -111,24 +94,19 @@ public class CommandQueue extends SmartPointer {
 
         /**
          * A chained Event transfers its stack ownership to the next Event.
-         * The previous Event remains usable as a dependency and must be closed by its owner.
+         * The previous Event stays usable as a dependency until the chain is executed.
          */
         boolean chainable = true;
 
-        @Nullable Set<SmartPointer> nonBlockingWrites;
+        private @Nullable Event previous;
 
         Event(long eventID, MemoryStack stack) {
-            this(eventID, stack, null);
-        }
-
-        Event(long eventID, MemoryStack stack, @Nullable Set<SmartPointer> nonBlockingWrites) {
             Preconditions.checkNotNull(stack);
 
             this.eventID = eventID;
             this.stack = stack;
-            this.nonBlockingWrites = nonBlockingWrites;
             this.cleanable = GarbageCollector.INSTANCE.cleaner.register(this,
-                    GarbageCollector.INSTANCE.deletionTask(() -> CL10.clReleaseEvent(eventID))
+                    () -> CL10.clReleaseEvent(eventID)
             );
         }
 
@@ -139,36 +117,19 @@ public class CommandQueue extends SmartPointer {
          * @throws IllegalStateException If this event can no longer be chained.
          * @author EΣrie
          */
-        public Event barrier(final Event... dependencies) throws IllegalStateException {
+        public Event barrier(final Event... dependencies) {
             Preconditions.checkState(
                     chainable,
                     "This Event has already transferred or released its MemoryStack."
             );
-            Event[] dependencyEvents = dependencyEvents(dependencies);
-            long[] ids = CommandQueue.eventIDs(dependencyEvents);
-            PointerBuffer dependenciesBuffer = stack.mallocPointer(ids.length + 1);
-            dependenciesBuffer.put(0, 0);
-            for (int i = 0; i < ids.length; i++)
-                dependenciesBuffer.put(i + 1, ids[i]);
-            dependenciesBuffer.rewind();
-
-            CL12.clEnqueueBarrierWithWaitList(commandQueue,
-                    dependenciesBuffer.slice(1, ids.length),
-                    dependenciesBuffer.slice(0, 1)
-            );
-
-            for (Event dependency : dependencyEvents)
-                java.lang.ref.Reference.reachabilityFence(dependency);
-
-            clearNonBlockingWrites();
-            return transferOwnership(new Event(dependenciesBuffer.get(0), this.stack));
-
+            return transferOwnership(new Event(Commands.enqueue(stack, CommandQueue.this, "clEnqueueBarrierWithWaitList",
+                    new long[0], null, dependencyEvents(dependencies),
+                    (frame, waitList, event) -> CL12.clEnqueueBarrierWithWaitList(commandQueue, waitList, event)), stack));
         }
 
         /**
-         * Flushes the queue and ends this Event chain. If the stack was created
-         * internally by CommandQueue, its active frame is closed here.
-         * A caller-supplied MemoryStack is never closed by Event.
+         * Waits until the queue has run every command, then closes this event and the events it was chained from.
+         * A caller-supplied MemoryStack stays open.
          */
         public void execute() {
             Preconditions.checkState(
@@ -177,11 +138,15 @@ public class CommandQueue extends SmartPointer {
             );
 
             try {
-                CL10.clFinish(commandQueue);
-                close();
+                transfers.finish(commandQueue);
             } finally {
-                chainable = false;
-                releaseOwnedStack();
+                Event event = this;
+                while (event != null) {
+                    Event before = event.previous;
+                    event.previous = null;
+                    event.close();
+                    event = before;
+                }
             }
         }
 
@@ -204,13 +169,7 @@ public class CommandQueue extends SmartPointer {
         Event transferOwnership(Event next) {
             Preconditions.checkNotNull(next);
 
-            if (next.nonBlockingWrites == null) {
-                next.nonBlockingWrites = this.nonBlockingWrites;
-            } else if (this.nonBlockingWrites != null && next.nonBlockingWrites != this.nonBlockingWrites) {
-                this.nonBlockingWrites.addAll(next.nonBlockingWrites);
-                next.nonBlockingWrites = this.nonBlockingWrites;
-            }
-
+            next.previous = this;
             next.ownsStack = this.ownsStack;
             this.ownsStack = false;
             this.chainable = false;
@@ -244,43 +203,6 @@ public class CommandQueue extends SmartPointer {
                 chainable = false;
             }
         }
-
-        /**
-         * Tracks objects used by non-blocking writes and clears the tracking set on blocking operations.
-         * @param object Object written by the operation.
-         * @param blocking Whether the operation is blocking.
-         */
-        private void updateNonBlockingWrites(SmartPointer object, boolean blocking) {
-            Preconditions.checkNotNull(object);
-
-            if (blocking) {
-                clearNonBlockingWrites();
-                return;
-            }
-
-            if (nonBlockingWrites == null) {
-                nonBlockingWrites = new ReferenceArraySet<>();
-            }
-            nonBlockingWrites.add(object);
-        }
-
-        /**
-         * Clears the set of objects with outstanding non-blocking writes.
-         */
-        void clearNonBlockingWrites() {
-            if (nonBlockingWrites != null)
-                nonBlockingWrites.clear();
-        }
-
-        /**
-         * Warns when an operation uses an object that still has an outstanding non-blocking write.
-         * @param object Object about to be used by another operation.
-         */
-        void checkNonBlockingWrite(SmartPointer object) {
-            if (nonBlockingWrites != null && nonBlockingWrites.contains(object)) {
-                Compute.instance().LOGGER.warn("Potential data race caused by operation involving {} after non-blocking write.", object instanceof Buffer ? "a buffer" : "an image");
-            }
-        }
     }
 
     /** Converts dependency events to the native event wait list. */
@@ -294,5 +216,53 @@ public class CommandQueue extends SmartPointer {
         }
         return ids;
     }
-}
 
+    /**
+     * Keeps host memory reachable until the device has finished with it. Memory that is not garbage collected, such as a
+     * MemoryStack or memAlloc, has to stay allocated by its owner until then.
+     */
+    void retain(long event, Object hostMemory) {
+        transfers.add(event, hostMemory);
+    }
+
+    private static final class PendingTransfers {
+
+        private record Pending(long event, Object hostMemory) {
+        }
+
+        private final ArrayDeque<Pending> pending = new ArrayDeque<>();
+
+        synchronized void add(long event, Object hostMemory) {
+            releaseCompleted();
+            ErrorUtils.check(CL10.clRetainEvent(event), "clRetainEvent");
+            pending.add(new Pending(event, hostMemory));
+        }
+
+        void finish(long queue) {
+            ErrorUtils.check(CL10.clFinish(queue), "clFinish");
+            synchronized (this) {
+                releaseCompleted();
+            }
+        }
+
+        synchronized void close(long queue) {
+            if (!pending.isEmpty()) {
+                CL10.clFinish(queue);
+                pending.forEach(transfer -> CL10.clReleaseEvent(transfer.event()));
+                pending.clear();
+            }
+            CL10.clReleaseCommandQueue(queue);
+        }
+
+        private void releaseCompleted() {
+            int[] status = new int[1];
+            pending.removeIf(transfer -> {
+                int error = CL10.clGetEventInfo(transfer.event(), CL10.CL_EVENT_COMMAND_EXECUTION_STATUS, status, null);
+                if (error != CL10.CL_SUCCESS || status[0] > CL10.CL_COMPLETE)
+                    return false;
+                CL10.clReleaseEvent(transfer.event());
+                return true;
+            });
+        }
+    }
+}

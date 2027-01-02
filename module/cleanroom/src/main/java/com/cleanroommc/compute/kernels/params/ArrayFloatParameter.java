@@ -1,6 +1,5 @@
 package com.cleanroommc.compute.kernels.params;
 
-import com.cleanroommc.compute.errors.KernelError;
 import com.google.common.base.Preconditions;
 import org.lwjgl.opencl.CL10;
 
@@ -24,7 +23,7 @@ record ArrayFloatParameter(float... values) implements KernelParameter {
     }
 
     @Override
-    public void bindParameter(long kernel, int index) throws KernelError, OutOfMemoryError {
+    public void bindParameter(long kernel, int index) {
         handleKernelParamError(CL10.clSetKernelArg(kernel, index, values), index, values);
     }
 }

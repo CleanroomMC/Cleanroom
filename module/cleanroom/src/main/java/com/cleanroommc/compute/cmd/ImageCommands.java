@@ -669,7 +669,7 @@ public final class ImageCommands {
         Preconditions.checkNotNull(buffer);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, mipmap, size, rowPitch, slicePitch, buffer, blocking, dependencies), stack, image, blocking, null);
+        return queue.new Event(image.write(stack, queue, from, mipmap, size, rowPitch, slicePitch, buffer, blocking, dependencies), stack);
     }
 
     /**
@@ -698,7 +698,7 @@ public final class ImageCommands {
         Preconditions.checkNotNull(buffer);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, mipmap, size, rowPitch, slicePitch, buffer, true, dependencies), stack, image, true, null);
+        return queue.new Event(image.write(stack, queue, from, mipmap, size, rowPitch, slicePitch, buffer, true, dependencies), stack);
     }
 
     /**
@@ -728,7 +728,7 @@ public final class ImageCommands {
         Preconditions.checkNotNull(buffer);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, size, rowPitch, slicePitch, buffer, blocking, dependencies), stack, image, blocking, null);
+        return queue.new Event(image.write(stack, queue, from, size, rowPitch, slicePitch, buffer, blocking, dependencies), stack);
     }
 
     /**
@@ -757,7 +757,7 @@ public final class ImageCommands {
         Preconditions.checkNotNull(buffer);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, size, rowPitch, slicePitch, buffer, true, dependencies), stack, image, true, null);
+        return queue.new Event(image.write(stack, queue, from, size, rowPitch, slicePitch, buffer, true, dependencies), stack);
     }
 
     /**
@@ -785,7 +785,7 @@ public final class ImageCommands {
         Preconditions.checkNotNull(array);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, dependencies), stack, image, true, null);
+        return queue.new Event(image.write(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, dependencies), stack);
     }
 
     /**
@@ -813,7 +813,7 @@ public final class ImageCommands {
         Preconditions.checkNotNull(array);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, size, rowPitch, slicePitch, array, dependencies), stack, image, true, null);
+        return queue.new Event(image.write(stack, queue, from, size, rowPitch, slicePitch, array, dependencies), stack);
     }
 
     /**
@@ -841,7 +841,7 @@ public final class ImageCommands {
         Preconditions.checkNotNull(array);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, dependencies), stack, image, true, null);
+        return queue.new Event(image.write(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, dependencies), stack);
     }
 
     /**
@@ -869,7 +869,7 @@ public final class ImageCommands {
         Preconditions.checkNotNull(array);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, size, rowPitch, slicePitch, array, dependencies), stack, image, true, null);
+        return queue.new Event(image.write(stack, queue, from, size, rowPitch, slicePitch, array, dependencies), stack);
     }
 
     /**
@@ -897,7 +897,7 @@ public final class ImageCommands {
         Preconditions.checkNotNull(array);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, dependencies), stack, image, true, null);
+        return queue.new Event(image.write(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, dependencies), stack);
     }
 
     /**
@@ -925,7 +925,7 @@ public final class ImageCommands {
         Preconditions.checkNotNull(array);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, size, rowPitch, slicePitch, array, dependencies), stack, image, true, null);
+        return queue.new Event(image.write(stack, queue, from, size, rowPitch, slicePitch, array, dependencies), stack);
     }
 
     /**
@@ -953,7 +953,7 @@ public final class ImageCommands {
         Preconditions.checkNotNull(array);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, dependencies), stack, image, true, null);
+        return queue.new Event(image.write(stack, queue, from, mipmap, size, rowPitch, slicePitch, array, dependencies), stack);
     }
 
     /**
@@ -981,6 +981,6 @@ public final class ImageCommands {
         Preconditions.checkNotNull(array);
         Preconditions.checkNotNull(from);
         Preconditions.checkNotNull(size);
-        return queue.createWriteEvent(image.write(stack, queue, from, size, rowPitch, slicePitch, array, dependencies), stack, image, true, null);
+        return queue.new Event(image.write(stack, queue, from, size, rowPitch, slicePitch, array, dependencies), stack);
     }
 }

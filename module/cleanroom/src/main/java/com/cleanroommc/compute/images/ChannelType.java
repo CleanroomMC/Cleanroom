@@ -1,13 +1,12 @@
 package com.cleanroommc.compute.images;
 
 import com.google.common.base.Preconditions;
+import it.unimi.dsi.fastutil.ints.Int2ReferenceMap;
+import it.unimi.dsi.fastutil.ints.Int2ReferenceOpenHashMap;
 import org.lwjgl.opencl.CL10;
 import org.lwjgl.opencl.CL20;
 import org.lwjgl.opencl.CL21;
 import org.lwjgl.opencl.KHRGLDepthImages;
-
-import java.util.Arrays;
-import java.util.Comparator;
 
 /**
  * Type of values in a channel.
@@ -200,18 +199,20 @@ public enum ChannelType {
      */
     public abstract int sizeof(ChannelOrder order);
 
-    public static final ChannelType[] values = ChannelType.values();
-    private static final long[] CL_VALS;
-
-    public static ChannelType findFromOpenCL(long val) {
-        return values[Arrays.binarySearch(CL_VALS, val)];
-    }
+    private static final Int2ReferenceMap<ChannelType> BY_CONSTANT = new Int2ReferenceOpenHashMap<>();
 
     static {
-        CL_VALS = new long[values.length];
-        for (int i = 0; i < CL_VALS.length; i++)
-            CL_VALS[i] = values[i].type;
-        Arrays.sort(CL_VALS);
-        Arrays.sort(values, Comparator.comparingInt(lhs -> lhs.type));
+        for (ChannelType value : values())
+            BY_CONSTANT.put(value.type, value);
+    }
+
+    /**
+     * @throws IllegalArgumentException if the constant is unknown
+     */
+    public static ChannelType findFromOpenCL(long val) {
+        ChannelType value = BY_CONSTANT.get((int) val);
+        if (value == null)
+            throw new IllegalArgumentException(String.format("Unknown ChannelType constant 0x%X", val));
+        return value;
     }
 }

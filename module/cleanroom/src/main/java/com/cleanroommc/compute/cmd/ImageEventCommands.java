@@ -32,19 +32,14 @@ public final class ImageEventCommands {
      */
     public <CT, B extends java.nio.Buffer> Event fill(Image<CT> image, B color,
                                                                CT from, CT size, int mipmap,
-                                                               final Event... dependencies) throws IllegalStateException {
+                                                               final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.images.fill(event.stack, image, color, from, size, mipmap, dependencyEvents);
-
-
+        Event next = queue.images.fill(event.stack, image, color, from, size, mipmap, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -63,19 +58,14 @@ public final class ImageEventCommands {
      */
     public <CT, B extends java.nio.Buffer> Event fill(Image<CT> image, B color,
                                                                CT from, CT size,
-                                                               final Event... dependencies) throws IllegalStateException {
+                                                               final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.images.fill(event.stack, image, color, from, size, dependencyEvents);
-
-
+        Event next = queue.images.fill(event.stack, image, color, from, size, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -93,19 +83,14 @@ public final class ImageEventCommands {
      */
     public <CT> Event fill(Image<CT> image, int [] color,
                                     CT from, CT size, int mipmap,
-                                    final Event... dependencies) throws IllegalStateException {
+                                    final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.images.fill(event.stack, image, color, from, size, mipmap, dependencyEvents);
-
-
+        Event next = queue.images.fill(event.stack, image, color, from, size, mipmap, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -123,19 +108,14 @@ public final class ImageEventCommands {
      */
     public <CT> Event fill(Image<CT> image, int [] color,
                                     CT from, CT size,
-                                    final Event... dependencies) throws IllegalStateException {
+                                    final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.images.fill(event.stack, image, color, from, size, dependencyEvents);
-
-
+        Event next = queue.images.fill(event.stack, image, color, from, size, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -153,19 +133,14 @@ public final class ImageEventCommands {
      */
     public <CT> Event fill(Image<CT> image, float [] color,
                                     CT from, CT size, int mipmap,
-                                    final Event... dependencies) throws IllegalStateException {
+                                    final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.images.fill(event.stack, image, color, from, size, mipmap, dependencyEvents);
-
-
+        Event next = queue.images.fill(event.stack, image, color, from, size, mipmap, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -183,19 +158,14 @@ public final class ImageEventCommands {
      */
     public <CT> Event fill(Image<CT> image, float [] color,
                                     CT from, CT size,
-                                    final Event... dependencies) throws IllegalStateException {
+                                    final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.images.fill(event.stack, image, color, from, size, dependencyEvents);
-
-
+        Event next = queue.images.fill(event.stack, image, color, from, size, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -217,7 +187,7 @@ public final class ImageEventCommands {
     public <CT1, CT2> Event copy(Image<CT1> start, Image<CT2> destination,
                                           CT1 from, int mipmapFrom,
                                           CT2 to, int mipmapTo, CT2 size,
-                                          final Event... dependencies) throws IllegalStateException {
+                                          final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
@@ -225,13 +195,9 @@ public final class ImageEventCommands {
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
         Event next;
 
-        event.checkNonBlockingWrite(start);
 
         next = queue.images.copy(event.stack, start, destination, from, mipmapFrom, to, mipmapTo, size, dependencyEvents);
-
-
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -253,7 +219,7 @@ public final class ImageEventCommands {
     public <CT1, CT2> Event copy(Image<CT1> start, Image<CT2> destination,
                                           CT1 from,
                                           CT2 to, int mipmapTo, CT2 size,
-                                          final Event... dependencies) throws IllegalStateException {
+                                          final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
@@ -261,13 +227,9 @@ public final class ImageEventCommands {
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
         Event next;
 
-        event.checkNonBlockingWrite(start);
 
         next = queue.images.copy(event.stack, start, destination, from, to, mipmapTo, size, dependencyEvents);
-
-
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -289,7 +251,7 @@ public final class ImageEventCommands {
     public <CT1, CT2> Event copy(Image<CT1> start, Image<CT2> destination,
                                           CT1 from, int mipmapFrom,
                                           CT2 to, CT2 size,
-                                          final Event... dependencies) throws IllegalStateException {
+                                          final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
@@ -297,13 +259,9 @@ public final class ImageEventCommands {
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
         Event next;
 
-        event.checkNonBlockingWrite(start);
 
         next = queue.images.copy(event.stack, start, destination, from, mipmapFrom, to, size, dependencyEvents);
-
-
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -324,7 +282,7 @@ public final class ImageEventCommands {
     public <CT1, CT2> Event copy(Image<CT1> start, Image<CT2> destination,
                                           CT1 from,
                                           CT2 to, CT2 size,
-                                          final Event... dependencies) throws IllegalStateException {
+                                          final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
@@ -332,13 +290,9 @@ public final class ImageEventCommands {
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
         Event next;
 
-        event.checkNonBlockingWrite(start);
 
         next = queue.images.copy(event.stack, start, destination, from, to, size, dependencyEvents);
-
-
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -361,22 +315,14 @@ public final class ImageEventCommands {
     public <CT, B extends java.nio.Buffer> Event read(Image<CT> image,
                                                       CT from, int mipmap, CT size,
                                                       long rowPitch, long slicePitch, B buffer,
-                                                      boolean blocking, final Event... dependencies) throws IllegalStateException {
+                                                      boolean blocking, final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        if (!blocking) event.checkNonBlockingWrite(image);
-
-        next = queue.images.read(event.stack, image, from, mipmap, size, rowPitch, slicePitch, buffer, blocking, dependencyEvents);
-
-
-        if (blocking) event.clearNonBlockingWrites();
+        Event next = queue.images.read(event.stack, image, from, mipmap, size, rowPitch, slicePitch, buffer, blocking, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -399,20 +345,14 @@ public final class ImageEventCommands {
     public <CT, B extends java.nio.Buffer> Event read(Image<CT> image,
                                                       CT from, int mipmap, CT size,
                                                       long rowPitch, long slicePitch, B buffer,
-                                                      final Event... dependencies) throws IllegalStateException {
+                                                      final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.images.read(event.stack, image, from, mipmap, size, rowPitch, slicePitch, buffer, true, dependencyEvents);
-
-
-        event.clearNonBlockingWrites();
+        Event next = queue.images.read(event.stack, image, from, mipmap, size, rowPitch, slicePitch, buffer, true, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -435,22 +375,14 @@ public final class ImageEventCommands {
     public <CT, B extends java.nio.Buffer> Event read(Image<CT> image,
                                                       CT from, CT size,
                                                       long rowPitch, long slicePitch, B buffer,
-                                                      boolean blocking, final Event... dependencies) throws IllegalStateException {
+                                                      boolean blocking, final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        if (!blocking) event.checkNonBlockingWrite(image);
-
-        next = queue.images.read(event.stack, image, from, size, rowPitch, slicePitch, buffer, blocking, dependencyEvents);
-
-
-        if (blocking) event.clearNonBlockingWrites();
+        Event next = queue.images.read(event.stack, image, from, size, rowPitch, slicePitch, buffer, blocking, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -473,20 +405,14 @@ public final class ImageEventCommands {
     public <CT, B extends java.nio.Buffer> Event read(Image<CT> image,
                                                       CT from, CT size,
                                                       long rowPitch, long slicePitch, B buffer,
-                                                      final Event... dependencies) throws IllegalStateException {
+                                                      final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.images.read(event.stack, image, from, size, rowPitch, slicePitch, buffer, true, dependencyEvents);
-
-
-        event.clearNonBlockingWrites();
+        Event next = queue.images.read(event.stack, image, from, size, rowPitch, slicePitch, buffer, true, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -508,20 +434,14 @@ public final class ImageEventCommands {
     public <CT> Event read(Image<CT> image,
                            CT from, int mipmap, CT size,
                            long rowPitch, long slicePitch, short [] array,
-                           final Event... dependencies) throws IllegalStateException {
+                           final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.images.read(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array, dependencyEvents);
-
-
-        event.clearNonBlockingWrites();
+        Event next = queue.images.read(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -543,20 +463,14 @@ public final class ImageEventCommands {
     public <CT> Event read(Image<CT> image,
                            CT from, CT size,
                            long rowPitch, long slicePitch, short [] array,
-                           final Event... dependencies) throws IllegalStateException {
+                           final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.images.read(event.stack, image, from, size, rowPitch, slicePitch, array, dependencyEvents);
-
-
-        event.clearNonBlockingWrites();
+        Event next = queue.images.read(event.stack, image, from, size, rowPitch, slicePitch, array, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -578,20 +492,14 @@ public final class ImageEventCommands {
     public <CT> Event read(Image<CT> image,
                            CT from, int mipmap, CT size,
                            long rowPitch, long slicePitch, int [] array,
-                           final Event... dependencies) throws IllegalStateException {
+                           final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.images.read(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array, dependencyEvents);
-
-
-        event.clearNonBlockingWrites();
+        Event next = queue.images.read(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -613,20 +521,14 @@ public final class ImageEventCommands {
     public <CT> Event read(Image<CT> image,
                            CT from, CT size,
                            long rowPitch, long slicePitch, int [] array,
-                           final Event... dependencies) throws IllegalStateException {
+                           final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.images.read(event.stack, image, from, size, rowPitch, slicePitch, array, dependencyEvents);
-
-
-        event.clearNonBlockingWrites();
+        Event next = queue.images.read(event.stack, image, from, size, rowPitch, slicePitch, array, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -648,20 +550,14 @@ public final class ImageEventCommands {
     public <CT> Event read(Image<CT> image,
                            CT from, int mipmap, CT size,
                            long rowPitch, long slicePitch, float [] array,
-                           final Event... dependencies) throws IllegalStateException {
+                           final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.images.read(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array, dependencyEvents);
-
-
-        event.clearNonBlockingWrites();
+        Event next = queue.images.read(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -683,20 +579,14 @@ public final class ImageEventCommands {
     public <CT> Event read(Image<CT> image,
                            CT from, CT size,
                            long rowPitch, long slicePitch, float [] array,
-                           final Event... dependencies) throws IllegalStateException {
+                           final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.images.read(event.stack, image, from, size, rowPitch, slicePitch, array, dependencyEvents);
-
-
-        event.clearNonBlockingWrites();
+        Event next = queue.images.read(event.stack, image, from, size, rowPitch, slicePitch, array, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -718,20 +608,14 @@ public final class ImageEventCommands {
     public <CT> Event read(Image<CT> image,
                            CT from, int mipmap, CT size,
                            long rowPitch, long slicePitch, double [] array,
-                           final Event... dependencies) throws IllegalStateException {
+                           final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.images.read(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array, dependencyEvents);
-
-
-        event.clearNonBlockingWrites();
+        Event next = queue.images.read(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -753,20 +637,14 @@ public final class ImageEventCommands {
     public <CT> Event read(Image<CT> image,
                            CT from, CT size,
                            long rowPitch, long slicePitch, double [] array,
-                           final Event... dependencies) throws IllegalStateException {
+                           final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.images.read(event.stack, image, from, size, rowPitch, slicePitch, array, dependencyEvents);
-
-
-        event.clearNonBlockingWrites();
+        Event next = queue.images.read(event.stack, image, from, size, rowPitch, slicePitch, array, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -789,19 +667,14 @@ public final class ImageEventCommands {
     public <CT, B extends java.nio.Buffer> Event write(Image<CT> image,
                                                        CT from, int mipmap, CT size,
                                                        long rowPitch, long slicePitch, B buffer,
-                                                       boolean blocking, final Event... dependencies) throws IllegalStateException {
+                                                       boolean blocking, final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.createWriteEvent(image.write(event.stack, queue, from, mipmap, size, rowPitch, slicePitch, buffer, blocking, dependencyEvents), event.stack, image, blocking, event.nonBlockingWrites);
-
-
+        Event next = queue.new Event(image.write(event.stack, queue, from, mipmap, size, rowPitch, slicePitch, buffer, blocking, dependencyEvents), event.stack);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -824,20 +697,14 @@ public final class ImageEventCommands {
     public <CT, B extends java.nio.Buffer> Event write(Image<CT> image,
                                                        CT from, int mipmap, CT size,
                                                        long rowPitch, long slicePitch, B buffer,
-                                                       final Event... dependencies) throws IllegalStateException {
+                                                       final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.images.write(event.stack, image, from, mipmap, size, rowPitch, slicePitch, buffer, true, dependencyEvents);
-
-
-        event.clearNonBlockingWrites();
+        Event next = queue.images.write(event.stack, image, from, mipmap, size, rowPitch, slicePitch, buffer, true, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -860,19 +727,14 @@ public final class ImageEventCommands {
     public <CT, B extends java.nio.Buffer> Event write(Image<CT> image,
                                                        CT from, CT size,
                                                        long rowPitch, long slicePitch, B buffer,
-                                                       boolean blocking, final Event... dependencies) throws IllegalStateException {
+                                                       boolean blocking, final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.createWriteEvent(image.write(event.stack, queue, from, size, rowPitch, slicePitch, buffer, blocking, dependencyEvents), event.stack, image, blocking, event.nonBlockingWrites);
-
-
+        Event next = queue.new Event(image.write(event.stack, queue, from, size, rowPitch, slicePitch, buffer, blocking, dependencyEvents), event.stack);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -895,20 +757,14 @@ public final class ImageEventCommands {
     public <CT, B extends java.nio.Buffer> Event write(Image<CT> image,
                                                        CT from, CT size,
                                                        long rowPitch, long slicePitch, B buffer,
-                                                       final Event... dependencies) throws IllegalStateException {
+                                                       final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.images.write(event.stack, image, from, size, rowPitch, slicePitch, buffer, true, dependencyEvents);
-
-
-        event.clearNonBlockingWrites();
+        Event next = queue.images.write(event.stack, image, from, size, rowPitch, slicePitch, buffer, true, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -930,20 +786,14 @@ public final class ImageEventCommands {
     public <CT> Event write(Image<CT> image,
                             CT from, int mipmap, CT size,
                             long rowPitch, long slicePitch, short [] array,
-                            final Event... dependencies) throws IllegalStateException {
+                            final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.images.write(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array, dependencyEvents);
-
-
-        event.clearNonBlockingWrites();
+        Event next = queue.images.write(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -965,20 +815,14 @@ public final class ImageEventCommands {
     public <CT> Event write(Image<CT> image,
                             CT from, CT size,
                             long rowPitch, long slicePitch, short [] array,
-                            final Event... dependencies) throws IllegalStateException {
+                            final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.images.write(event.stack, image, from, size, rowPitch, slicePitch, array, dependencyEvents);
-
-
-        event.clearNonBlockingWrites();
+        Event next = queue.images.write(event.stack, image, from, size, rowPitch, slicePitch, array, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -1000,20 +844,14 @@ public final class ImageEventCommands {
     public <CT> Event write(Image<CT> image,
                             CT from, int mipmap, CT size,
                             long rowPitch, long slicePitch, int [] array,
-                            final Event... dependencies) throws IllegalStateException {
+                            final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.images.write(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array, dependencyEvents);
-
-
-        event.clearNonBlockingWrites();
+        Event next = queue.images.write(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -1035,20 +873,14 @@ public final class ImageEventCommands {
     public <CT> Event write(Image<CT> image,
                             CT from, CT size,
                             long rowPitch, long slicePitch, int [] array,
-                            final Event... dependencies) throws IllegalStateException {
+                            final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.images.write(event.stack, image, from, size, rowPitch, slicePitch, array, dependencyEvents);
-
-
-        event.clearNonBlockingWrites();
+        Event next = queue.images.write(event.stack, image, from, size, rowPitch, slicePitch, array, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -1070,20 +902,14 @@ public final class ImageEventCommands {
     public <CT> Event write(Image<CT> image,
                             CT from, int mipmap, CT size,
                             long rowPitch, long slicePitch, float [] array,
-                            final Event... dependencies) throws IllegalStateException {
+                            final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.images.write(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array, dependencyEvents);
-
-
-        event.clearNonBlockingWrites();
+        Event next = queue.images.write(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -1105,20 +931,14 @@ public final class ImageEventCommands {
     public <CT> Event write(Image<CT> image,
                             CT from, CT size,
                             long rowPitch, long slicePitch, float [] array,
-                            final Event... dependencies) throws IllegalStateException {
+                            final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.images.write(event.stack, image, from, size, rowPitch, slicePitch, array, dependencyEvents);
-
-
-        event.clearNonBlockingWrites();
+        Event next = queue.images.write(event.stack, image, from, size, rowPitch, slicePitch, array, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -1140,20 +960,14 @@ public final class ImageEventCommands {
     public <CT> Event write(Image<CT> image,
                             CT from, int mipmap, CT size,
                             long rowPitch, long slicePitch, double [] array,
-                            final Event... dependencies) throws IllegalStateException {
+                            final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.images.write(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array, dependencyEvents);
-
-
-        event.clearNonBlockingWrites();
+        Event next = queue.images.write(event.stack, image, from, mipmap, size, rowPitch, slicePitch, array, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -1175,19 +989,13 @@ public final class ImageEventCommands {
     public <CT> Event write(Image<CT> image,
                             CT from, CT size,
                             long rowPitch, long slicePitch, double [] array,
-                            final Event... dependencies) throws IllegalStateException {
+                            final Event... dependencies) {
         Preconditions.checkState(
             event.chainable,
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.images.write(event.stack, image, from, size, rowPitch, slicePitch, array, dependencyEvents);
-
-
-        event.clearNonBlockingWrites();
+        Event next = queue.images.write(event.stack, image, from, size, rowPitch, slicePitch, array, dependencyEvents);
         return event.transferOwnership(next);
-
     }
 }

@@ -1,6 +1,5 @@
 package com.cleanroommc.compute;
 
-import com.cleanroommc.compute.smrtptr.GarbageCollector;
 import net.minecraft.init.Bootstrap;
 import net.minecraftforge.fml.common.DummyModContainer;
 import net.minecraftforge.fml.common.Loader;
@@ -13,12 +12,7 @@ import org.lwjgl.system.Configuration;
 
 import java.lang.reflect.Method;
 
-public class OpenCLTest implements BeforeAllCallback, AfterAllCallback, InvocationInterceptor {
-    @Override
-    public void afterAll(ExtensionContext context) throws Exception {
-        GarbageCollector.INSTANCE.deleteAllSweptObjects();
-    }
-
+public class OpenCLTest implements BeforeAllCallback, InvocationInterceptor {
     @Override
     public void beforeAll(ExtensionContext context) throws Exception {
         Loader.instance();

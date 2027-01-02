@@ -1,6 +1,5 @@
 package com.cleanroommc.compute;
 
-import com.cleanroommc.compute.smrtptr.GarbageCollector;
 import com.cleanroommc.test.kirino.gl.ext.GLTestExtension;
 import net.minecraft.init.Bootstrap;
 import net.minecraftforge.fml.common.DummyModContainer;
@@ -17,7 +16,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-public class OpenCLClientTest implements BeforeAllCallback, AfterAllCallback, InvocationInterceptor {
+public class OpenCLClientTest implements BeforeAllCallback, InvocationInterceptor {
 
     private static void onGL(Executable action) throws Exception {
         GLTestExtension.assumeInitialized();
@@ -51,12 +50,6 @@ public class OpenCLClientTest implements BeforeAllCallback, AfterAllCallback, In
                 modId = "cleanroom";
             }}));
         });
-    }
-
-    @Override
-    public void afterAll(ExtensionContext context) throws Exception {
-        if (Compute.isAvailable() && GLTestExtension.isInitialized())
-            onGL(() -> GarbageCollector.INSTANCE.deleteAllSweptObjects());
     }
 
     @Override

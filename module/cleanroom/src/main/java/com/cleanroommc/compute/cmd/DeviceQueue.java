@@ -1,12 +1,11 @@
 package com.cleanroommc.compute.cmd;
 
+import com.cleanroommc.compute.utils.ErrorUtils;
 import com.cleanroommc.compute.Compute;
 import com.cleanroommc.compute.Device;
-import com.cleanroommc.compute.errors.UnavaliableDeviceError;
 import com.cleanroommc.compute.smrtptr.GarbageCollector;
 import com.cleanroommc.compute.smrtptr.SmartPointer;
 import com.google.common.base.Preconditions;
-import org.lwjgl.opencl.CL10;
 import org.lwjgl.opencl.CL20;
 import org.lwjgl.system.MemoryUtil;
 
@@ -45,16 +44,10 @@ public class DeviceQueue extends SmartPointer {
         };
         int[] err = new int[1];
         final long handle = CL20.clCreateCommandQueueWithProperties(Compute.instance().context, device.handle(), properties, err);
-        switch(err[0]) {
-            case CL10.CL_INVALID_CONTEXT -> throw new RuntimeException("Invalid OpenCL context.");
-            case CL10.CL_INVALID_DEVICE -> throw new UnavaliableDeviceError("Out of context device provided to command queue.");
-            case CL10.CL_INVALID_VALUE -> throw new RuntimeException("Invalid value provided as command queue properties.");
-            case CL10.CL_INVALID_QUEUE_PROPERTIES -> throw new RuntimeException("Queue properties unsupported by device");
-            case CL10.CL_OUT_OF_RESOURCES, CL10.CL_OUT_OF_HOST_MEMORY -> throw new OutOfMemoryError("Not enough resources available to create OpenCL command queue.");
-        }
+        ErrorUtils.check(err[0], "clCreateCommandQueueWithProperties");
         this.commandQueue = handle;
         this.cleanable = GarbageCollector.INSTANCE.cleaner.register(this,
-                GarbageCollector.INSTANCE.deletionTask(() -> CL20.clReleaseCommandQueue(handle))
+                () -> CL20.clReleaseCommandQueue(handle)
         );
     }
 

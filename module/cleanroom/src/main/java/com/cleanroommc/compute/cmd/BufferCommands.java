@@ -2,7 +2,7 @@ package com.cleanroommc.compute.cmd;
 
 import com.cleanroommc.compute.ComputeConfig;
 import com.cleanroommc.compute.buffers.Buffer;
-import com.cleanroommc.compute.errors.BufferError;
+import com.cleanroommc.compute.errors.ComputeException;
 import com.google.common.base.Preconditions;
 import org.lwjgl.system.MemoryStack;
 
@@ -31,20 +31,20 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws BufferError Either when: this buffer is an invalid memory object, one or more events is invalid, or when
+     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
      * the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError When there is not enough memory available to write to the buffer.
+     * @throws ComputeException When there is not enough memory available to write to the buffer.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
     public Event write(MemoryStack stack, Buffer buffer,
                              final long offset,
                              final float [] data,
-                             final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                             final Event... events) {
         Preconditions.checkNotNull(stack);
         Preconditions.checkNotNull(data);
         Preconditions.checkNotNull(buffer);
-        return queue.createWriteEvent(buffer.write(stack, queue, data, offset, events), stack, buffer, true, null);
+        return queue.new Event(buffer.write(stack, queue, data, offset, events), stack);
     }
 
     /**
@@ -59,19 +59,19 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws BufferError Either when: this buffer is an invalid memory object, one or more events is invalid, or when
+     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
      * the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError When there is not enough memory available to write to the buffer.
+     * @throws ComputeException When there is not enough memory available to write to the buffer.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
     public Event write(MemoryStack stack, Buffer buffer,
                              final float [] data,
-                             final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                             final Event... events) {
                     Preconditions.checkNotNull(stack);
             Preconditions.checkNotNull(data);
             Preconditions.checkNotNull(buffer);
-            return queue.createWriteEvent(buffer.write(stack, queue, data, 0, events), stack, buffer, true, null);
+            return queue.new Event(buffer.write(stack, queue, data, 0, events), stack);
     }
 
     /**
@@ -86,9 +86,9 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws BufferError Either when: this buffer is an invalid memory object, one or more events is invalid, or when
+     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
      * the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError When there is not enough memory available to write to the buffer.
+     * @throws ComputeException When there is not enough memory available to write to the buffer.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This is always a blocking write.
@@ -96,7 +96,7 @@ public final class BufferCommands {
     public Event write(Buffer buffer,
                              final long offset,
                              final float [] data,
-                             final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                             final Event... events) {
         Preconditions.checkNotNull(data);
         Preconditions.checkNotNull(buffer);
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
@@ -121,15 +121,15 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws BufferError Either when: this buffer is an invalid memory object, one or more events is invalid, or when
+     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
      * the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError When there is not enough memory available to write to the buffer.
+     * @throws ComputeException When there is not enough memory available to write to the buffer.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
     public Event write(Buffer buffer,
                              final float [] data,
-                             final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                             final Event... events) {
         Preconditions.checkNotNull(data);
         Preconditions.checkNotNull(buffer);
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
@@ -156,9 +156,9 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws BufferError Either when: this buffer is an invalid memory object, one or more events is invalid, or when
+     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
      * the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError When there is not enough memory available to write to the buffer.
+     * @throws ComputeException When there is not enough memory available to write to the buffer.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This is always a blocking write.
@@ -166,11 +166,11 @@ public final class BufferCommands {
     public Event write(MemoryStack stack, Buffer buffer,
                              final long offset,
                              final double [] data,
-                             final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                             final Event... events) {
                     Preconditions.checkNotNull(stack);
             Preconditions.checkNotNull(data);
             Preconditions.checkNotNull(buffer);
-            return queue.createWriteEvent(buffer.write(stack, queue, data, offset, events), stack, buffer, true, null);
+            return queue.new Event(buffer.write(stack, queue, data, offset, events), stack);
     }
 
     /**
@@ -185,19 +185,19 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws BufferError Either when: this buffer is an invalid memory object, one or more events is invalid, or when
+     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
      * the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError When there is not enough memory available to write to the buffer.
+     * @throws ComputeException When there is not enough memory available to write to the buffer.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
     public Event write(MemoryStack stack, Buffer buffer,
                              final double [] data,
-                             final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                             final Event... events) {
                     Preconditions.checkNotNull(stack);
             Preconditions.checkNotNull(data);
             Preconditions.checkNotNull(buffer);
-            return queue.createWriteEvent(buffer.write(stack, queue, data, 0, events), stack, buffer, true, null);
+            return queue.new Event(buffer.write(stack, queue, data, 0, events), stack);
     }
 
     /**
@@ -212,9 +212,9 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws BufferError Either when: this buffer is an invalid memory object, one or more events is invalid, or when
+     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
      * the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError When there is not enough memory available to write to the buffer.
+     * @throws ComputeException When there is not enough memory available to write to the buffer.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This is always a blocking write.
@@ -222,7 +222,7 @@ public final class BufferCommands {
     public Event write(Buffer buffer,
                              final long offset,
                              final double [] data,
-                             final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                             final Event... events) {
         Preconditions.checkNotNull(data);
         Preconditions.checkNotNull(buffer);
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
@@ -247,15 +247,15 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws BufferError Either when: this buffer is an invalid memory object, one or more events is invalid, or when
+     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
      * the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError When there is not enough memory available to write to the buffer.
+     * @throws ComputeException When there is not enough memory available to write to the buffer.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
     public Event write(Buffer buffer,
                              final double [] data,
-                             final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                             final Event... events) {
         Preconditions.checkNotNull(data);
         Preconditions.checkNotNull(buffer);
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
@@ -284,9 +284,9 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws BufferError Either when: this buffer is an invalid memory object, one or more events is invalid, or when
+     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
      * the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError When there is not enough memory available to write to the buffer.
+     * @throws ComputeException When there is not enough memory available to write to the buffer.
      * @author EΣrie
      */
     public <B extends java.nio.Buffer> Event write(
@@ -296,18 +296,12 @@ public final class BufferCommands {
         long offset,
         boolean blocking,
         Event... events
-    ) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+    ) {
         Preconditions.checkNotNull(stack);
         Preconditions.checkNotNull(data);
         Preconditions.checkNotNull(buffer);
 
-        return queue.createWriteEvent(
-            buffer.write(stack, queue, data, blocking, offset, events),
-            stack,
-            buffer,
-            blocking,
-            null
-        );
+        return queue.new Event(buffer.write(stack, queue, data, blocking, offset, events), stack);
     }
 
     /**
@@ -324,9 +318,9 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws BufferError Either when: this buffer is an invalid memory object, one or more events is invalid, or when
+     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
      * the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError When there is not enough memory available to write to the buffer.
+     * @throws ComputeException When there is not enough memory available to write to the buffer.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This is always a blocking write.
@@ -337,7 +331,7 @@ public final class BufferCommands {
         long offset,
         B data,
         Event... events
-    ) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+    ) {
         return write(stack, buffer, data, offset, true, events);
     }
 
@@ -355,9 +349,9 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws BufferError Either when: this buffer is an invalid memory object, one or more events is invalid, or when
+     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
      * the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError When there is not enough memory available to write to the buffer.
+     * @throws ComputeException When there is not enough memory available to write to the buffer.
      * @author EΣrie
      * @apiNote This always writes at offset 0.
      */
@@ -367,7 +361,7 @@ public final class BufferCommands {
         B data,
         boolean blocking,
         Event... events
-    ) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+    ) {
         return write(stack, buffer, data, 0, blocking, events);
     }
 
@@ -384,9 +378,9 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws BufferError Either when: this buffer is an invalid memory object, one or more events is invalid, or when
+     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
      * the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError When there is not enough memory available to write to the buffer.
+     * @throws ComputeException When there is not enough memory available to write to the buffer.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -395,7 +389,7 @@ public final class BufferCommands {
         Buffer buffer,
         B data,
         Event... events
-    ) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+    ) {
         return write(stack, buffer, data, 0, true, events);
     }
 
@@ -413,9 +407,9 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws BufferError Either when: this buffer is an invalid memory object, one or more events is invalid, or when
+     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
      * the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError When there is not enough memory available to write to the buffer.
+     * @throws ComputeException When there is not enough memory available to write to the buffer.
      * @author EΣrie
      */
     public <B extends java.nio.Buffer> Event write(
@@ -424,7 +418,7 @@ public final class BufferCommands {
         long offset,
         boolean blocking,
         Event... events
-    ) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+    ) {
         Preconditions.checkNotNull(data);
         Preconditions.checkNotNull(buffer);
 
@@ -460,9 +454,9 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws BufferError Either when: this buffer is an invalid memory object, one or more events is invalid, or when
+     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
      * the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError When there is not enough memory available to write to the buffer.
+     * @throws ComputeException When there is not enough memory available to write to the buffer.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This is always a blocking write.
@@ -472,7 +466,7 @@ public final class BufferCommands {
         long offset,
         B data,
         Event... events
-    ) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+    ) {
         return write(buffer, data, offset, true, events);
     }
 
@@ -489,9 +483,9 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws BufferError Either when: this buffer is an invalid memory object, one or more events is invalid, or when
+     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
      * the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError When there is not enough memory available to write to the buffer.
+     * @throws ComputeException When there is not enough memory available to write to the buffer.
      * @author EΣrie
      * @apiNote This always writes at offset 0.
      */
@@ -500,7 +494,7 @@ public final class BufferCommands {
         B data,
         boolean blocking,
         Event... events
-    ) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+    ) {
         return write(buffer, data, 0, blocking, events);
     }
 
@@ -516,9 +510,9 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws BufferError Either when: this buffer is an invalid memory object, one or more events is invalid, or when
+     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
      * the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError When there is not enough memory available to write to the buffer.
+     * @throws ComputeException When there is not enough memory available to write to the buffer.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -526,7 +520,7 @@ public final class BufferCommands {
         Buffer buffer,
         B data,
         Event... events
-    ) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+    ) {
         return write(buffer, data, 0, true, events);
     }
 
@@ -543,9 +537,9 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws BufferError Either when: this buffer is an invalid memory object, one or more events is invalid, or when
+     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
      * the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError When there is not enough memory available to write to the buffer.
+     * @throws ComputeException When there is not enough memory available to write to the buffer.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This is always a blocking write.
@@ -553,11 +547,11 @@ public final class BufferCommands {
     public Event write(MemoryStack stack, Buffer buffer,
                              final long offset,
                              final short [] data,
-                             final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                             final Event... events) {
                     Preconditions.checkNotNull(stack);
             Preconditions.checkNotNull(data);
             Preconditions.checkNotNull(buffer);
-            return queue.createWriteEvent(buffer.write(stack, queue, data, offset, events), stack, buffer, true, null);
+            return queue.new Event(buffer.write(stack, queue, data, offset, events), stack);
     }
 
     /**
@@ -572,19 +566,19 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws BufferError Either when: this buffer is an invalid memory object, one or more events is invalid, or when
+     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
      * the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError When there is not enough memory available to write to the buffer.
+     * @throws ComputeException When there is not enough memory available to write to the buffer.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
     public Event write(MemoryStack stack, Buffer buffer,
                              final short [] data,
-                             final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                             final Event... events) {
                     Preconditions.checkNotNull(stack);
             Preconditions.checkNotNull(data);
             Preconditions.checkNotNull(buffer);
-            return queue.createWriteEvent(buffer.write(stack, queue, data, 0, events), stack, buffer, true, null);
+            return queue.new Event(buffer.write(stack, queue, data, 0, events), stack);
     }
 
     /**
@@ -599,16 +593,16 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws BufferError Either when: this buffer is an invalid memory object, one or more events is invalid, or when
+     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
      * the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError When there is not enough memory available to write to the buffer.
+     * @throws ComputeException When there is not enough memory available to write to the buffer.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
     public Event write(Buffer buffer,
                              final long offset,
                              final short [] data,
-                             final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                             final Event... events) {
         Preconditions.checkNotNull(data);
         Preconditions.checkNotNull(buffer);
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
@@ -633,15 +627,15 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws BufferError Either when: this buffer is an invalid memory object, one or more events is invalid, or when
+     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
      * the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError When there is not enough memory available to write to the buffer.
+     * @throws ComputeException When there is not enough memory available to write to the buffer.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
     public Event write(Buffer buffer,
                              final short [] data,
-                             final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                             final Event... events) {
         Preconditions.checkNotNull(data);
         Preconditions.checkNotNull(buffer);
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
@@ -668,9 +662,9 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws BufferError Either when: this buffer is an invalid memory object, one or more events is invalid, or when
+     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
      * the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError When there is not enough memory available to write to the buffer.
+     * @throws ComputeException When there is not enough memory available to write to the buffer.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This is always a blocking write.
@@ -678,11 +672,11 @@ public final class BufferCommands {
     public Event write(MemoryStack stack, Buffer buffer,
                              final long offset,
                              final int [] data,
-                             final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                             final Event... events) {
                     Preconditions.checkNotNull(stack);
             Preconditions.checkNotNull(data);
             Preconditions.checkNotNull(buffer);
-            return queue.createWriteEvent(buffer.write(stack, queue, data, offset, events), stack, buffer, true, null);
+            return queue.new Event(buffer.write(stack, queue, data, offset, events), stack);
     }
 
     /**
@@ -697,19 +691,19 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws BufferError Either when: this buffer is an invalid memory object, one or more events is invalid, or when
+     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
      * the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError When there is not enough memory available to write to the buffer.
+     * @throws ComputeException When there is not enough memory available to write to the buffer.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
     public Event write(MemoryStack stack, Buffer buffer,
                              final int [] data,
-                             final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                             final Event... events) {
                     Preconditions.checkNotNull(stack);
             Preconditions.checkNotNull(data);
             Preconditions.checkNotNull(buffer);
-            return queue.createWriteEvent(buffer.write(stack, queue, data, 0, events), stack, buffer, true, null);
+            return queue.new Event(buffer.write(stack, queue, data, 0, events), stack);
     }
 
     /**
@@ -724,16 +718,16 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws BufferError Either when: this buffer is an invalid memory object, one or more events is invalid, or when
+     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
      * the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError When there is not enough memory available to write to the buffer.
+     * @throws ComputeException When there is not enough memory available to write to the buffer.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
     public Event write(Buffer buffer,
                              final long offset,
                              final int [] data,
-                             final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                             final Event... events) {
         Preconditions.checkNotNull(data);
         Preconditions.checkNotNull(buffer);
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
@@ -758,15 +752,15 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws BufferError Either when: this buffer is an invalid memory object, one or more events is invalid, or when
+     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
      * the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError When there is not enough memory available to write to the buffer.
+     * @throws ComputeException When there is not enough memory available to write to the buffer.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
     public Event write(Buffer buffer,
                              final int [] data,
-                             final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                             final Event... events) {
         Preconditions.checkNotNull(data);
         Preconditions.checkNotNull(buffer);
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
@@ -792,15 +786,15 @@ public final class BufferCommands {
      * @throws NullPointerException If stack, buffer, or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws BufferError If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError If there are not enough resources available to perform the read.
+     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
+     * @throws ComputeException If there are not enough resources available to perform the read.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
     public Event read(MemoryStack stack, Buffer buffer,
                             final long offset,
                             float [] target,
-                            final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                            final Event... events) {
                     Preconditions.checkNotNull(stack);
             Preconditions.checkNotNull(target);
             Preconditions.checkNotNull(buffer);
@@ -818,15 +812,15 @@ public final class BufferCommands {
      * @throws NullPointerException If stack, buffer, or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws BufferError If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError If there are not enough resources available to perform the read.
+     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
+     * @throws ComputeException If there are not enough resources available to perform the read.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
      */
     public Event read(MemoryStack stack, Buffer buffer,
                             float [] target,
-                            final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                            final Event... events) {
                     Preconditions.checkNotNull(stack);
             Preconditions.checkNotNull(target);
             Preconditions.checkNotNull(buffer);
@@ -844,15 +838,15 @@ public final class BufferCommands {
      * @throws NullPointerException If buffer or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws BufferError If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError If there are not enough resources available to perform the read.
+     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
+     * @throws ComputeException If there are not enough resources available to perform the read.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
     public Event read(Buffer buffer,
                             final long offset,
                             float [] target,
-                            final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                            final Event... events) {
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
         try {
             Event event = this.read(stack, buffer, offset, target, events);
@@ -874,15 +868,15 @@ public final class BufferCommands {
      * @throws NullPointerException If buffer or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws BufferError If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError If there are not enough resources available to perform the read.
+     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
+     * @throws ComputeException If there are not enough resources available to perform the read.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
      */
     public Event read(Buffer buffer,
                             float [] target,
-                            final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                            final Event... events) {
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
         try {
             Event event = this.read(stack, buffer, target, events);
@@ -906,15 +900,15 @@ public final class BufferCommands {
      * @throws NullPointerException If stack, buffer, or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws BufferError If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError If there are not enough resources available to perform the read.
+     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
+     * @throws ComputeException If there are not enough resources available to perform the read.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
     public Event read(MemoryStack stack, Buffer buffer,
                             final long offset,
                             double [] target,
-                            final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                            final Event... events) {
                     Preconditions.checkNotNull(stack);
             Preconditions.checkNotNull(target);
             Preconditions.checkNotNull(buffer);
@@ -932,15 +926,15 @@ public final class BufferCommands {
      * @throws NullPointerException If stack, buffer, or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws BufferError If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError If there are not enough resources available to perform the read.
+     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
+     * @throws ComputeException If there are not enough resources available to perform the read.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
      */
     public Event read(MemoryStack stack, Buffer buffer,
                             double [] target,
-                            final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                            final Event... events) {
                     Preconditions.checkNotNull(stack);
             Preconditions.checkNotNull(target);
             Preconditions.checkNotNull(buffer);
@@ -958,15 +952,15 @@ public final class BufferCommands {
      * @throws NullPointerException If buffer or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws BufferError If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError If there are not enough resources available to perform the read.
+     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
+     * @throws ComputeException If there are not enough resources available to perform the read.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
     public Event read(Buffer buffer,
                             final long offset,
                             double [] target,
-                            final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                            final Event... events) {
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
         try {
             Event event = this.read(stack, buffer, offset, target, events);
@@ -988,15 +982,15 @@ public final class BufferCommands {
      * @throws NullPointerException If buffer or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws BufferError If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError If there are not enough resources available to perform the read.
+     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
+     * @throws ComputeException If there are not enough resources available to perform the read.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
      */
     public Event read(Buffer buffer,
                             double [] target,
-                            final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                            final Event... events) {
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
         try {
             Event event = this.read(stack, buffer, target, events);
@@ -1022,8 +1016,8 @@ public final class BufferCommands {
      * @throws NullPointerException If stack, buffer, or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws BufferError If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError If there are not enough resources available to perform the read.
+     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
+     * @throws ComputeException If there are not enough resources available to perform the read.
      * @author EΣrie
      */
     public <B extends java.nio.Buffer> Event read(
@@ -1033,7 +1027,7 @@ public final class BufferCommands {
         long offset,
         boolean blocking,
         Event... events
-    ) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+    ) {
         Preconditions.checkNotNull(stack);
         Preconditions.checkNotNull(target);
         Preconditions.checkNotNull(buffer);
@@ -1057,8 +1051,8 @@ public final class BufferCommands {
      * @throws NullPointerException If stack, buffer, or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws BufferError If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError If there are not enough resources available to perform the read.
+     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
+     * @throws ComputeException If there are not enough resources available to perform the read.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -1068,7 +1062,7 @@ public final class BufferCommands {
         long offset,
         B target,
         Event... events
-    ) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+    ) {
         return read(stack, buffer, target, offset, true, events);
     }
 
@@ -1085,8 +1079,8 @@ public final class BufferCommands {
      * @throws NullPointerException If stack, buffer, or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws BufferError If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError If there are not enough resources available to perform the read.
+     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
+     * @throws ComputeException If there are not enough resources available to perform the read.
      * @author EΣrie
      * @apiNote This operates at offset 0.
      */
@@ -1096,7 +1090,7 @@ public final class BufferCommands {
         B target,
         boolean blocking,
         Event... events
-    ) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+    ) {
         return read(stack, buffer, target, 0, blocking, events);
     }
 
@@ -1112,8 +1106,8 @@ public final class BufferCommands {
      * @throws NullPointerException If stack, buffer, or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws BufferError If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError If there are not enough resources available to perform the read.
+     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
+     * @throws ComputeException If there are not enough resources available to perform the read.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
@@ -1123,7 +1117,7 @@ public final class BufferCommands {
         Buffer buffer,
         B target,
         Event... events
-    ) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+    ) {
         return read(stack, buffer, target, 0, true, events);
     }
 
@@ -1140,8 +1134,8 @@ public final class BufferCommands {
      * @throws NullPointerException If buffer or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws BufferError If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError If there are not enough resources available to perform the read.
+     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
+     * @throws ComputeException If there are not enough resources available to perform the read.
      * @author EΣrie
      */
     public <B extends java.nio.Buffer> Event read(
@@ -1150,7 +1144,7 @@ public final class BufferCommands {
         long offset,
         boolean blocking,
         Event... events
-    ) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+    ) {
         Preconditions.checkNotNull(target);
         Preconditions.checkNotNull(buffer);
 
@@ -1186,8 +1180,8 @@ public final class BufferCommands {
      * @throws NullPointerException If buffer or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws BufferError If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError If there are not enough resources available to perform the read.
+     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
+     * @throws ComputeException If there are not enough resources available to perform the read.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -1196,7 +1190,7 @@ public final class BufferCommands {
         long offset,
         B target,
         Event... events
-    ) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+    ) {
         return read(buffer, target, offset, true, events);
     }
 
@@ -1212,8 +1206,8 @@ public final class BufferCommands {
      * @throws NullPointerException If buffer or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws BufferError If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError If there are not enough resources available to perform the read.
+     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
+     * @throws ComputeException If there are not enough resources available to perform the read.
      * @author EΣrie
      * @apiNote This operates at offset 0.
      */
@@ -1222,7 +1216,7 @@ public final class BufferCommands {
         B target,
         boolean blocking,
         Event... events
-    ) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+    ) {
         return read(buffer, target, 0, blocking, events);
     }
 
@@ -1237,8 +1231,8 @@ public final class BufferCommands {
      * @throws NullPointerException If buffer or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws BufferError If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError If there are not enough resources available to perform the read.
+     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
+     * @throws ComputeException If there are not enough resources available to perform the read.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
@@ -1247,7 +1241,7 @@ public final class BufferCommands {
         Buffer buffer,
         B target,
         Event... events
-    ) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+    ) {
         return read(buffer, target, 0, true, events);
     }
 
@@ -1263,15 +1257,15 @@ public final class BufferCommands {
      * @throws NullPointerException If stack, buffer, or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws BufferError If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError If there are not enough resources available to perform the read.
+     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
+     * @throws ComputeException If there are not enough resources available to perform the read.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
     public Event read(MemoryStack stack, Buffer buffer,
                             final long offset,
                             short [] target,
-                            final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                            final Event... events) {
                     Preconditions.checkNotNull(stack);
             Preconditions.checkNotNull(target);
             Preconditions.checkNotNull(buffer);
@@ -1289,15 +1283,15 @@ public final class BufferCommands {
      * @throws NullPointerException If stack, buffer, or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws BufferError If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError If there are not enough resources available to perform the read.
+     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
+     * @throws ComputeException If there are not enough resources available to perform the read.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
      */
     public Event read(MemoryStack stack, Buffer buffer,
                             short [] target,
-                            final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                            final Event... events) {
                     Preconditions.checkNotNull(stack);
             Preconditions.checkNotNull(target);
             Preconditions.checkNotNull(buffer);
@@ -1315,15 +1309,15 @@ public final class BufferCommands {
      * @throws NullPointerException If buffer or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws BufferError If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError If there are not enough resources available to perform the read.
+     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
+     * @throws ComputeException If there are not enough resources available to perform the read.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
     public Event read(Buffer buffer,
                             final long offset,
                             short [] target,
-                            final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                            final Event... events) {
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
         try {
             Event event = this.read(stack, buffer, offset, target, events);
@@ -1345,15 +1339,15 @@ public final class BufferCommands {
      * @throws NullPointerException If buffer or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws BufferError If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError If there are not enough resources available to perform the read.
+     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
+     * @throws ComputeException If there are not enough resources available to perform the read.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
      */
     public Event read(Buffer buffer,
                             short [] target,
-                            final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                            final Event... events) {
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
         try {
             Event event = this.read(stack, buffer, target, events);
@@ -1377,15 +1371,15 @@ public final class BufferCommands {
      * @throws NullPointerException If stack, buffer, or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws BufferError If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError If there are not enough resources available to perform the read.
+     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
+     * @throws ComputeException If there are not enough resources available to perform the read.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
     public Event read(MemoryStack stack, Buffer buffer,
                             final long offset,
                             int [] target,
-                            final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                            final Event... events) {
                     Preconditions.checkNotNull(stack);
             Preconditions.checkNotNull(target);
             Preconditions.checkNotNull(buffer);
@@ -1403,15 +1397,15 @@ public final class BufferCommands {
      * @throws NullPointerException If stack, buffer, or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws BufferError If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError If there are not enough resources available to perform the read.
+     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
+     * @throws ComputeException If there are not enough resources available to perform the read.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
      */
     public Event read(MemoryStack stack, Buffer buffer,
                             int [] target,
-                            final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                            final Event... events) {
                     Preconditions.checkNotNull(stack);
             Preconditions.checkNotNull(target);
             Preconditions.checkNotNull(buffer);
@@ -1429,15 +1423,15 @@ public final class BufferCommands {
      * @throws NullPointerException If buffer or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws BufferError If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError If there are not enough resources available to perform the read.
+     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
+     * @throws ComputeException If there are not enough resources available to perform the read.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
     public Event read(Buffer buffer,
                             final long offset,
                             int [] target,
-                            final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                            final Event... events) {
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
         try {
             Event event = this.read(stack, buffer, offset, target, events);
@@ -1459,15 +1453,15 @@ public final class BufferCommands {
      * @throws NullPointerException If buffer or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws BufferError If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws OutOfMemoryError If there are not enough resources available to perform the read.
+     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
+     * @throws ComputeException If there are not enough resources available to perform the read.
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
      */
     public Event read(Buffer buffer,
                             int [] target,
-                            final Event... events) throws NullPointerException, IllegalArgumentException, IllegalStateException, BufferError, OutOfMemoryError {
+                            final Event... events) {
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
         try {
             Event event = this.read(stack, buffer, target, events);

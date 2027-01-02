@@ -1,7 +1,7 @@
 package com.cleanroommc.compute;
 
 import com.cleanroommc.compute.cmd.CommandQueue;
-import com.cleanroommc.compute.errors.HeaderParsingError;
+import com.cleanroommc.compute.errors.HeaderParsingException;
 import com.cleanroommc.compute.programs.ComputeProgram;
 import it.unimi.dsi.fastutil.objects.ObjectArraySet;
 import net.minecraft.init.Bootstrap;
@@ -56,7 +56,7 @@ public class ComputeAPITest {
         }
         assertFalse(headers.contains(new ResourceLocation("forge", "no.h")));
         assertFalse(headers.contains(new ResourceLocation("forge", "neither.h")));
-        assertThrows(HeaderParsingError.class,() -> ComputeProgram.getHeadersFromFile(bad, new ResourceLocation("forge", "program")));
+        assertThrows(HeaderParsingException.class,() -> ComputeProgram.getHeadersFromFile(bad, new ResourceLocation("forge", "program")));
     }
 
     @ParameterizedTest

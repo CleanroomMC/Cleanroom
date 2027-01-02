@@ -1,12 +1,11 @@
 package com.cleanroommc.compute.images;
 
+import it.unimi.dsi.fastutil.ints.Int2ReferenceMap;
+import it.unimi.dsi.fastutil.ints.Int2ReferenceOpenHashMap;
 import org.lwjgl.opencl.CL10;
 import org.lwjgl.opencl.CL11;
 import org.lwjgl.opencl.CL20;
 import org.lwjgl.opencl.KHRDepthImages;
-
-import java.util.Arrays;
-import java.util.Comparator;
 
 /**
  * Order of channels in an image.
@@ -108,18 +107,20 @@ public enum ChannelOrder {
         this.channels = channels;
     }
 
-    public static final ChannelOrder[] values = ChannelOrder.values();
-    private static final long[] CL_VALS;
-
-    public static ChannelOrder findFromOpenCL(long val) {
-        return values[Arrays.binarySearch(CL_VALS, val)];
-    }
+    private static final Int2ReferenceMap<ChannelOrder> BY_CONSTANT = new Int2ReferenceOpenHashMap<>();
 
     static {
-        CL_VALS = new long[values.length];
-        for (int i = 0; i < CL_VALS.length; i++)
-            CL_VALS[i] = values[i].order;
-        Arrays.sort(CL_VALS);
-        Arrays.sort(values, Comparator.comparingLong(lhs -> lhs.order));
+        for (ChannelOrder value : values())
+            BY_CONSTANT.put(value.order, value);
+    }
+
+    /**
+     * @throws IllegalArgumentException if the constant is unknown
+     */
+    public static ChannelOrder findFromOpenCL(long val) {
+        ChannelOrder value = BY_CONSTANT.get((int) val);
+        if (value == null)
+            throw new IllegalArgumentException(String.format("Unknown ChannelOrder constant 0x%X", val));
+        return value;
     }
 }

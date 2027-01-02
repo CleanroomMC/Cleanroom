@@ -1,7 +1,6 @@
 package com.cleanroommc.compute.cmd;
 
 import com.cleanroommc.compute.ComputeConfig;
-import com.cleanroommc.compute.errors.UnavaliableDeviceError;
 import com.cleanroommc.compute.kernels.Kernel;
 import com.cleanroommc.compute.kernels.params.KernelParameterList;
 import com.google.common.base.Preconditions;
@@ -34,7 +33,7 @@ public final class KernelCommands {
                                 final KernelParameterList arguments,
                                 final long @Nullable [] workGroupOffsets,
                                 final long [] workGroupSizes,
-                                final Event... dependencies) throws RuntimeException, UnavaliableDeviceError, OutOfMemoryError {
+                                final Event... dependencies) {
         Preconditions.checkNotNull(workGroupSizes);
         Preconditions.checkNotNull(arguments);
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
@@ -64,7 +63,7 @@ public final class KernelCommands {
                                 final KernelParameterList arguments,
                                 final long @Nullable [] workGroupOffsets,
                                 final long [] workGroupSizes,
-                                final Event... dependencies) throws RuntimeException, UnavaliableDeviceError, OutOfMemoryError {
+                                final Event... dependencies) {
         Preconditions.checkNotNull(stack);
         Preconditions.checkNotNull(workGroupSizes);
         Preconditions.checkNotNull(arguments);
@@ -82,7 +81,7 @@ public final class KernelCommands {
      */
     public Event dispatch(Kernel kernel,
                                 final KernelParameterList arguments,
-                                final Event... dependencies) throws RuntimeException, UnavaliableDeviceError, OutOfMemoryError {
+                                final Event... dependencies) {
         Preconditions.checkNotNull(arguments);
         MemoryStack stack = MemoryStack.create(ComputeConfig.stackSize).push();
         try {
@@ -107,7 +106,7 @@ public final class KernelCommands {
      */
     public Event dispatch(MemoryStack stack, Kernel kernel,
                                 final KernelParameterList arguments,
-                                final Event... dependencies) throws RuntimeException, UnavaliableDeviceError, OutOfMemoryError {
+                                final Event... dependencies) {
         Preconditions.checkNotNull(stack);
         Preconditions.checkNotNull(arguments);
                     return queue.new Event(kernel.invoke(stack, queue, queue.device(), arguments, dependencies), stack);

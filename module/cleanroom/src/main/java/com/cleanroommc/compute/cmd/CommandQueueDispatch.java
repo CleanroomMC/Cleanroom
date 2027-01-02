@@ -2,7 +2,7 @@ package com.cleanroommc.compute.cmd;
 
 import com.cleanroommc.compute.Compute;
 import com.cleanroommc.compute.Device;
-import com.cleanroommc.compute.errors.UnavaliableDeviceError;
+import com.cleanroommc.compute.errors.ComputeException;
 import com.google.common.base.Preconditions;
 import it.unimi.dsi.fastutil.objects.Object2ObjectAVLTreeMap;
 
@@ -36,10 +36,10 @@ public final class CommandQueueDispatch implements Closeable {
      * @param mipmaps should the device support mipmapped images?
      * @param pipes should the device support pipes?
      * @return the CommandQueue
-     * @throws UnavaliableDeviceError if no device is found matching the given capabilities.
+     * @throws ComputeException if no device is found matching the given capabilities.
      * @author EΣrie
      */
-    public synchronized CommandQueue dispatch(String name, boolean images, boolean mipmaps, boolean pipes) throws UnavaliableDeviceError {
+    public synchronized CommandQueue dispatch(String name, boolean images, boolean mipmaps, boolean pipes) {
         Preconditions.checkNotNull(name);
         CommandQueue existing = commandQueues.get(name);
         if (existing != null && !existing.isClosed()) {
@@ -50,7 +50,7 @@ public final class CommandQueueDispatch implements Closeable {
             return existing;
         }
         if (Compute.instance().devices.length == 0)
-            throw new UnavaliableDeviceError("No OpenCL devices available.");
+            throw new ComputeException("No OpenCL devices available.");
         int startDevice = currDevice;
         do {
             Device device = Compute.instance().devices[currDevice];
@@ -63,7 +63,7 @@ public final class CommandQueueDispatch implements Closeable {
                 return queue;
             }
         } while (currDevice != startDevice);
-        throw new UnavaliableDeviceError("No device found matching requirements.");
+        throw new ComputeException("No device found matching requirements.");
     }
 
     /**

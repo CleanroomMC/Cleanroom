@@ -1,9 +1,10 @@
 package com.cleanroommc.compute.images;
 
+import com.cleanroommc.compute.utils.ErrorUtils;
 import com.cleanroommc.compute.Compute;
 import com.cleanroommc.compute.buffers.BufferFlags;
 import com.cleanroommc.compute.cmd.CommandQueue;
-import com.cleanroommc.compute.errors.ImageError;
+import com.cleanroommc.compute.cmd.Commands;
 import com.cleanroommc.compute.smrtptr.GarbageCollector;
 import com.cleanroommc.kirino.gl.texture.GLTexture;
 import com.cleanroommc.compute.smrtptr.SmartPointer;
@@ -18,7 +19,12 @@ import org.lwjgl.system.MemoryStack;
 import java.lang.ref.Cleaner;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
+import java.nio.DoubleBuffer;
+import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
+import java.nio.ShortBuffer;
+import java.util.Arrays;
+import java.util.stream.LongStream;
 
 /**
  * Superclass for all Images.
@@ -40,6 +46,7 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      */
     public final long length;
     public final int mipmaps;
+    private final long elementSize;
     /**
      * GL Texture this is shared with if any. Otherwise, null.
      */
@@ -68,13 +75,7 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
         Preconditions.checkNotNull(format);
         Preconditions.checkNotNull(descriptor);
 
-        this.size = new Vector3L((int) descriptor.image_width(),
-                (int) descriptor.image_height(),
-                (int) descriptor.image_depth()
-        );
         this.mipmaps = descriptor.num_mip_levels();
-        this.length = descriptor.image_array_size();
-
         IntBuffer err = stack.mallocInt(1);
         this.handle = CL12.clCreateImage(
                 Compute.instance().context,
@@ -84,36 +85,21 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
                 hostMemory,
                 err
         );
-        switch (err.get(0)) {
-            case CL12.CL_INVALID_IMAGE_FORMAT_DESCRIPTOR -> throw new ImageError(String.format("Image format descriptor CLImageFormat[order=%s, type=%s] is invalid.",
-                    ChannelOrder.findFromOpenCL(format.image_channel_order()),
-                    ChannelType.findFromOpenCL(format.image_channel_data_type()))
-            );
-            case CL12.CL_INVALID_IMAGE_DESCRIPTOR -> throw new ImageError(String.format("Image descriptor CLImageDesc[type=%s, width=%d, height=%d, depth=%d, array_size=%d, row_pitch=%d, slice_pitch=%d, mip_levels=%d, samples=%d] is invalid.",
-                    imageTypeName(descriptor.image_type()),
-                    descriptor.image_width(),
-                    descriptor.image_height(),
-                    descriptor.image_depth(),
-                    descriptor.image_array_size(),
-                    descriptor.image_row_pitch(),
-                    descriptor.image_slice_pitch(),
-                    descriptor.num_mip_levels(),
-                    descriptor.num_samples()
-            ));
-            case CL10.CL_INVALID_VALUE -> throw new ImageError("Host memory pointer specified for image created from memory object.");
-            case CL12.CL_INVALID_IMAGE_SIZE -> throw new ImageError("Image dimensions exceed maximum permitted dimensions of the device.");
-            case CL12.CL_IMAGE_FORMAT_NOT_SUPPORTED -> throw new ImageError("Unsupported image format.");
-            case CL10.CL_MEM_OBJECT_ALLOCATION_FAILURE -> throw new ImageError("Failed to allocate memory for image.");
-            case CL10.CL_INVALID_OPERATION -> throw new ImageError("None of the devices support images.");
-            case CL10.CL_OUT_OF_RESOURCES, CL10.CL_OUT_OF_HOST_MEMORY -> throw new OutOfMemoryError("Not enough resources available to create OpenCL image.");
-        }
+        ErrorUtils.check(err.get(0), "clCreateImage");
         this.texture = null;
 
         final long tmp = handle;
 
         this.cleanable = GarbageCollector.INSTANCE.cleaner.register(this,
-            GarbageCollector.INSTANCE.deletionTask(() -> CL12.clReleaseMemObject(tmp))
+            () -> CL12.clReleaseMemObject(tmp)
         );
+        this.size = new Vector3L().set(
+                Math.max(1, query(CL10.CL_IMAGE_WIDTH)),
+                Math.max(1, query(CL10.CL_IMAGE_HEIGHT)),
+                Math.max(1, query(CL10.CL_IMAGE_DEPTH))
+        );
+        this.length = query(CL12.CL_IMAGE_ARRAY_SIZE);
+        this.elementSize = query(CL10.CL_IMAGE_ELEMENT_SIZE);
     }
 
     /**
@@ -148,29 +134,26 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
         Preconditions.checkArgument(memoryFlags.ordinal() < 3, "Flag %s is not allowed for GL buffers.", memoryFlags);
 
         this.texture = texture;
-        this.size = new Vector3L(texture.extentX(), texture.extentY(), texture.extentZ());
-        this.length = texture.layers();
         this.mipmaps = 0; // The selected GL level is exposed as a single OpenCL image.
 
         int[] err = new int[1];
 
         this.handle = CL12GL.clCreateFromGLTexture(Compute.instance().context, memoryFlags.flags, texture.type.glValue, mipLevel, texture.textureID, err);
 
-        switch (err[0]) {
-            case CL12GL.CL_INVALID_GL_OBJECT -> throw new IllegalArgumentException("Provided OpenGL texture is invalid.");
-            case CL10.CL_INVALID_VALUE -> throw new ImageError("Host memory pointer specified for image created from memory object.");
-            case CL12.CL_INVALID_IMAGE_SIZE -> throw new ImageError("Image dimensions exceed maximum permitted dimensions of the device.");
-            case CL12.CL_IMAGE_FORMAT_NOT_SUPPORTED -> throw new ImageError("Unsupported image format.");
-            case CL10.CL_MEM_OBJECT_ALLOCATION_FAILURE -> throw new ImageError("Failed to allocate memory for image.");
-            case CL10.CL_INVALID_OPERATION -> throw new ImageError("None of the devices support images.");
-            case CL10.CL_OUT_OF_RESOURCES, CL10.CL_OUT_OF_HOST_MEMORY -> throw new OutOfMemoryError("Not enough resources available to create OpenCL image.");
-        }
+        ErrorUtils.check(err[0], "clCreateFromGLTexture");
 
         final long tmp = handle;
 
         this.cleanable = GarbageCollector.INSTANCE.cleaner.register(this,
             () -> CL12.clReleaseMemObject(tmp)
         );
+        this.size = new Vector3L().set(
+                Math.max(1, query(CL10.CL_IMAGE_WIDTH)),
+                Math.max(1, query(CL10.CL_IMAGE_HEIGHT)),
+                Math.max(1, query(CL10.CL_IMAGE_DEPTH))
+        );
+        this.length = query(CL12.CL_IMAGE_ARRAY_SIZE);
+        this.elementSize = query(CL10.CL_IMAGE_ELEMENT_SIZE);
     }
 
     /**
@@ -213,7 +196,9 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @see com.cleanroommc.compute.cmd.ImageCommands#fill(MemoryStack, Image, Buffer, Object, Object, int, CommandQueue.Event...)
      * @author EΣrie
      */
-    public abstract <B extends java.nio.Buffer> long fill(MemoryStack stack, CommandQueue commandQueue, B color, CT from, CT size, int mipmap, CommandQueue.Event... dependencies);
+    public final <B extends java.nio.Buffer> long fill(MemoryStack stack, CommandQueue commandQueue, B color, CT from, CT size, int mipmap, CommandQueue.Event... dependencies) {
+        return fillRegion(stack, commandQueue, color, from, size, mipmap, dependencies);
+    }
     /**
      * <p>Fill a region of an OpenCL image with a colour.</p>
      * @param stack MemoryStack used for temporary native allocations.
@@ -227,7 +212,9 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @see com.cleanroommc.compute.cmd.ImageCommands#fill(MemoryStack, Image, int[], Object, Object, int, CommandQueue.Event...)
      * @author EΣrie
      */
-    public abstract long fill(MemoryStack stack, CommandQueue commandQueue, int [] color, CT from, CT size, int mipmap, CommandQueue.Event... dependencies);
+    public final long fill(MemoryStack stack, CommandQueue commandQueue, int [] color, CT from, CT size, int mipmap, CommandQueue.Event... dependencies) {
+        return fillRegion(stack, commandQueue, color, from, size, mipmap, dependencies);
+    }
     /**
      * <p>Fill a region of an OpenCL image with a colour.</p>
      * @param stack MemoryStack used for temporary native allocations.
@@ -241,7 +228,9 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @see com.cleanroommc.compute.cmd.ImageCommands#fill(MemoryStack, Image, float[], Object, Object, int, CommandQueue.Event...)
      * @author EΣrie
      */
-    public abstract long fill(MemoryStack stack, CommandQueue commandQueue, float [] color, CT from, CT size, int mipmap, CommandQueue.Event... dependencies);
+    public final long fill(MemoryStack stack, CommandQueue commandQueue, float [] color, CT from, CT size, int mipmap, CommandQueue.Event... dependencies) {
+        return fillRegion(stack, commandQueue, color, from, size, mipmap, dependencies);
+    }
     /**
      * <p>Fill a region of an OpenCL image with a colour.</p>
      * @param stack MemoryStack used for temporary native allocations.
@@ -308,9 +297,11 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @see com.cleanroommc.compute.cmd.ImageCommands#copy(MemoryStack, Image, Image, Object, int, Object, int, Object, CommandQueue.Event...)
      * @author EΣrie
      */
-    public abstract <CT2> long copy(MemoryStack stack, CommandQueue commandQueue, Image<CT2> destination,
+    public final <CT2> long copy(MemoryStack stack, CommandQueue commandQueue, Image<CT2> destination,
                                     CT from, int fromMipmap, CT2 to, int toMipmap,
-                                    CT2 size, CommandQueue.Event... dependencies);
+                                    CT2 size, CommandQueue.Event... dependencies) {
+        return copyRegion(stack, commandQueue, destination, from, fromMipmap, to, toMipmap, size, dependencies);
+    }
     /**
      * <p>Copy a region from one OpenCL image to another.</p>
      * @param stack MemoryStack used for temporary native allocations.
@@ -391,10 +382,12 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @see com.cleanroommc.compute.cmd.ImageCommands#read(MemoryStack, Image, Object, int, Object, long, long, java.nio.Buffer, boolean, CommandQueue.Event...)
      * @author EΣrie
      */
-    public abstract <B extends java.nio.Buffer> long read(MemoryStack stack, CommandQueue commandQueue,
+    public final <B extends java.nio.Buffer> long read(MemoryStack stack, CommandQueue commandQueue,
                                                           CT from, int mipmap, CT size,
                                                           long rowPitch, long slicePitch, B buffer,
-                                                          boolean blocking, CommandQueue.Event... dependencies);
+                                                          boolean blocking, CommandQueue.Event... dependencies) {
+        return transfer(stack, commandQueue, false, from, mipmap, size, rowPitch, slicePitch, buffer, blocking, dependencies);
+    }
     /**
      * <p>Read a region of an OpenCL image into a short array.</p>
      * @param stack MemoryStack used for temporary native allocations.
@@ -410,10 +403,12 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @see com.cleanroommc.compute.cmd.ImageCommands#read(MemoryStack, Image, Object, int, Object, long, long, java.nio.Buffer, boolean, CommandQueue.Event...)
      * @author EΣrie
      */
-    public abstract long read(MemoryStack stack, CommandQueue commandQueue,
+    public final long read(MemoryStack stack, CommandQueue commandQueue,
                               CT from, int mipmap, CT size,
                               long rowPitch, long slicePitch, short [] array,
-                              CommandQueue.Event... dependencies);
+                              CommandQueue.Event... dependencies) {
+        return transfer(stack, commandQueue, false, from, mipmap, size, rowPitch, slicePitch, array, true, dependencies);
+    }
     /**
      * <p>Read a region of an OpenCL image into an int array.</p>
      * @param stack MemoryStack used for temporary native allocations.
@@ -429,10 +424,12 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @see com.cleanroommc.compute.cmd.ImageCommands#read(MemoryStack, Image, Object, int, Object, long, long, java.nio.Buffer, boolean, CommandQueue.Event...)
      * @author EΣrie
      */
-    public abstract long read(MemoryStack stack, CommandQueue commandQueue,
+    public final long read(MemoryStack stack, CommandQueue commandQueue,
                               CT from, int mipmap, CT size,
                               long rowPitch, long slicePitch, int [] array,
-                              CommandQueue.Event... dependencies);
+                              CommandQueue.Event... dependencies) {
+        return transfer(stack, commandQueue, false, from, mipmap, size, rowPitch, slicePitch, array, true, dependencies);
+    }
     /**
      * <p>Read a region of an OpenCL image into a float array.</p>
      * @param stack MemoryStack used for temporary native allocations.
@@ -448,10 +445,12 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @see com.cleanroommc.compute.cmd.ImageCommands#read(MemoryStack, Image, Object, int, Object, long, long, java.nio.Buffer, boolean, CommandQueue.Event...)
      * @author EΣrie
      */
-    public abstract long read(MemoryStack stack, CommandQueue commandQueue,
+    public final long read(MemoryStack stack, CommandQueue commandQueue,
                               CT from, int mipmap, CT size,
                               long rowPitch, long slicePitch, float [] array,
-                              CommandQueue.Event... dependencies);
+                              CommandQueue.Event... dependencies) {
+        return transfer(stack, commandQueue, false, from, mipmap, size, rowPitch, slicePitch, array, true, dependencies);
+    }
     /**
      * <p>Read a region of an OpenCL image into a double array.</p>
      * @param stack MemoryStack used for temporary native allocations.
@@ -467,10 +466,12 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @see com.cleanroommc.compute.cmd.ImageCommands#read(MemoryStack, Image, Object, int, Object, long, long, java.nio.Buffer, boolean, CommandQueue.Event...)
      * @author EΣrie
      */
-    public abstract long read(MemoryStack stack, CommandQueue commandQueue,
+    public final long read(MemoryStack stack, CommandQueue commandQueue,
                               CT from, int mipmap, CT size,
                               long rowPitch, long slicePitch, double [] array,
-                              CommandQueue.Event... dependencies);
+                              CommandQueue.Event... dependencies) {
+        return transfer(stack, commandQueue, false, from, mipmap, size, rowPitch, slicePitch, array, true, dependencies);
+    }
     /**
      * <p>Read a region of an OpenCL image into a NIO buffer.</p>
      * @param stack MemoryStack used for temporary native allocations.
@@ -591,10 +592,12 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @see com.cleanroommc.compute.cmd.ImageCommands#write(MemoryStack, Image, Object, int, Object, long, long, java.nio.Buffer, boolean, CommandQueue.Event...)
      * @author EΣrie
      */
-    public abstract <B extends java.nio.Buffer> long write(MemoryStack stack, CommandQueue commandQueue,
+    public final <B extends java.nio.Buffer> long write(MemoryStack stack, CommandQueue commandQueue,
                                                            CT from, int mipmap, CT size,
                                                            long rowPitch, long slicePitch, B buffer,
-                                                           boolean blocking, CommandQueue.Event... dependencies);
+                                                           boolean blocking, CommandQueue.Event... dependencies) {
+        return transfer(stack, commandQueue, true, from, mipmap, size, rowPitch, slicePitch, buffer, blocking, dependencies);
+    }
     /**
      * <p>Write data from a short array to a region of an OpenCL image.</p>
      * @param stack MemoryStack used for temporary native allocations.
@@ -610,10 +613,12 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @see com.cleanroommc.compute.cmd.ImageCommands#write(MemoryStack, Image, Object, int, Object, long, long, short[], CommandQueue.Event...)
      * @author EΣrie
      */
-    public abstract long write(MemoryStack stack, CommandQueue commandQueue,
+    public final long write(MemoryStack stack, CommandQueue commandQueue,
                                CT from, int mipmap, CT size,
                                long rowPitch, long slicePitch, short [] array,
-                               CommandQueue.Event... dependencies);
+                               CommandQueue.Event... dependencies) {
+        return transfer(stack, commandQueue, true, from, mipmap, size, rowPitch, slicePitch, array, true, dependencies);
+    }
     /**
      * <p>Write data from an int array to a region of an OpenCL image.</p>
      * @param stack MemoryStack used for temporary native allocations.
@@ -629,10 +634,12 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @see com.cleanroommc.compute.cmd.ImageCommands#write(MemoryStack, Image, Object, int, Object, long, long, int[], CommandQueue.Event...)
      * @author EΣrie
      */
-    public abstract long write(MemoryStack stack, CommandQueue commandQueue,
+    public final long write(MemoryStack stack, CommandQueue commandQueue,
                                CT from, int mipmap, CT size,
                                long rowPitch, long slicePitch, int [] array,
-                               CommandQueue.Event... dependencies);
+                               CommandQueue.Event... dependencies) {
+        return transfer(stack, commandQueue, true, from, mipmap, size, rowPitch, slicePitch, array, true, dependencies);
+    }
     /**
      * <p>Write data from a float array to a region of an OpenCL image.</p>
      * @param stack MemoryStack used for temporary native allocations.
@@ -648,10 +655,12 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @see com.cleanroommc.compute.cmd.ImageCommands#write(MemoryStack, Image, Object, int, Object, long, long, float[], CommandQueue.Event...)
      * @author EΣrie
      */
-    public abstract long write(MemoryStack stack, CommandQueue commandQueue,
+    public final long write(MemoryStack stack, CommandQueue commandQueue,
                                CT from, int mipmap, CT size,
                                long rowPitch, long slicePitch, float [] array,
-                               CommandQueue.Event... dependencies);
+                               CommandQueue.Event... dependencies) {
+        return transfer(stack, commandQueue, true, from, mipmap, size, rowPitch, slicePitch, array, true, dependencies);
+    }
     /**
      * <p>Write data from a double array to a region of an OpenCL image.</p>
      * @param stack MemoryStack used for temporary native allocations.
@@ -667,10 +676,12 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
      * @see com.cleanroommc.compute.cmd.ImageCommands#write(MemoryStack, Image, Object, int, Object, long, long, double[], CommandQueue.Event...)
      * @author EΣrie
      */
-    public abstract long write(MemoryStack stack, CommandQueue commandQueue,
+    public final long write(MemoryStack stack, CommandQueue commandQueue,
                                CT from, int mipmap, CT size,
                                long rowPitch, long slicePitch, double [] array,
-                               CommandQueue.Event... dependencies);
+                               CommandQueue.Event... dependencies) {
+        return transfer(stack, commandQueue, true, from, mipmap, size, rowPitch, slicePitch, array, true, dependencies);
+    }
     /**
      * <p>Write data from a NIO buffer to a region of an OpenCL image.</p>
      * @param stack MemoryStack used for temporary native allocations.
@@ -791,39 +802,155 @@ public sealed abstract class Image<CT> extends SmartPointer permits Image1D, Ima
         return this.texture != null;
     }
 
-    protected static String imageTypeName(final long val) {
-        return switch((int) val) {
-            case CL12.CL_MEM_OBJECT_IMAGE1D -> "image1d";
-            case CL12.CL_MEM_OBJECT_IMAGE2D -> "image2d";
-            case CL12.CL_MEM_OBJECT_IMAGE3D -> "image3d";
-            case CL12.CL_MEM_OBJECT_IMAGE1D_BUFFER -> "image1d_buffer";
-            case CL12.CL_MEM_OBJECT_IMAGE1D_ARRAY -> "image1d_array";
-            case CL12.CL_MEM_OBJECT_IMAGE2D_ARRAY -> "image2d_array";
-            default -> "invalid";
-        };
+    private long fillRegion(MemoryStack stack, CommandQueue queue, Object color, CT from, CT size, int mipmap,
+                            CommandQueue.Event... dependencies) {
+        Preconditions.checkArgument(Commands.byteLength(color) >= 4 * Integer.BYTES, "A fill colour needs four components.");
+        checkRegion(from, size, mipmap);
+        return Commands.enqueue(stack, queue, "clEnqueueFillImage", glObjects(), null, dependencies, (frame, waitList, event) -> {
+            PointerBuffer origin = origin(frame, from, mipmap);
+            PointerBuffer region = frame.pointers(components(size, 1));
+            return switch (color) {
+                case ByteBuffer bytes -> CL12.clEnqueueFillImage(queue.commandQueue, handle, bytes, origin, region, waitList, event);
+                case IntBuffer ints -> CL12.clEnqueueFillImage(queue.commandQueue, handle, ints, origin, region, waitList, event);
+                case FloatBuffer floats -> CL12.clEnqueueFillImage(queue.commandQueue, handle, floats, origin, region, waitList, event);
+                case int[] ints -> CL12.clEnqueueFillImage(queue.commandQueue, handle, ints, origin, region, waitList, event);
+                case float[] floats -> CL12.clEnqueueFillImage(queue.commandQueue, handle, floats, origin, region, waitList, event);
+                default -> throw new IllegalArgumentException("Unsupported colour type: " + color.getClass());
+            };
+        });
     }
 
-    protected static <CT2> PointerBuffer getCoordinates(MemoryStack stack, CT2 vector, int mipmap) {
-        return switch(vector) {
-            case Long l -> stack.mallocPointer(3).put(l).put(mipmap).put(0).rewind();
-            case Vector2L v2 -> stack.mallocPointer(3).put(v2.x).put(v2.y).put(mipmap).rewind();
-            case Vector3L v3 -> {
-                PointerBuffer buffer = stack.mallocPointer(mipmap == 0 ? 3 : 4).put(v3.x).put(v3.y).put(v3.z);
-                if (mipmap != 0)
-                    buffer.put(mipmap);
-                yield buffer.rewind();
+    private <CT2> long copyRegion(MemoryStack stack, CommandQueue queue, Image<CT2> destination, CT from, int fromMipmap,
+                                  CT2 to, int toMipmap, CT2 size, CommandQueue.Event... dependencies) {
+        checkRegion(from, size, fromMipmap);
+        destination.checkRegion(to, size, toMipmap);
+        long[] glObjects = LongStream.concat(LongStream.of(glObjects()), LongStream.of(destination.glObjects())).distinct().toArray();
+        return Commands.enqueue(stack, queue, "clEnqueueCopyImage", glObjects, null, dependencies, (frame, waitList, event) ->
+                CL10.clEnqueueCopyImage(queue.commandQueue, handle, destination.handle, origin(frame, from, fromMipmap),
+                        origin(frame, to, toMipmap), frame.pointers(components(size, 1)), waitList, event));
+    }
+
+    private long transfer(MemoryStack stack, CommandQueue queue, boolean write, CT from, int mipmap, CT size,
+                          long rowPitch, long slicePitch, Object data, boolean blocking, CommandQueue.Event... dependencies) {
+        checkRegion(from, size, mipmap);
+        checkHostMemory(components(size, 1), rowPitch, slicePitch, Commands.byteLength(data));
+        long queueHandle = queue.commandQueue;
+        return Commands.enqueue(stack, queue, write ? "clEnqueueWriteImage" : "clEnqueueReadImage", glObjects(),
+                blocking ? null : data, dependencies, (frame, waitList, event) -> {
+            PointerBuffer origin = origin(frame, from, mipmap);
+            PointerBuffer region = frame.pointers(components(size, 1));
+            if (write) {
+                return switch (data) {
+                    case ByteBuffer bytes -> CL10.clEnqueueWriteImage(queueHandle, handle, blocking, origin, region, rowPitch, slicePitch, bytes, waitList, event);
+                    case ShortBuffer shorts -> CL10.clEnqueueWriteImage(queueHandle, handle, blocking, origin, region, rowPitch, slicePitch, shorts, waitList, event);
+                    case IntBuffer ints -> CL10.clEnqueueWriteImage(queueHandle, handle, blocking, origin, region, rowPitch, slicePitch, ints, waitList, event);
+                    case FloatBuffer floats -> CL10.clEnqueueWriteImage(queueHandle, handle, blocking, origin, region, rowPitch, slicePitch, floats, waitList, event);
+                    case DoubleBuffer doubles -> CL10.clEnqueueWriteImage(queueHandle, handle, blocking, origin, region, rowPitch, slicePitch, doubles, waitList, event);
+                    case short[] shorts -> CL10.clEnqueueWriteImage(queueHandle, handle, blocking, origin, region, rowPitch, slicePitch, shorts, waitList, event);
+                    case int[] ints -> CL10.clEnqueueWriteImage(queueHandle, handle, blocking, origin, region, rowPitch, slicePitch, ints, waitList, event);
+                    case float[] floats -> CL10.clEnqueueWriteImage(queueHandle, handle, blocking, origin, region, rowPitch, slicePitch, floats, waitList, event);
+                    case double[] doubles -> CL10.clEnqueueWriteImage(queueHandle, handle, blocking, origin, region, rowPitch, slicePitch, doubles, waitList, event);
+                    default -> throw new IllegalArgumentException("Unsupported data type: " + data.getClass());
+                };
             }
-            default -> throw new IllegalArgumentException("Provided parameter is not allowed.");
+            return switch (data) {
+                case ByteBuffer bytes -> CL10.clEnqueueReadImage(queueHandle, handle, blocking, origin, region, rowPitch, slicePitch, bytes, waitList, event);
+                case ShortBuffer shorts -> CL10.clEnqueueReadImage(queueHandle, handle, blocking, origin, region, rowPitch, slicePitch, shorts, waitList, event);
+                case IntBuffer ints -> CL10.clEnqueueReadImage(queueHandle, handle, blocking, origin, region, rowPitch, slicePitch, ints, waitList, event);
+                case FloatBuffer floats -> CL10.clEnqueueReadImage(queueHandle, handle, blocking, origin, region, rowPitch, slicePitch, floats, waitList, event);
+                case DoubleBuffer doubles -> CL10.clEnqueueReadImage(queueHandle, handle, blocking, origin, region, rowPitch, slicePitch, doubles, waitList, event);
+                case short[] shorts -> CL10.clEnqueueReadImage(queueHandle, handle, blocking, origin, region, rowPitch, slicePitch, shorts, waitList, event);
+                case int[] ints -> CL10.clEnqueueReadImage(queueHandle, handle, blocking, origin, region, rowPitch, slicePitch, ints, waitList, event);
+                case float[] floats -> CL10.clEnqueueReadImage(queueHandle, handle, blocking, origin, region, rowPitch, slicePitch, floats, waitList, event);
+                case double[] doubles -> CL10.clEnqueueReadImage(queueHandle, handle, blocking, origin, region, rowPitch, slicePitch, doubles, waitList, event);
+                default -> throw new IllegalArgumentException("Unsupported data type: " + data.getClass());
+            };
+        });
+    }
+
+    private void checkRegion(Object from, Object size, int mipmap) {
+        Preconditions.checkElementIndex(mipmap, Math.max(1, mipmaps), "mipmap");
+        long width = Math.max(1, this.size.x >> mipmap);
+        long height = Math.max(1, this.size.y >> mipmap);
+        long[] extent = switch (this) {
+            case Image1D ignored -> new long[]{width, 1, 1};
+            case Image1DArray ignored -> new long[]{width, length, 1};
+            case Image2D ignored -> new long[]{width, height, 1};
+            case Image2DArray ignored -> new long[]{width, height, length};
+            case Image3D ignored -> new long[]{width, height, Math.max(1, this.size.z >> mipmap)};
+        };
+        long[] origin = components(from, 0);
+        long[] region = components(size, 1);
+        for (int i = 0; i < extent.length; i++)
+            Preconditions.checkArgument(origin[i] >= 0 && region[i] > 0 && origin[i] <= extent[i] - region[i],
+                    "Region %s at %s does not fit mipmap %s of the image.", size, from, mipmap);
+    }
+
+    private void checkHostMemory(long[] region, long rowPitch, long slicePitch, long available) {
+        Preconditions.checkArgument(rowPitch >= 0 && slicePitch >= 0, "Pitches cannot be negative.");
+        long rowBytes = Math.multiplyExact(region[0], elementSize);
+        long row = rowPitch == 0 ? rowBytes : rowPitch;
+        long slice = slicePitch == 0 ? Math.multiplyExact(row, region[1]) : slicePitch;
+        if (this instanceof Image1DArray && slicePitch != 0) // The layers of a 1D array are slices
+            row = slicePitch;
+        long required = Math.addExact(rowBytes, Math.addExact(
+                Math.multiplyExact(region[1] - 1, row), Math.multiplyExact(region[2] - 1, slice)));
+        Preconditions.checkArgument(required <= available,
+                "The region needs %s bytes of host memory, got %s.", required, available);
+    }
+
+    private long[] glObjects() {
+        return isGLTexture() ? new long[]{handle} : new long[0];
+    }
+
+    private long query(int parameter) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            PointerBuffer result = stack.callocPointer(1);
+            ErrorUtils.check(CL10.clGetImageInfo(handle, parameter, result, null), "clGetImageInfo");
+            return result.get(0);
+        }
+    }
+
+    private static PointerBuffer origin(MemoryStack stack, Object from, int mipmap) {
+        long[] origin = Arrays.copyOf(components(from, 0), 4);
+        origin[switch (from) {
+            case Long ignored -> 1;
+            case Vector2L ignored -> 2;
+            default -> 3;
+        }] = mipmap;
+        return stack.pointers(origin);
+    }
+
+    private static long[] components(Object vector, long filler) {
+        return switch (vector) {
+            case Long x -> new long[]{x, filler, filler};
+            case Vector2L xy -> new long[]{xy.x, xy.y, filler};
+            case Vector3L xyz -> new long[]{xyz.x, xyz.y, xyz.z};
+            default -> throw new IllegalArgumentException("Not an image coordinate: " + vector);
         };
     }
 
-    protected static <CT2> PointerBuffer getRegion(MemoryStack stack, CT2 region) {
-        return switch(region) {
-            case Long l -> stack.mallocPointer(3).put(l).put(1).put(1).rewind();
-            case Vector2L v2 -> stack.mallocPointer(3).put(v2.x).put(v2.y).put(1).rewind();
-            case Vector3L v3 -> stack.mallocPointer(3).put(v3.x).put(v3.y).put(v3.z).rewind();
-            default -> throw new IllegalArgumentException("Provided parameter is not allowed.");
-        };
+    static Workaround describe(MemoryStack stack, BufferFlags memoryFlags, int type, long width, long height, long depth,
+                               int mipmaps, long arraySize, ChannelType channelType, ChannelOrder channelOrder,
+                               @Nullable ByteBuffer hostMemory) {
+        if (hostMemory != null) {
+            ErrorUtils.requireDirect(hostMemory);
+            long required = Math.multiplyExact(Math.multiplyExact(width * channelType.sizeof(channelOrder), Math.max(1, height)),
+                    Math.multiplyExact(Math.max(1, depth), Math.max(1, arraySize)));
+            Preconditions.checkArgument(hostMemory.remaining() >= required,
+                    "The image needs %s bytes of host memory, got %s.", required, hostMemory.remaining());
+        }
+        CLImageFormat format = CLImageFormat.calloc(stack)
+                .image_channel_data_type(channelType.type)
+                .image_channel_order(channelOrder.order);
+        CLImageDesc descriptor = CLImageDesc.calloc(stack)
+                .image_type(type)
+                .image_width(width)
+                .image_height(height)
+                .image_depth(depth)
+                .image_array_size(arraySize)
+                .num_mip_levels(mipmaps);
+        return new Workaround(stack, memoryFlags, format, descriptor, hostMemory);
     }
 
     /**

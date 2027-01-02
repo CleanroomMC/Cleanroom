@@ -1,7 +1,6 @@
 package com.cleanroommc.compute;
 
-import com.cleanroommc.compute.errors.InvalidPlatformError;
-import com.cleanroommc.compute.errors.UnavaliableDeviceError;
+import com.cleanroommc.compute.errors.ComputeException;
 import com.cleanroommc.compute.events.RegisterComputeProgramsEvent;
 import it.unimi.dsi.fastutil.PriorityQueue;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -45,10 +44,10 @@ public class ComputeSetup {
             LOGGER.info("Selecting OpenCL Platform");
             IntBuffer numPlatforms = stack.mallocInt(1);
             if (CL10.clGetPlatformIDs(null, numPlatforms) != CL10.CL_SUCCESS || numPlatforms.get(0) == 0)
-                throw new InvalidPlatformError("No OpenCL platform available.");
+                throw new ComputeException("No OpenCL platform available.");
             PointerBuffer platforms = stack.mallocPointer(numPlatforms.get(0));
             if (CL10.clGetPlatformIDs(platforms, numPlatforms) != CL10.CL_SUCCESS)
-                throw new InvalidPlatformError("Could not enumerate OpenCL platforms.");
+                throw new ComputeException("Could not enumerate OpenCL platforms.");
             PriorityQueue<Platform> platformSort = new ObjectHeapPriorityQueue<>(numPlatforms.get(0), Comparator.reverseOrder());
             IntBuffer count = stack.mallocInt(1);
             for (int i = 0; i < numPlatforms.get(0); i++) {
@@ -65,7 +64,7 @@ public class ComputeSetup {
                 ));
             }
             if (platformSort.isEmpty())
-                throw new UnavaliableDeviceError("No OpenCL devices available.");
+                throw new ComputeException("No OpenCL devices available.");
             Platform platform = platformSort.first();
             CLCapabilities platformCapabilities = CL.createPlatformCapabilities(platform.pointer);
             IntBuffer erret = stack.mallocInt(1);
@@ -135,11 +134,11 @@ public class ComputeSetup {
                 long type = platform.cuda ? CL10.CL_DEVICE_TYPE_GPU : CL10.CL_DEVICE_TYPE_DEFAULT;
                 if (platform.cuda) {
                     if (CL10.clGetDeviceIDs(platform.pointer, type, null, count) != CL10.CL_SUCCESS || count.get(0) == 0)
-                        throw new UnavaliableDeviceError("No OpenCL GPU available.");
+                        throw new ComputeException("No OpenCL GPU available.");
                     devices = stack.mallocPointer(count.get(0));
                 }
                 if (CL10.clGetDeviceIDs(platform.pointer, type, devices, (IntBuffer) null) != CL10.CL_SUCCESS)
-                    throw new UnavaliableDeviceError("Could not enumerate OpenCL devices.");
+                    throw new ComputeException("Could not enumerate OpenCL devices.");
             }
             LOGGER.info("Selected OpenCL platform: {}", platform.name.trim());
             List<Device> deviceArray = new ObjectArrayList<>(devices.capacity());
@@ -192,10 +191,10 @@ public class ComputeSetup {
                     stack.pointers(CL10.CL_CONTEXT_PLATFORM, platform.pointer, 0), devices, null, 0, erret);
             if (ctx == 0 || erret.get(0) != CL10.CL_SUCCESS) {
                 switch(erret.get(0)) {
-                    case CL10.CL_INVALID_PLATFORM -> throw new InvalidPlatformError(String.format("Platform %s is invalid.", platform.name));
-                    case CL10.CL_DEVICE_NOT_AVAILABLE -> throw new UnavaliableDeviceError("Device is not available.");
-                    case CL10.CL_OUT_OF_RESOURCES, CL10.CL_OUT_OF_HOST_MEMORY -> throw new OutOfMemoryError("Not enough resources available to create OpenCL context.");
-                    default -> throw new Error(String.format("Could not initialize OpenCL, error code %d", erret.get(0)));
+                    case CL10.CL_INVALID_PLATFORM -> throw new ComputeException(String.format("Platform %s is invalid.", platform.name));
+                    case CL10.CL_DEVICE_NOT_AVAILABLE -> throw new ComputeException("Device is not available.");
+                    case CL10.CL_OUT_OF_RESOURCES, CL10.CL_OUT_OF_HOST_MEMORY -> throw new ComputeException("Not enough resources available to create OpenCL context.");
+                    default -> throw new ComputeException(String.format("Could not initialize OpenCL, error code %d", erret.get(0)));
                 }
             }
             Compute.init(

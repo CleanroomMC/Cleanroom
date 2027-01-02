@@ -34,7 +34,7 @@ public final class KernelEventCommands {
                                final KernelParameterList arguments,
                                final long @Nullable [] workGroupOffsets,
                                final long [] workGroupSizes,
-                               final Event... dependencies) throws IllegalStateException {
+                               final Event... dependencies) {
         Preconditions.checkNotNull(kernel);
         Preconditions.checkNotNull(arguments);
         Preconditions.checkNotNull(workGroupSizes);
@@ -44,9 +44,7 @@ public final class KernelEventCommands {
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.kernels.dispatch(
+        Event next = queue.kernels.dispatch(
             event.stack,
             kernel,
             arguments,
@@ -54,10 +52,7 @@ public final class KernelEventCommands {
             workGroupSizes,
             dependencyEvents
         );
-
-
         return event.transferOwnership(next);
-
     }
 
     /**
@@ -72,7 +67,7 @@ public final class KernelEventCommands {
      */
     public Event dispatch(Kernel kernel,
                                final KernelParameterList arguments,
-                               final Event... dependencies) throws IllegalStateException {
+                               final Event... dependencies) {
         Preconditions.checkNotNull(kernel);
         Preconditions.checkNotNull(arguments);
 
@@ -81,16 +76,11 @@ public final class KernelEventCommands {
             "This Event has already transferred or released its MemoryStack."
         );
         Event[] dependencyEvents = event.dependencyEvents(dependencies);
-        Event next;
-
-        next = queue.kernels.dispatch(event.stack,
+        Event next = queue.kernels.dispatch(event.stack,
             kernel,
             arguments,
             dependencyEvents
         );
-
-
         return event.transferOwnership(next);
-
     }
 }

@@ -132,7 +132,7 @@ public class ImageTest {
                 case IMAGE_3D -> new Image3D(stack, BufferFlags.READ_WRITE,
                     shape.width, shape.height, shape.depth, 0, ChannelType.FLOAT, ChannelOrder.RGBA, null);
                 case IMAGE_1D_BUFFER -> new Image1DBuffer(stack, BufferFlags.READ_WRITE,
-                    shape.width, buffer, ChannelType.FLOAT, ChannelOrder.RGBA, null);
+                    shape.width, buffer, ChannelType.FLOAT, ChannelOrder.RGBA);
                 case IMAGE_1D_ARRAY -> new Image1DArray(stack, BufferFlags.READ_WRITE,
                     shape.width, 0, shape.height, ChannelType.FLOAT, ChannelOrder.RGBA, null);
                 case IMAGE_2D_ARRAY -> new Image2DArray(stack, BufferFlags.READ_WRITE,
@@ -151,7 +151,7 @@ public class ImageTest {
         try (MemoryStack stack = MemoryStack.stackPush();
              Buffer buffer = new Buffer(stack, 7 * 4 * Float.BYTES, BufferFlags.READ_WRITE);
              Image1DBuffer image = new Image1DBuffer(stack, BufferFlags.READ_WRITE,
-                     7, buffer, ChannelType.FLOAT, ChannelOrder.RGBA, null)) {
+                     7, buffer, ChannelType.FLOAT, ChannelOrder.RGBA)) {
             int[] type = new int[1];
             assertEquals(CL10.CL_SUCCESS, CL10.clGetMemObjectInfo(image.handle, CL10.CL_MEM_TYPE, type, null));
             assertEquals(CL12.CL_MEM_OBJECT_IMAGE1D_BUFFER, type[0]);

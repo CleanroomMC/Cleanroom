@@ -1,9 +1,9 @@
 package com.cleanroommc.compute;
 
+import com.cleanroommc.compute.utils.ErrorUtils;
 import com.cleanroommc.compute.cmd.CommandQueueDispatch;
 import com.cleanroommc.compute.programs.ComputeProgram;
 import com.cleanroommc.compute.programs.ProgramCacheIntegrityTable;
-import com.cleanroommc.kirino.utils.MinecraftResourceUtils;
 import com.google.common.graph.GraphBuilder;
 import com.google.common.graph.MutableGraph;
 import it.unimi.dsi.fastutil.Stack;
@@ -100,7 +100,6 @@ public class Compute {
         for (long library : libraries.values())
             CL10.clReleaseProgram(library);
         libraries.clear();
-        com.cleanroommc.compute.smrtptr.GarbageCollector.INSTANCE.deleteAllSweptObjects();
     }
 
     /**
@@ -205,11 +204,7 @@ public class Compute {
             String src = ComputeProgram.getResourceAsString(curr);
             Set<ResourceLocation> dependencies = ComputeProgram.getHeadersFromFile(src, curr);
             long program = CL10.clCreateProgramWithSource(Compute.instance().context, src, err_code);
-            switch (err_code.get(0)) {
-                case CL10.CL_INVALID_VALUE -> throw new NullPointerException(String.format("Source code of %s is null. ", curr));
-                case CL10.CL_OUT_OF_RESOURCES, CL10.CL_OUT_OF_HOST_MEMORY ->
-                    throw new OutOfMemoryError("Not enough resources available to create OpenCL program.");
-            }
+            ErrorUtils.check(err_code.get(0), "clCreateProgramWithSource");
             libraries.put(curr, program);
             dependencyGraph.addNode(curr);
             for (ResourceLocation dep : dependencies) {

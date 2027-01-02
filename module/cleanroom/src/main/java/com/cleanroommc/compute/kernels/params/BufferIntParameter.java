@@ -1,8 +1,8 @@
 package com.cleanroommc.compute.kernels.params;
 
-import com.cleanroommc.compute.errors.KernelError;
 import com.google.common.base.Preconditions;
 import org.lwjgl.opencl.CL10;
+import org.lwjgl.system.MemoryStack;
 
 import java.nio.IntBuffer;
 
@@ -22,7 +22,12 @@ record BufferIntParameter(IntBuffer value) implements KernelParameter {
 	}
 
 	@Override
-	public void bindParameter(long kernel, int index) throws KernelError, OutOfMemoryError {
-		handleKernelParamError(CL10.clSetKernelArg(kernel, index, value), index, value);
+	public void bindParameter(long kernel, int index) {
+		// OpenCL takes three-component vectors as four
+		try (MemoryStack stack = MemoryStack.stackPush()) {
+			IntBuffer copy = stack.mallocInt(value.remaining() == 3 ? 4 : value.remaining());
+			copy.put(0, value, value.position(), value.remaining());
+			handleKernelParamError(CL10.clSetKernelArg(kernel, index, copy), index, value);
+		}
 	}
 }

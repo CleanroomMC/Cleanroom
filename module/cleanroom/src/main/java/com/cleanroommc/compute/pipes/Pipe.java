@@ -1,12 +1,11 @@
 package com.cleanroommc.compute.pipes;
 
+import com.cleanroommc.compute.utils.ErrorUtils;
 import com.cleanroommc.compute.Compute;
-import com.cleanroommc.compute.errors.PipeError;
 import com.cleanroommc.compute.smrtptr.GarbageCollector;
 import com.cleanroommc.compute.types.OpenCLType;
 import com.cleanroommc.compute.smrtptr.SmartPointer;
 import com.google.common.base.Preconditions;
-import org.lwjgl.opencl.CL10;
 import org.lwjgl.opencl.CL20;
 
 import java.lang.ref.Cleaner;
@@ -69,15 +68,12 @@ public class Pipe extends SmartPointer {
                 CL20.CL_MEM_READ_WRITE | CL20.CL_MEM_HOST_NO_ACCESS,
                 packetSize, capacity, null, err);
 
-        switch(err[0]) {
-            case CL20.CL_MEM_OBJECT_ALLOCATION_FAILURE -> throw new PipeError("Failed to allocate pipe.");
-            case CL10.CL_OUT_OF_RESOURCES, CL10.CL_OUT_OF_HOST_MEMORY -> throw new OutOfMemoryError("Not enough resources available to create OpenCL pipe.");
-        }
+        ErrorUtils.check(err[0], "clCreatePipe");
 
         final long tmp = handle;
 
         this.cleanable = GarbageCollector.INSTANCE.cleaner.register(this,
-            GarbageCollector.INSTANCE.deletionTask(() -> CL20.clReleaseMemObject(tmp))
+            () -> CL20.clReleaseMemObject(tmp)
         );
     }
 

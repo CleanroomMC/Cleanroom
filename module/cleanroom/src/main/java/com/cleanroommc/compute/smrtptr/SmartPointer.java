@@ -1,14 +1,9 @@
 package com.cleanroommc.compute.smrtptr;
 
-import com.cleanroommc.compute.cmd.CommandQueue;
 
 import java.io.Closeable;
 import java.lang.ref.Cleaner;
-import java.lang.ref.WeakReference;
-import java.util.LinkedList;
-import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Smart Pointer class. Used to track references to OpenCL objects.
