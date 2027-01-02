@@ -128,7 +128,7 @@ tasks.withType(Checkstyle).configureEach {
 conventions {
     header {
         exclude(*unformatted, *builtin)
-        exclude 'com/cleanroommc/compute/**' // Has its own licence, see LICENSE.md there
+        exclude 'com/cleanroommc/cleanroom/compute/**' // Has its own licence, see LICENSE.md there
     }
 }
 

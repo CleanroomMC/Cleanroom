@@ -19,7 +19,7 @@
 
 package net.minecraftforge.common;
 
-import com.cleanroommc.compute.ComputeSetup;
+import com.cleanroommc.cleanroom.compute.ComputeSetup;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.biome.Biome;
 import static net.minecraftforge.common.config.Configuration.CATEGORY_CLIENT;

@@ -142,6 +142,9 @@
     - void biomeTweakerType(net.minecraft.world.biome.Biome, net.minecraftforge.common.BiomeDictionary$Type, boolean)
 ~ com.cleanroommc.cleanroom.compatibility.ModHooks$RecipesByOutput
     - net.minecraftforge.fml.common.LoaderState state()
+~ com.cleanroommc.cleanroom.compute.events.RegisterComputeProgramsEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
 ~ com.cleanroommc.cleanroom.discovery.ForgeAnnotations
     - void find(com.cleanroommc.cleanroom.discovery.ModSource, java.lang.String, java.util.function.Consumer)
     - void all(com.cleanroommc.cleanroom.discovery.ModSource, java.util.function.Consumer)
@@ -291,9 +294,6 @@
 ~ com.cleanroommc.cleanroom.util.Blackboard
     - com.cleanroommc.cleanroom.util.Blackboard$Key legacy(java.lang.String, java.lang.Class)
     - java.util.Map legacyView()
-~ com.cleanroommc.compute.events.RegisterComputeProgramsEvent
-    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
-    + implements com.cleanroommc.cleanroom.event.Event
 ~ com.cleanroommc.kirino.KirinoCommonCore
     - void identifyMods(java.util.List)
 ~ com.cleanroommc.kirino.mod.KirinoECSModContainer
