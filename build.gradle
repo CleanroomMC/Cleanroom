@@ -295,6 +295,7 @@ dependencies {
     bootLibrary 'org.lwjgl:lwjgl-openal'
     bootLibrary 'org.lwjgl:lwjgl-stb'
     bootLibrary 'org.lwjgl:lwjgl-sdl'
+    bootLibrary 'org.lwjgl:lwjgl-opencl' // OpenCL does not have natives
     // TODO
     compileOnly 'com.cleanroommc:lwjgly-spi:2.9.0'
     // merges into LWJGL 3's classes, so it lives on the same loader
