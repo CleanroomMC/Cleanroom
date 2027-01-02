@@ -20,7 +20,7 @@ public final class ErrorUtils {
     /**
      * @param status status an OpenCL call returned
      * @param operation name of that call
-     * @throws ComputeException if the status is anything but {@code CL_SUCCESS}
+     * @throws ComputeException if OpenCL reports an error
      */
     public static void check(int status, String operation) {
         if (status != CL10.CL_SUCCESS)

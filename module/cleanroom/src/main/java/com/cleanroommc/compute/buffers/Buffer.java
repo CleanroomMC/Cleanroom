@@ -484,9 +484,7 @@ public class Buffer extends SmartPointer {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
     public long write(MemoryStack stack, CommandQueue commandQueue,
@@ -518,10 +516,9 @@ public class Buffer extends SmartPointer {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      */
     public long write(MemoryStack stack, CommandQueue commandQueue,
                       double [] data,
@@ -552,9 +549,7 @@ public class Buffer extends SmartPointer {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
     public long write(MemoryStack stack, CommandQueue commandQueue, short [] data, long offset, CommandQueue.Event... events) {
@@ -584,9 +579,7 @@ public class Buffer extends SmartPointer {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
     public long write(MemoryStack stack, CommandQueue commandQueue, int [] data, long offset, CommandQueue.Event... events) {
@@ -618,9 +611,7 @@ public class Buffer extends SmartPointer {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
     public <B extends java.nio.Buffer> long write(
@@ -659,9 +650,7 @@ public class Buffer extends SmartPointer {
      * @throws IllegalArgumentException If the target buffer is too small,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support reading.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to read from to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
     public <B extends java.nio.Buffer> long read(
@@ -698,9 +687,7 @@ public class Buffer extends SmartPointer {
      * @throws IllegalArgumentException If the target array is too small,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support reading.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to read from the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
     public long read(MemoryStack stack, CommandQueue commandQueue, short [] target, long offset, CommandQueue.Event... events) {
@@ -730,9 +717,7 @@ public class Buffer extends SmartPointer {
      * @throws IllegalArgumentException If the target array is too small,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support reading.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to read from the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
     public long read(MemoryStack stack, CommandQueue commandQueue, int [] target, long offset, CommandQueue.Event... events) {
@@ -762,9 +747,7 @@ public class Buffer extends SmartPointer {
      * @throws IllegalArgumentException If the target array is too small,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support reading.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to read from the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
     public long read(MemoryStack stack, CommandQueue commandQueue, float [] target, long offset, CommandQueue.Event... events) {
@@ -794,9 +777,7 @@ public class Buffer extends SmartPointer {
      * @throws IllegalArgumentException If the target array is too small,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support reading.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to read from the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
     public long read(MemoryStack stack, CommandQueue commandQueue, double [] target, long offset, CommandQueue.Event... events) {

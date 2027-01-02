@@ -36,7 +36,7 @@ public final class CommandQueueDispatch implements Closeable {
      * @param mipmaps should the device support mipmapped images?
      * @param pipes should the device support pipes?
      * @return the CommandQueue
-     * @throws ComputeException if no device is found matching the given capabilities.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
     public synchronized CommandQueue dispatch(String name, boolean images, boolean mipmaps, boolean pipes) {

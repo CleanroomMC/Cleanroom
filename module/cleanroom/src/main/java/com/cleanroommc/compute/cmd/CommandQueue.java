@@ -37,8 +37,7 @@ public class CommandQueue extends SmartPointer {
      * @author EΣrie
      * @throws RuntimeException If the OpenCL context is invalid or,
      * the properties of the command queue are invalid or unsupported by the device.
-     * @throws ComputeException If the device is not available for the context.
-     * @throws ComputeException If there are not enough resources available to create the command queue.
+     * @throws ComputeException if OpenCL reports an error
      * @see CommandQueueDispatch#dispatch(String)
      * @see CommandQueueDispatch#dispatch(String, boolean, boolean, boolean)
      */

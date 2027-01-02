@@ -8,26 +8,26 @@
  * <p>
  *     The API relies on chained calls to the {@link com.cleanroommc.compute.cmd.CommandQueue CommandQueue} class.
  *     Other Memory objects such as {@link com.cleanroommc.compute.buffers.Buffer Buffers} and
- *     {@link com.cleanroommc.compute.images.Image Images} are instantiated outside the chains. <br/>
- *     Example: <pre>{@code
- *          Kernel kernel = Compute.instance().programs.get(new ResourceLocation("cleanroom:compute/example.cl")).kernel("example");
- *          CommandQueue queue = Compute.INSTANCE.queueDispatch.dispatch("example", true, false, true);
- *          Image2D img = new Image2D(queue, BufferFlags.READ_WRITE, 10, 10, 0, ChannelType.FLOAT, ChannelOrder.DEPTH, null);
- *          Buffer out = new Buffer(100 * 4, BufferFlags.WRITE_ONLY, BufferFlags.HOST_READ_ONLY);
- *          Pipe pipe = new Pipe(16, OpenCLPrimitive.FLOAT);
- *          float[] color = new float[] { .4f, 0.0f, 0.0f, 0.0f };
- *          float[] res = new float[100];
- *
- *          KernelParameterList paramList = new KernelParameterList(kernel);
- *          paramList.add(img);
- *          paramList.add(pipe);
- *          paramList.add(queue);
- *          paramList.add(out);
- *
- *          queue.images.fill(img, color, new Vector2L(0L,0L), new Vector2L(10L,10L))
- *              .next(kernel, paramList).read(out, res).execute();
- *     }</pre>
+ *     {@link com.cleanroommc.compute.images.Image Images} are instantiated outside the chains.
  * </p>
+ * <p>Register a program with {@link com.cleanroommc.compute.events.RegisterComputeProgramsEvent}, and check
+ * {@link com.cleanroommc.compute.Compute#isAvailable()} before using anything else, because many machines have no OpenCL.
+ * {@snippet :
+ * Kernel kernel = Compute.instance().programs.get(new ResourceLocation("examplemod", "example")).kernel("example");
+ * CommandQueue queue = Compute.instance().queueDispatch.dispatch("examplemod:example");
+ * float[] values = new float[100];
+ * try (Buffer buffer = new Buffer(values.length * Float.BYTES, BufferFlags.READ_WRITE)) {
+ *     KernelParameterList arguments = new KernelParameterList(kernel);
+ *     arguments.add(buffer);
+ *     queue.buffers.write(buffer, values)
+ *             .kernels.dispatch(kernel, arguments, null, new long[]{values.length})
+ *             .buffers.read(buffer, values).execute();
+ * }
+ * }
+ * <p>Objects shared with OpenGL work only when {@link com.cleanroommc.compute.Compute#glSharing} is true. Create them on
+ * the render thread, call {@code glFinish()} there before a command uses them, and call
+ * {@link com.cleanroommc.compute.cmd.CommandQueue.Event#execute() execute()} before OpenGL uses them again.
+ * <p>A queue may be used from any thread, but an event chain belongs to the thread that started it.
  */
 @NullMarked
 package com.cleanroommc.compute;

@@ -10,14 +10,6 @@
  *     The code can be said to use a river-like approach. Chains of queue operations are joined together into one
  *     and then executed. This applies to both kernel dispatching and writing and reading to images and buffers.
  * </p>
- * <p>
- *     Example code: <pre>{@code
- *          CommandQueue.Event wv1 = queue.bufferWrite(v1, 0, bv1);
- *          CommandQueue.Event wv2 = queue.bufferWrite(v2, 0, bv2);
- *          queue.dispatchKernel(kernel, paramList, null, new long[]{vals1.length, vals2.length}, wv1.eventID, wv2.eventID)
- *              .read(output, out).execute();
- *     }</pre>
- * </p>
  */
 @NullMarked
 package com.cleanroommc.compute.cmd;

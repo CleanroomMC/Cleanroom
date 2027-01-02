@@ -31,8 +31,7 @@ public sealed interface KernelParameter
      * The binding
      * @param kernel The kernel
      * @param index The index of this parameter
-     * @throws ComputeException Invalid kernel, argument index, argument value or memory object.
-     * @throws ComputeException Not enough resources available to bind kernel parameter.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
     void bindParameter(long kernel, int index) throws ComputeException, ComputeException;

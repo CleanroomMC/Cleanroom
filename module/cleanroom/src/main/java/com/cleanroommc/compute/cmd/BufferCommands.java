@@ -31,9 +31,7 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -59,9 +57,7 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -86,9 +82,7 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This is always a blocking write.
@@ -121,9 +115,7 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -156,9 +148,7 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This is always a blocking write.
@@ -185,9 +175,7 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -212,9 +200,7 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This is always a blocking write.
@@ -247,9 +233,7 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -284,9 +268,7 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
     public <B extends java.nio.Buffer> Event write(
@@ -318,9 +300,7 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This is always a blocking write.
@@ -349,9 +329,7 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This always writes at offset 0.
      */
@@ -378,9 +356,7 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -407,9 +383,7 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
     public <B extends java.nio.Buffer> Event write(
@@ -454,9 +428,7 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This is always a blocking write.
@@ -483,9 +455,7 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This always writes at offset 0.
      */
@@ -510,9 +480,7 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -537,9 +505,7 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This is always a blocking write.
@@ -566,9 +532,7 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -593,9 +557,7 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -627,9 +589,7 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -662,9 +622,7 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This is always a blocking write.
@@ -691,9 +649,7 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -718,9 +674,7 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -752,9 +706,7 @@ public final class BufferCommands {
      * @throws IllegalArgumentException If data is empty, an attempt to write data beyond the buffer's end is made,
      * the commandQueue has already been closed, or when there has been a negative value passed in events.
      * @throws IllegalStateException When the buffer does not support writing.
-     * @throws ComputeException Either when: this buffer is an invalid memory object, one or more events is invalid, or when
-     * the sub-buffer offset is misaligned.
-     * @throws ComputeException When there is not enough memory available to write to the buffer.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -786,8 +738,7 @@ public final class BufferCommands {
      * @throws NullPointerException If stack, buffer, or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws ComputeException If there are not enough resources available to perform the read.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -812,8 +763,7 @@ public final class BufferCommands {
      * @throws NullPointerException If stack, buffer, or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws ComputeException If there are not enough resources available to perform the read.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
@@ -838,8 +788,7 @@ public final class BufferCommands {
      * @throws NullPointerException If buffer or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws ComputeException If there are not enough resources available to perform the read.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -868,8 +817,7 @@ public final class BufferCommands {
      * @throws NullPointerException If buffer or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws ComputeException If there are not enough resources available to perform the read.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
@@ -900,8 +848,7 @@ public final class BufferCommands {
      * @throws NullPointerException If stack, buffer, or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws ComputeException If there are not enough resources available to perform the read.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -926,8 +873,7 @@ public final class BufferCommands {
      * @throws NullPointerException If stack, buffer, or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws ComputeException If there are not enough resources available to perform the read.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
@@ -952,8 +898,7 @@ public final class BufferCommands {
      * @throws NullPointerException If buffer or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws ComputeException If there are not enough resources available to perform the read.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -982,8 +927,7 @@ public final class BufferCommands {
      * @throws NullPointerException If buffer or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws ComputeException If there are not enough resources available to perform the read.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
@@ -1016,8 +960,7 @@ public final class BufferCommands {
      * @throws NullPointerException If stack, buffer, or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws ComputeException If there are not enough resources available to perform the read.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
     public <B extends java.nio.Buffer> Event read(
@@ -1051,8 +994,7 @@ public final class BufferCommands {
      * @throws NullPointerException If stack, buffer, or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws ComputeException If there are not enough resources available to perform the read.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -1079,8 +1021,7 @@ public final class BufferCommands {
      * @throws NullPointerException If stack, buffer, or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws ComputeException If there are not enough resources available to perform the read.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This operates at offset 0.
      */
@@ -1106,8 +1047,7 @@ public final class BufferCommands {
      * @throws NullPointerException If stack, buffer, or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws ComputeException If there are not enough resources available to perform the read.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
@@ -1134,8 +1074,7 @@ public final class BufferCommands {
      * @throws NullPointerException If buffer or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws ComputeException If there are not enough resources available to perform the read.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
     public <B extends java.nio.Buffer> Event read(
@@ -1180,8 +1119,7 @@ public final class BufferCommands {
      * @throws NullPointerException If buffer or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws ComputeException If there are not enough resources available to perform the read.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -1206,8 +1144,7 @@ public final class BufferCommands {
      * @throws NullPointerException If buffer or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws ComputeException If there are not enough resources available to perform the read.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This operates at offset 0.
      */
@@ -1231,8 +1168,7 @@ public final class BufferCommands {
      * @throws NullPointerException If buffer or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws ComputeException If there are not enough resources available to perform the read.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
@@ -1257,8 +1193,7 @@ public final class BufferCommands {
      * @throws NullPointerException If stack, buffer, or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws ComputeException If there are not enough resources available to perform the read.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -1283,8 +1218,7 @@ public final class BufferCommands {
      * @throws NullPointerException If stack, buffer, or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws ComputeException If there are not enough resources available to perform the read.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
@@ -1309,8 +1243,7 @@ public final class BufferCommands {
      * @throws NullPointerException If buffer or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws ComputeException If there are not enough resources available to perform the read.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -1339,8 +1272,7 @@ public final class BufferCommands {
      * @throws NullPointerException If buffer or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws ComputeException If there are not enough resources available to perform the read.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
@@ -1371,8 +1303,7 @@ public final class BufferCommands {
      * @throws NullPointerException If stack, buffer, or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws ComputeException If there are not enough resources available to perform the read.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -1397,8 +1328,7 @@ public final class BufferCommands {
      * @throws NullPointerException If stack, buffer, or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws ComputeException If there are not enough resources available to perform the read.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.
@@ -1423,8 +1353,7 @@ public final class BufferCommands {
      * @throws NullPointerException If buffer or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws ComputeException If there are not enough resources available to perform the read.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      */
@@ -1453,8 +1382,7 @@ public final class BufferCommands {
      * @throws NullPointerException If buffer or target is null.
      * @throws IllegalArgumentException If the target is empty, the read exceeds the buffer, the command queue is closed, or an event ID is negative.
      * @throws IllegalStateException If the buffer does not support reading.
-     * @throws ComputeException If the buffer or one of the events is invalid, or the sub-buffer offset is misaligned.
-     * @throws ComputeException If there are not enough resources available to perform the read.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      * @apiNote This is always a blocking operation.
      * @apiNote This operates at offset 0.

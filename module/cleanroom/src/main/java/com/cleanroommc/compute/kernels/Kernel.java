@@ -47,9 +47,9 @@ public record Kernel(long kernel, int argumentCount, ImmutableMap<String, OpenCL
      * @param meta Kernel metadata
      * @return Kernel handle
      * @throws CompilationException Program has not been compiled properly.
-     * @throws ComputeException Kernel does not exist in the program, or the kernal has different definitions on different devices.
+     * @throws ComputeException if OpenCL reports an error
      * @throws NullPointerException Kernel name is null for the program.
-     * @throws ComputeException Not enough resources available to create OpenCL kernel.
+     * @throws ComputeException if OpenCL reports an error
      * @author EΣrie
      */
     private static long createKernel(long program, KernelMetadata meta) {
@@ -73,8 +73,7 @@ public record Kernel(long kernel, int argumentCount, ImmutableMap<String, OpenCL
      * @throws NullPointerException If arguments or workGroupSizes is null.
      * @throws IllegalArgumentException If the kernel requires images, mipmaps, or pipes, but the device does not support them.
      * Also when the number of workGroupSizes is not equal to the number of dimensions of the NDRange.
-     * @throws ComputeException If the kernel arguments, work group dimensions, work group size, or offsets are invalid.
-     * @throws ComputeException Not enough resources available to invoke OpenCL kernel.
+     * @throws ComputeException if OpenCL reports an error
      */
     public long invoke(MemoryStack stack, CommandQueue commandQueue, long device,
                        final KernelParameterList arguments,
@@ -106,8 +105,7 @@ public record Kernel(long kernel, int argumentCount, ImmutableMap<String, OpenCL
      * @throws NullPointerException If arguments are null.
      * @throws IllegalStateException If the kernel is not a task.
      * @throws IllegalArgumentException If the kernel requires images, mipmaps, or pipes, but the device does not support them.
-     * @throws ComputeException If the kernel arguments are invalid.
-     * @throws ComputeException Not enough resources available to invoke OpenCL kernel.
+     * @throws ComputeException if OpenCL reports an error
      */
     public long invoke(MemoryStack stack, CommandQueue commandQueue, long device,
                        final KernelParameterList arguments,
