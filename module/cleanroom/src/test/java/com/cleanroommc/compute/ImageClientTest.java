@@ -3,7 +3,6 @@ package com.cleanroommc.compute;
 import com.cleanroommc.compute.buffers.BufferFlags;
 import com.cleanroommc.compute.cmd.CommandQueue;
 import com.cleanroommc.compute.images.*;
-import com.cleanroommc.kirino.gl.GLResourceManager;
 import com.cleanroommc.kirino.gl.texture.GLTexture;
 import com.cleanroommc.test.kirino.gl.ext.GLTestExtension;
 import net.minecraftforge.fml.common.registry.ForgeTestRunner;
@@ -49,7 +48,7 @@ public class ImageClientTest {
             try {
                 image.close();
             } finally {
-                GLResourceManager.disposeEarly(texture);
+                texture.disposeManually();
             }
         }
     }
@@ -84,7 +83,7 @@ public class ImageClientTest {
             };
             return new SharedImage(texture, image);
         } catch (Throwable e) {
-            GLResourceManager.disposeEarly(texture);
+            texture.disposeManually();
             throw e;
         }
     }

@@ -5,7 +5,6 @@ import com.cleanroommc.compute.buffers.BufferFlags;
 import com.cleanroommc.compute.kernels.Kernel;
 import com.cleanroommc.compute.kernels.params.KernelParameterList;
 import com.cleanroommc.compute.pipes.Pipe;
-import com.cleanroommc.kirino.gl.GLResourceManager;
 import com.cleanroommc.kirino.gl.buffer.GLBuffer;
 import com.cleanroommc.test.kirino.gl.ext.GLTestExtension;
 import net.minecraftforge.fml.common.registry.ForgeTestRunner;
@@ -60,7 +59,7 @@ public class PipeClientTest extends PipeTestCases {
                     assertEquals(i * 17 - 3, result.get(i));
             }
         } finally {
-            GLResourceManager.disposeEarly(storage);
+            storage.disposeManually();
         }
     }
 }
