@@ -31,7 +31,7 @@ public class KernelTest {
 
     @BeforeAll
     public static void setup() throws Exception {
-        queue = Compute.instance().queueDispatch.dispatch("queue");
+        queue = Compute.instance().createQueue();
         Compute.instance().registerProgram(new ResourceLocation("cleanroom", "program"));
         Compute.instance().compilePrograms();
         program = Compute.instance().programs.get(new ResourceLocation("cleanroom", "program"));

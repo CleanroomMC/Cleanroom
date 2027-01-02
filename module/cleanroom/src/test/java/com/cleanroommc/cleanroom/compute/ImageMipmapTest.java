@@ -45,7 +45,7 @@ public class ImageMipmapTest {
     public static void setup() {
         assumeTrue(Compute.isAvailable(), "OpenCL is unavailable.");
         assumeTrue(Compute.instance().supportsMipmaps, "cl_khr_mipmap_image is unavailable.");
-        queue = Compute.instance().queueDispatch.dispatch("mipmap_test", true, true, false);
+        queue = Compute.instance().createQueue(true, true, false);
     }
 
     @AfterAll

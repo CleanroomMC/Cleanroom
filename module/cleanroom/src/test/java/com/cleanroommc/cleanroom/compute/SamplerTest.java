@@ -43,7 +43,7 @@ public class SamplerTest {
     public static void setup() {
         assumeTrue(Compute.isAvailable(), "OpenCL is unavailable.");
         assumeTrue(Compute.instance().supportsImages, "Images are not supported.");
-        queue = Compute.instance().queueDispatch.dispatch("sampler_test", true, false, false);
+        queue = Compute.instance().createQueue(true, false, false);
         ResourceLocation location = new ResourceLocation("cleanroom", "sampler_test");
         Compute.instance().registerProgram(location);
         Compute.instance().compilePrograms();

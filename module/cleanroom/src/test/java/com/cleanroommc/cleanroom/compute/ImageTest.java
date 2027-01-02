@@ -49,7 +49,7 @@ public class ImageTest {
     public static void setup() {
         assumeTrue(Compute.isAvailable(), "OpenCL is unavailable.");
         assumeTrue(Compute.instance().supportsImages, "Images are not supported.");
-        queue = Compute.instance().queueDispatch.dispatch("image_test", true, false, false);
+        queue = Compute.instance().createQueue(true, false, false);
     }
 
     @AfterAll

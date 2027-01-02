@@ -1,6 +1,7 @@
 package com.cleanroommc.cleanroom.compute;
 
-import com.cleanroommc.cleanroom.compute.cmd.CommandQueueDispatch;
+import com.cleanroommc.cleanroom.compute.cmd.CommandQueue;
+import com.cleanroommc.cleanroom.compute.errors.ComputeException;
 import com.cleanroommc.cleanroom.compute.programs.ComputeProgram;
 import com.cleanroommc.cleanroom.compute.programs.ProgramHeaders;
 
@@ -18,6 +19,7 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Hub of the API.
@@ -53,10 +55,7 @@ public final class Compute {
      * Programs that compiled, by the location they were registered with. Read-only.
      */
     public final Map<ResourceLocation, ComputeProgram> programs = Collections.unmodifiableMap(compiled);
-    /**
-     * Used for dispatching queues.
-     */
-    public final CommandQueueDispatch queueDispatch = new CommandQueueDispatch();
+    private final AtomicInteger nextDevice = new AtomicInteger();
 
     /**
      * Is there a device that supports images?
@@ -121,11 +120,10 @@ public final class Compute {
     }
 
     /**
-     * Releases the shared queues, the programs and the context. Objects that mods created stay theirs to close.
+     * Releases the programs and the context. Objects that mods created stay theirs to close.
      */
     void close() {
         INSTANCE = null;
-        queueDispatch.close();
         compiled.values().forEach(ComputeProgram::close);
         compiled.clear();
         CL10.clReleaseContext(context);
@@ -139,6 +137,34 @@ public final class Compute {
             throw new IllegalStateException("OpenCL is not available, check Compute.isAvailable() first.");
         }
         return INSTANCE;
+    }
+
+    /**
+     * @return a new queue on any device, which the caller owns and closes
+     */
+    public CommandQueue createQueue() {
+        return createQueue(false, false, false);
+    }
+
+    /**
+     * Creates a queue on a device that has the given features. Calls take turns between the devices that do.
+     *
+     * @param images should the device support images?
+     * @param mipmaps should the device support mipmapped images?
+     * @param pipes should the device support pipes?
+     * @return a new queue, which the caller owns and closes
+     * @throws ComputeException if no device has the features, or OpenCL reports an error
+     */
+    public CommandQueue createQueue(boolean images, boolean mipmaps, boolean pipes) {
+        Device[] matching = Arrays.stream(devices)
+                .filter(device -> (!images || device.supportsImages())
+                        && (!mipmaps || device.supportsMipmaps())
+                        && (!pipes || device.supportsPipes()))
+                .toArray(Device[]::new);
+        if (matching.length == 0) {
+            throw new ComputeException("No device found matching requirements.");
+        }
+        return new CommandQueue(matching[Math.floorMod(nextDevice.getAndIncrement(), matching.length)]);
     }
 
     void registerProgram(ResourceLocation location) {

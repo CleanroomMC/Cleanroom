@@ -33,7 +33,7 @@ public class ImageClientTest {
     public static void setup() {
         assumeTrue(Compute.isAvailable(), "OpenCL/OpenGL sharing is unavailable.");
         assumeTrue(Compute.instance().supportsImages, "Images are not supported.");
-        queue = Compute.instance().queueDispatch.dispatch("image_test", true, false, false);
+        queue = Compute.instance().createQueue(true, false, false);
     }
 
     @ParameterizedTest

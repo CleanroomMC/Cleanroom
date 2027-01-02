@@ -39,7 +39,7 @@ class CommandTest {
 
     @Test
     void dependencyStaysUsable() {
-        CommandQueue queue = Compute.instance().queueDispatch.dispatch("dependency");
+        CommandQueue queue = Compute.instance().createQueue();
         try (Buffer buffer = new Buffer(4, BufferFlags.READ_WRITE)) {
             int[] first = new int[1];
             int[] second = new int[1];
@@ -55,7 +55,7 @@ class CommandTest {
 
     @Test
     void dispatchesMoreItemsThanOneWorkGroupHolds() {
-        CommandQueue queue = Compute.instance().queueDispatch.dispatch("large");
+        CommandQueue queue = Compute.instance().createQueue();
         int items = 1 << 20;
         float[] result = new float[items];
         try (Buffer buffer = new Buffer((long) items * Float.BYTES, BufferFlags.READ_WRITE)) {
@@ -76,7 +76,7 @@ class CommandTest {
 
     @Test
     void failedCommandReportsItsStatus() {
-        CommandQueue queue = Compute.instance().queueDispatch.dispatch("failure");
+        CommandQueue queue = Compute.instance().createQueue();
         Kernel kernel = kernel();
         try (Buffer buffer = new Buffer(4, BufferFlags.READ_WRITE); MemoryStack stack = MemoryStack.stackPush()) {
             KernelParameterList parameters = new KernelParameterList(kernel);
@@ -94,7 +94,7 @@ class CommandTest {
 
     @Test
     void rejectsHostMemoryTheDriverWouldOverrun() {
-        CommandQueue queue = Compute.instance().queueDispatch.dispatch("host");
+        CommandQueue queue = Compute.instance().createQueue();
         Vector2L origin = new Vector2L(0, 0);
         Vector2L size = new Vector2L(4, 4);
         try (MemoryStack stack = MemoryStack.stackPush(); Image2D image = new Image2D(stack, BufferFlags.READ_WRITE, 4,

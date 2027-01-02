@@ -1,6 +1,7 @@
 package com.cleanroommc.cleanroom.compute.cmd;
 
 import com.cleanroommc.cleanroom.compute.Compute;
+import com.cleanroommc.cleanroom.compute.Device;
 import com.cleanroommc.cleanroom.compute.errors.ComputeException;
 import com.cleanroommc.cleanroom.compute.smrtptr.GarbageCollector;
 import com.cleanroommc.cleanroom.compute.smrtptr.SmartPointer;
@@ -44,14 +45,14 @@ public class CommandQueue extends SmartPointer {
      * @throws RuntimeException If the OpenCL context is invalid or,
      * the properties of the command queue are invalid or unsupported by the device.
      * @throws ComputeException if OpenCL reports an error
-     * @see CommandQueueDispatch#dispatch(String)
-     * @see CommandQueueDispatch#dispatch(String, boolean, boolean, boolean)
+     * @see Compute#createQueue()
+     * @see Compute#createQueue(boolean, boolean, boolean)
      */
-    CommandQueue(long device) {
+    public CommandQueue(Device device) {
         super();
         int[] err = new int[1];
-        commandQueue = CL10.clCreateCommandQueue(Compute.instance().context, device, 0, err);
-        this.device = device;
+        commandQueue = CL10.clCreateCommandQueue(Compute.instance().context, device.handle(), 0, err);
+        this.device = device.handle();
         ErrorUtils.check(err[0], "clCreateCommandQueue");
 
         final long tmp = commandQueue;

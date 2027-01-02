@@ -67,7 +67,7 @@ public class ComputeAPITest {
                 .registerProgram(new ResourceLocation("cleanroom", "program"))).doesNotThrowAnyException();
         assertThatCode(() -> Compute.instance().compilePrograms()).doesNotThrowAnyException();
         AtomicReference<CommandQueue> tmp = new AtomicReference<>();
-        assertThatCode(() -> tmp.set(Compute.instance().queueDispatch.dispatch("queue"))).doesNotThrowAnyException();
+        assertThatCode(() -> tmp.set(Compute.instance().createQueue())).doesNotThrowAnyException();
         CommandQueue queue = tmp.get();
         assertThat(queue).isNotNull();
         assertThatCode(queue::close).doesNotThrowAnyException();

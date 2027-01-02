@@ -30,7 +30,7 @@ public class BufferTransferTest {
     @BeforeAll
     public static void setup() {
         assumeTrue(Compute.isAvailable(), "OpenCL is unavailable.");
-        queue = Compute.instance().queueDispatch.dispatch("buffer_transfer_test");
+        queue = Compute.instance().createQueue();
     }
 
     @AfterAll

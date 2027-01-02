@@ -14,9 +14,9 @@
  * {@link com.cleanroommc.cleanroom.compute.Compute#isAvailable()} before using anything else, because many machines have no OpenCL.
  * {@snippet :
  * Kernel kernel = Compute.instance().programs.get(new ResourceLocation("examplemod", "example")).kernel("example");
- * CommandQueue queue = Compute.instance().queueDispatch.dispatch("examplemod:example");
  * float[] values = new float[100];
- * try (Buffer buffer = new Buffer(values.length * Float.BYTES, BufferFlags.READ_WRITE)) {
+ * try (CommandQueue queue = Compute.instance().createQueue();
+ *      Buffer buffer = new Buffer(values.length * Float.BYTES, BufferFlags.READ_WRITE)) {
  *     KernelParameterList arguments = new KernelParameterList(kernel);
  *     arguments.add(buffer);
  *     queue.buffers.write(buffer, values)
@@ -27,6 +27,7 @@
  * <p>Objects shared with OpenGL work only when {@link com.cleanroommc.cleanroom.compute.Compute#glSharing} is true. Create them on
  * the render thread, call {@code glFinish()} there before a command uses them, and call
  * {@link com.cleanroommc.cleanroom.compute.cmd.CommandQueue.Event#execute() execute()} before OpenGL uses them again.
+ * <p>A mod creates its own queues, and keeps one as long as it has work for it.
  * <p>A queue may be used from any thread, but an event chain belongs to the thread that started it.
  */
 @NullMarked package com.cleanroommc.cleanroom.compute;

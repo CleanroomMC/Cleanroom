@@ -2,9 +2,9 @@
  * <p>Command queue API</p>
  * <p>
  *     This is the heart of the API, it's where every OpenCL computation is scheduled to be executed.
- *     {@link com.cleanroommc.cleanroom.compute.cmd.CommandQueue} is at the centre, but it is not instantiated directly,
- *     instead, {@link com.cleanroommc.cleanroom.compute.cmd.CommandQueueDispatch} should be used instead, as it allows
- *     for the selection of device features one might need for their OpenCL goals.
+ *     Create a {@link com.cleanroommc.cleanroom.compute.cmd.CommandQueue} with
+ *     {@link com.cleanroommc.cleanroom.compute.Compute#createQueue(boolean, boolean, boolean)}, which picks a device that
+ *     has the features you need.
  * </p>
  * <p>
  *     The code can be said to use a river-like approach. Chains of queue operations are joined together into one

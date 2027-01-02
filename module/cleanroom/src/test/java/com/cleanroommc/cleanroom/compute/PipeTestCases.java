@@ -34,7 +34,7 @@ public abstract class PipeTestCases {
     public static void setup() {
         assumeTrue(Compute.isAvailable(), "OpenCL is unavailable.");
         assumeTrue(Compute.instance().supportsPipes, "Pipes are not supported.");
-        queue = Compute.instance().queueDispatch.dispatch("pipe_test", false, false, true);
+        queue = Compute.instance().createQueue(false, false, true);
         try (MemoryStack stack = MemoryStack.stackPush()) {
             var handle = stack.mallocPointer(1);
             assertThat(CL10.clGetCommandQueueInfo(queue.commandQueue, CL10.CL_QUEUE_DEVICE, handle,
