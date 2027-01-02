@@ -304,26 +304,22 @@ public final class ComputeSetup {
                 return;
             }
             case LINUX, FREEBSD -> {
-                ctx = GLX.glXGetCurrentContext();
-                if (ctx == 0) {
-                    ctx = SDLVideo.SDL_GL_GetCurrentContext();
-                    if (ctx == 0) {
-                        throw new IllegalStateException("This machine failed to acquire a video context for both X11 "
-                                        + "(GLX/EGL) & Wayland (EGL).");
-                    }
+                // GLX answers for an EGL context too on NVIDIA, and then fails without an X server
+                display = SDLVideo.SDL_EGL_GetCurrentDisplay();
+                if (display != 0) {
                     // NVIDIA accepts the EGL context, then crashes inside the driver on the first shared object
                     if (nvidia) {
                         throw new IllegalStateException("NVIDIA cannot share an EGL context.");
                     }
-                    display = SDLVideo.SDL_EGL_GetCurrentDisplay();
-                    if (display == 0) {
-                        throw new IllegalStateException("Can't acquire EGL display.");
-                    }
                     properties.put(KHRGLSharing.CL_GL_CONTEXT_KHR);
-                    properties.put(ctx);
+                    properties.put(gameContext(SDLVideo.SDL_GL_GetCurrentContext()));
                     properties.put(KHRGLSharing.CL_EGL_DISPLAY_KHR);
                     properties.put(display);
                     return;
+                }
+                ctx = GLX.glXGetCurrentContext();
+                if (ctx == 0) {
+                    throw new IllegalStateException("Can't acquire GLX context.");
                 }
                 ctx = gameContext(ctx);
                 display = GLX12.glXGetCurrentDisplay();
