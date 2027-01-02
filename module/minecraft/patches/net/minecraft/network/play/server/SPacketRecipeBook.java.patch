@@ -1,0 +1,70 @@
+--- original/net/minecraft/network/play/server/SPacketRecipeBook.java
++++ modified/net/minecraft/network/play/server/SPacketRecipeBook.java
+@@ -1,9 +1,7 @@
+ package net.minecraft.network.play.server;
+ 
+-import com.google.common.collect.Lists;
+ import java.io.IOException;
+ import java.util.List;
+-import net.minecraft.item.crafting.CraftingManager;
+ import net.minecraft.item.crafting.IRecipe;
+ import net.minecraft.network.Packet;
+ import net.minecraft.network.PacketBuffer;
+@@ -32,54 +30,16 @@
+     }
+ 
+     /** Passes this Packet on to the NetHandler for processing. */
+-    public void processPacket(INetHandlerPlayClient handler) {
+-        handler.handleRecipeBook(this);
+-    }
++    public void processPacket(INetHandlerPlayClient handler) {}
+ 
+     /** Reads the raw packet data from the data stream. */
+     @Override
+-    public void readPacketData(PacketBuffer buf) throws IOException {
+-        this.state = buf.readEnumValue(SPacketRecipeBook.State.class);
+-        this.guiOpen = buf.readBoolean();
+-        this.filteringCraftable = buf.readBoolean();
+-        int i = buf.readVarInt();
+-        this.recipes = Lists.newArrayList();
++    public void readPacketData(PacketBuffer buf) throws IOException {}
+ 
+-        for (int j = 0; j < i; j++) {
+-            this.recipes.add(CraftingManager.getRecipeById(buf.readVarInt()));
+-        }
+-
+-        if (this.state == SPacketRecipeBook.State.INIT) {
+-            i = buf.readVarInt();
+-            this.displayedRecipes = Lists.newArrayList();
+-
+-            for (int k = 0; k < i; k++) {
+-                this.displayedRecipes.add(CraftingManager.getRecipeById(buf.readVarInt()));
+-            }
+-        }
+-    }
+-
+     /** Writes the raw packet data to the data stream. */
+     @Override
+-    public void writePacketData(PacketBuffer buf) throws IOException {
+-        buf.writeEnumValue(this.state);
+-        buf.writeBoolean(this.guiOpen);
+-        buf.writeBoolean(this.filteringCraftable);
+-        buf.writeVarInt(this.recipes.size());
++    public void writePacketData(PacketBuffer buf) throws IOException {}
+ 
+-        for (IRecipe irecipe : this.recipes) {
+-            buf.writeVarInt(CraftingManager.getIDForRecipe(irecipe));
+-        }
+-
+-        if (this.state == SPacketRecipeBook.State.INIT) {
+-            buf.writeVarInt(this.displayedRecipes.size());
+-
+-            for (IRecipe irecipe1 : this.displayedRecipes) {
+-                buf.writeVarInt(CraftingManager.getIDForRecipe(irecipe1));
+-            }
+-        }
+-    }
+-
+     @SideOnly(Side.CLIENT)
+     public List<IRecipe> getRecipes() {
+         return this.recipes;

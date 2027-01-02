@@ -65,24 +65,24 @@
                  this.setDead();
              }
          }
-@@ -208,6 +214,8 @@
- 
-                 if (itemstack1.getCount() + itemstack.getCount() > itemstack1.getMaxStackSize()) {
+@@ -192,6 +198,8 @@
+                     return other.combineItems(this);
+                 } else if (itemstack1.getCount() + itemstack.getCount() > itemstack1.getMaxStackSize()) {
                      return false;
 +                } else if (!itemstack.areCapsCompatible(itemstack1)) {
 +                    return false;
-                 }
- 
-                 itemstack1.grow(itemstack.getCount());
-@@ -254,6 +262,7 @@
+                 } else {
+                     itemstack1.grow(itemstack.getCount());
+                     other.pickupDelay = Math.max(other.pickupDelay, this.pickupDelay);
+@@ -238,6 +246,7 @@
      /** Called when the entity is attacked. */
      @Override
      public boolean attackEntityFrom(DamageSource source, float amount) {
 +        if (this.world.isRemote || this.isDead) return false; //Forge: Fixes MC-53850
          if (this.isEntityInvulnerable(source)) {
              return false;
-         }
-@@ -281,6 +290,8 @@
+         } else if (!this.getItem().isEmpty() && this.getItem().getItem() == Items.NETHER_STAR && source.isExplosion()) {
+@@ -263,6 +272,8 @@
          compound.setShort("Health", (short)this.health);
          compound.setShort("Age", (short)this.age);
          compound.setShort("PickupDelay", (short)this.pickupDelay);
@@ -91,7 +91,7 @@
          if (this.getThrower() != null) {
              compound.setString("Thrower", this.thrower);
          }
-@@ -316,20 +327,28 @@
+@@ -298,20 +309,28 @@
          if (this.getItem().isEmpty()) {
              this.setDead();
          }
@@ -124,7 +124,7 @@
                      this.setDead();
                      itemstack.setCount(i);
                  }
-@@ -367,8 +386,9 @@
+@@ -349,8 +368,9 @@
  
      @Nullable
      @Override
@@ -136,7 +136,7 @@
          if (!this.world.isRemote && entity instanceof EntityItem) {
              ((EntityItem)entity).searchForOtherItemsNearby();
          }
-@@ -434,6 +454,6 @@
+@@ -416,6 +436,6 @@
  
      public void makeFakeItem() {
          this.setInfinitePickupDelay();

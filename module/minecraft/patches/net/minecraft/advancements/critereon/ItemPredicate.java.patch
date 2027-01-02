@@ -1,6 +1,6 @@
 --- original/net/minecraft/advancements/critereon/ItemPredicate.java
 +++ modified/net/minecraft/advancements/critereon/ItemPredicate.java
-@@ -93,6 +93,12 @@
+@@ -83,6 +83,12 @@
      public static ItemPredicate deserialize(@Nullable JsonElement element) {
          if (element != null && !element.isJsonNull()) {
              JsonObject jsonobject = JsonUtils.getJsonObject(element, "item");

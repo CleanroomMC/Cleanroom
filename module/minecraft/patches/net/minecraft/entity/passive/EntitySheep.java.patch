@@ -9,7 +9,7 @@
      private static final DataParameter<Byte> DYE_COLOR = EntityDataManager.createKey(EntitySheep.class, DataSerializers.BYTE);
      /** Internal crafting inventory used to check the result of mixing dyes corresponding to the fleece color when breeding sheep. */
      private final InventoryCrafting inventoryCrafting = new InventoryCrafting(new Container() {
-@@ -202,7 +202,8 @@
+@@ -206,7 +206,8 @@
      @Override
      public boolean processInteract(EntityPlayer player, EnumHand hand) {
          ItemStack itemstack = player.getHeldItem(hand);
@@ -19,7 +19,7 @@
              if (!this.world.isRemote) {
                  this.setSheared(true);
                  int i = 1 + this.rand.nextInt(3);
-@@ -340,7 +341,24 @@
+@@ -344,7 +345,24 @@
          return livingdata;
      }
  

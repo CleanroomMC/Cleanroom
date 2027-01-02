@@ -1,11 +1,11 @@
 --- original/net/minecraft/block/BlockEnderChest.java
 +++ modified/net/minecraft/block/BlockEnderChest.java
-@@ -133,7 +133,7 @@
+@@ -131,7 +131,7 @@
+         TileEntity tileentity = worldIn.getTileEntity(pos);
+         if (inventoryenderchest == null || !(tileentity instanceof TileEntityEnderChest)) {
              return true;
-         }
- 
--        if (worldIn.getBlockState(pos.up()).isNormalCube()) {
-+        if (worldIn.getBlockState(pos.up()).doesSideBlockChestOpening(worldIn, pos.up(), EnumFacing.DOWN)) {
+-        } else if (worldIn.getBlockState(pos.up()).isNormalCube()) {
++        } else if (worldIn.getBlockState(pos.up()).doesSideBlockChestOpening(worldIn, pos.up(), EnumFacing.DOWN)) {
              return true;
-         }
- 
+         } else if (worldIn.isRemote) {
+             return true;

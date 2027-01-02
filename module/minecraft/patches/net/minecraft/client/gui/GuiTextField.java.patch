@@ -8,24 +8,42 @@
          }
      }
  
-@@ -395,7 +396,7 @@
+@@ -389,7 +390,7 @@
              int k = this.selectionEnd - this.lineScrollOffset;
              String s = this.fontRenderer.trimStringToWidth(this.text.substring(this.lineScrollOffset), this.getWidth());
              boolean flag = j >= 0 && j <= s.length();
 -            boolean flag1 = this.isFocused && this.cursorCounter / 6 % 2 == 0 && flag;
-+            boolean flag1 = this.isFocused && this.cursorCounter / 6 % 2 == 0 && flag && !com.cleanroommc.client.sdl.SDL.window().text().composition().active();
++            boolean flag1 = this.isFocused && this.cursorCounter / 6 % 2 == 0 && flag && !com.cleanroommc.cleanroom.client.sdl.SDL.window().text().composition().active();
              int l = this.enableBackgroundDrawing ? this.x + 4 : this.x;
              int i1 = this.enableBackgroundDrawing ? this.y + (this.height - 8) / 2 : this.y;
              int j1 = l;
-@@ -433,6 +434,7 @@
+@@ -399,7 +400,7 @@
+ 
+             if (!s.isEmpty()) {
+                 String s1 = flag ? s.substring(0, j) : s;
+-                j1 = this.fontRenderer.drawStringWithShadow(s1, l, i1, i);
++                j1 = this.fontRenderer.drawStringWithShadow(s1, j1, i1, i);
+             }
+ 
+             boolean flag2 = this.cursorPosition < this.text.length() || this.text.length() >= this.getMaxStringLength();
+@@ -407,7 +408,7 @@
+             if (!flag) {
+                 k1 = j > 0 ? l + this.width : l;
+             } else if (flag2) {
+-                k1 = j1 - 1;
++                k1--;
+                 j1--;
+             }
+ 
+@@ -427,6 +428,7 @@
                  int l1 = l + this.fontRenderer.getStringWidth(s.substring(0, k));
                  this.drawSelectionBox(k1, i1 - 1, l1 - 1, i1 + 1 + this.fontRenderer.FONT_HEIGHT);
              }
-+            com.cleanroommc.client.sdl.SDLHooks.textFieldDraw(this, l, i1);
++            com.cleanroommc.cleanroom.client.sdl.SDLHooks.textFieldDraw(this, l, i1);
          }
      }
  
-@@ -479,6 +481,7 @@
+@@ -473,6 +475,7 @@
          this.maxStringLength = length;
          if (this.text.length() > length) {
              this.text = this.text.substring(0, length);
@@ -33,15 +51,15 @@
          }
      }
  
-@@ -519,6 +522,7 @@
+@@ -513,6 +516,7 @@
          }
  
          this.isFocused = isFocusedIn;
-+        com.cleanroommc.client.sdl.SDLHooks.textFieldFocused(this, isFocusedIn);
++        com.cleanroommc.cleanroom.client.sdl.SDLHooks.textFieldFocused(this, isFocusedIn);
          if (Minecraft.getMinecraft().currentScreen != null) {
              Minecraft.getMinecraft().currentScreen.setFocused(isFocusedIn);
          }
-@@ -592,4 +596,8 @@
+@@ -586,4 +590,8 @@
      public void setVisible(boolean isVisible) {
          this.visible = isVisible;
      }

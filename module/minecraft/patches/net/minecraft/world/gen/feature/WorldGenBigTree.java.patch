@@ -12,29 +12,29 @@
                          this.setBlockAndNotifyAdequately(this.world, blockpos, p_181631_3_);
                      }
                  }
-@@ -217,7 +218,7 @@
- 
-         for (int j = 0; j <= i; j++) {
-             BlockPos blockpos1 = posOne.add(0.5F + j * f, 0.5F + j * f1, 0.5F + j * f2);
--            if (!this.canGrowInto(this.world.getBlockState(blockpos1).getBlock())) {
-+            if (!this.isReplaceable(world, blockpos1)) {
-                 return j;
+@@ -216,7 +217,7 @@
+         } else {
+             for (int j = 0; j <= i; j++) {
+                 BlockPos blockpos1 = posOne.add(0.5F + j * f, 0.5F + j * f1, 0.5F + j * f2);
+-                if (!this.canGrowInto(this.world.getBlockState(blockpos1).getBlock())) {
++                if (!this.isReplaceable(world, blockpos1)) {
+                     return j;
+                 }
              }
-         }
-@@ -240,6 +241,7 @@
+@@ -240,20 +241,25 @@
          }
  
          if (!this.validTreeLocation()) {
 +            this.world = null; //Fix vanilla Mem leak, holds latest world
              return false;
+         } else {
+             this.generateLeafNodeList();
+             this.generateLeaves();
+             this.generateTrunk();
+             this.generateLeafNodeBases();
++            this.world = null; //Fix vanilla Mem leak, holds latest world
+             return true;
          }
- 
-@@ -247,13 +249,17 @@
-         this.generateLeaves();
-         this.generateTrunk();
-         this.generateLeafNodeBases();
-+        this.world = null; //Fix vanilla Mem leak, holds latest world
-         return true;
      }
  
      /** Returns a boolean indicating whether or not the current location for the tree, spanning basePos to to the height limit, is valid. */
@@ -47,5 +47,5 @@
 +
 +        if (!isSoil) {
              return false;
-         }
- 
+         } else {
+             int i = this.checkBlockLine(this.basePos, this.basePos.up(this.heightLimit - 1));

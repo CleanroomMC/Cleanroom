@@ -36,12 +36,13 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonSyntaxException;
 
-import net.minecraft.launchwrapper.Launch;
+import com.cleanroommc.cleanroom.util.Blackboard;
 import net.minecraftforge.common.ForgeVersion;
 import net.minecraftforge.fml.common.FMLLog;
 
 public class ModList
 {
+    private static final Blackboard.Key<Map<String, String>> FORGE_ARGUMENTS = Blackboard.legacy("forgeLaunchArgs", Map.class);
     private static final Gson GSON = new GsonBuilder().setLenient().create();
     static final Map<String, ModList> cache = new HashMap<>();
 
@@ -60,10 +61,9 @@ public class ModList
         return new ModList(json, mcdir);
     }
 
-    @SuppressWarnings("unchecked")
     public static List<ModList> getKnownLists(File mcdir)
     {
-        for (String list : new String[] {"mods/mod_list.json", "mods/" + ForgeVersion.mcVersion + "/mod_list.json", ((Map<String, String>)Launch.blackboard.get("forgeLaunchArgs")).get("--modListFile")})
+        for (String list : new String[] {"mods/mod_list.json", "mods/" + ForgeVersion.mcVersion + "/mod_list.json", FORGE_ARGUMENTS.require().get("--modListFile")})
         {
             if (list != null)
             {
@@ -75,7 +75,6 @@ public class ModList
         return ImmutableList.copyOf(cache.values()); //TODO: Do we care about order? I dont think so as we resolve all libs in a flat map.
     }
 
-    @SuppressWarnings("unchecked")
     public static List<ModList> getBasicLists(File mcdir)
     {
         List<ModList> lst = new ArrayList<>();
@@ -84,7 +83,7 @@ public class ModList
         if (memory != null)
             lst.add(memory);
 
-        for (String list : new String[] {"mods/mod_list.json", "mods/" + ForgeVersion.mcVersion + "/mod_list.json", ((Map<String, String>)Launch.blackboard.get("forgeLaunchArgs")).get("--modListFile")})
+        for (String list : new String[] {"mods/mod_list.json", "mods/" + ForgeVersion.mcVersion + "/mod_list.json", FORGE_ARGUMENTS.require().get("--modListFile")})
         {
             if (list != null)
             {

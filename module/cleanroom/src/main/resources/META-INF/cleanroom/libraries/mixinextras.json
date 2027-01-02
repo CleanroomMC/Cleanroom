@@ -1,0 +1,14 @@
+{
+  "maven": "com.cleanroommc:mixinextras-common",
+  "name": "MixinExtras",
+  "summary": "Companion library to Mixin",
+  "description": "Helps mods write their mixins in a more expressive and compatible way.",
+  "license": "MIT",
+  "authors": [
+    "LlamaLad7"
+  ],
+  "links": {
+    "homepage": "https://github.com/LlamaLad7/MixinExtras",
+    "wiki": "https://github.com/LlamaLad7/MixinExtras/wiki"
+  }
+}

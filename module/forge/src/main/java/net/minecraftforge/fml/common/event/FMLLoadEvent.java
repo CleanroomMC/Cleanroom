@@ -19,11 +19,14 @@
 
 package net.minecraftforge.fml.common.event;
 
+import com.cleanroommc.cleanroom.util.ExposeToUserdev;
+
 /**
  * Internal only event, used to begin the lifecycle of loading mods.
  *
  * @author cpw
  */
+@ExposeToUserdev
 public class FMLLoadEvent
 {
 

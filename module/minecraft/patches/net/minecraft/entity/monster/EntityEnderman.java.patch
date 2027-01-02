@@ -6,13 +6,13 @@
      private boolean teleportTo(double x, double y, double z) {
 -        boolean flag = this.attemptTeleport(x, y, z);
 +        net.minecraftforge.event.entity.living.EnderTeleportEvent event = new net.minecraftforge.event.entity.living.EnderTeleportEvent(this, x, y, z, 0);
-+        if (net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event)) return false;
++        if (com.cleanroommc.cleanroom.event.Events.post(event)) return false;
 +        boolean flag = this.attemptTeleport(event.getTargetX(), event.getTargetY(), event.getTargetZ());
 +
          if (flag) {
              this.world
                  .playSound(null, this.prevPosX, this.prevPosY, this.prevPosZ, SoundEvents.ENTITY_ENDERMEN_TELEPORT, this.getSoundCategory(), 1.0F, 1.0F);
-@@ -346,6 +349,16 @@
+@@ -344,6 +347,16 @@
          }
      }
  
@@ -29,16 +29,21 @@
      public boolean isScreaming() {
          return this.dataManager.get(SCREAMING);
      }
-@@ -473,7 +486,7 @@
+@@ -470,10 +483,10 @@
+         public boolean shouldExecute() {
              if (this.enderman.getHeldBlockState() == null) {
                  return false;
+-            } else if (!this.enderman.world.getGameRules().getBoolean("mobGriefing")) {
+-                return false;
              } else {
--                return !this.enderman.world.getGameRules().getBoolean("mobGriefing")
+-                return this.enderman.getRNG().nextInt(2000) == 0;
 +                return !net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(this.enderman.world, this.enderman)
-                     ? false
-                     : this.enderman.getRNG().nextInt(2000) == 0;
++                    ? false
++                    : this.enderman.getRNG().nextInt(2000) == 0;
              }
-@@ -491,7 +504,16 @@
+         }
+ 
+@@ -489,7 +502,16 @@
              IBlockState iblockstate = world.getBlockState(blockpos);
              IBlockState iblockstate1 = world.getBlockState(blockpos.down());
              IBlockState iblockstate2 = this.enderman.getHeldBlockState();
@@ -56,12 +61,17 @@
                  world.setBlockState(blockpos, iblockstate2, 3);
                  this.enderman.setHeldBlockState(null);
              }
-@@ -521,7 +543,7 @@
+@@ -518,10 +540,10 @@
+         public boolean shouldExecute() {
              if (this.enderman.getHeldBlockState() != null) {
                  return false;
+-            } else if (!this.enderman.world.getGameRules().getBoolean("mobGriefing")) {
+-                return false;
              } else {
--                return !this.enderman.world.getGameRules().getBoolean("mobGriefing")
+-                return this.enderman.getRNG().nextInt(20) == 0;
 +                return !net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(this.enderman.world, this.enderman)
-                     ? false
-                     : this.enderman.getRNG().nextInt(20) == 0;
++                    ? false
++                    : this.enderman.getRNG().nextInt(20) == 0;
              }
+         }
+ 

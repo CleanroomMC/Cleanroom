@@ -28,12 +28,12 @@
 +        if (this.world.isRemote || this.isDead) return false; //Forge: Fixes MC-53850
          if (this.isEntityInvulnerable(source)) {
              return false;
-         }
+         } else {
 @@ -202,12 +195,14 @@
      public void onCollideWithPlayer(EntityPlayer entityIn) {
          if (!this.world.isRemote) {
              if (this.delayBeforeCanPickup == 0 && entityIn.xpCooldown == 0) {
-+                if (net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.entity.player.PlayerPickupXpEvent(entityIn, this))) return;
++                if (com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.entity.player.PlayerPickupXpEvent(entityIn, this))) return;
                  entityIn.xpCooldown = 2;
                  entityIn.onItemPickup(this, 1);
                  ItemStack itemstack = EnchantmentHelper.getEnchantedItem(Enchantments.MENDING, entityIn);
@@ -46,7 +46,7 @@
                      itemstack.setItemDamage(itemstack.getItemDamage() - i);
                  }
  
-@@ -289,4 +284,9 @@
+@@ -293,4 +288,9 @@
      public boolean canBeAttackedWithItem() {
          return false;
      }

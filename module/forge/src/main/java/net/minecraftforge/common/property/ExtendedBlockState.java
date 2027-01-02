@@ -68,7 +68,7 @@ public class ExtendedBlockState extends BlockStateContainer
     protected StateImplementation createState(@Nonnull Block block, @Nonnull  ImmutableMap<IProperty<?>, Comparable<?>> properties, @Nullable ImmutableMap<IUnlistedProperty<?>, Optional<?>> unlistedProperties)
     {
         if (unlistedProperties == null || unlistedProperties.isEmpty()) return super.createState(block, properties, unlistedProperties);
-        return new ExtendedStateImplementation(block, properties, unlistedProperties, null, null);
+        return new ExtendedStateImplementation(block, properties, unlistedProperties, (ImmutableTable<IProperty<?>, Comparable<?>, IBlockState>) null, null);
     }
 
     protected static class ExtendedStateImplementation extends StateImplementation implements IExtendedBlockState
@@ -81,6 +81,13 @@ public class ExtendedBlockState extends BlockStateContainer
             super(block, properties, table);
             this.unlistedProperties = unlistedProperties;
             this.cleanState = clean == null ? this : clean;
+        }
+
+        protected ExtendedStateImplementation(Block block, ImmutableMap<IProperty<?>, Comparable<?>> properties, ImmutableMap<IUnlistedProperty<?>, Optional<?>> unlistedProperties, StateImplementation neighboursOf, IBlockState clean)
+        {
+            super(block, properties, neighboursOf);
+            this.unlistedProperties = unlistedProperties;
+            this.cleanState = clean;
         }
 
         @Override
@@ -97,7 +104,7 @@ public class ExtendedBlockState extends BlockStateContainer
                 return clean;
             }
 
-            return new ExtendedStateImplementation(getBlock(), clean.getProperties(), unlistedProperties, ((StateImplementation)clean).getPropertyValueTable(), this.cleanState);
+            return new ExtendedStateImplementation(getBlock(), clean.getProperties(), unlistedProperties, (StateImplementation) clean, this.cleanState);
         }
 
         @Override
@@ -129,7 +136,7 @@ public class ExtendedBlockState extends BlockStateContainer
             { // no dynamic properties, lookup normal state
                 return (IExtendedBlockState) cleanState;
             }
-            return new ExtendedStateImplementation(getBlock(), getProperties(), builder.build(), propertyValueTable, this.cleanState);
+            return new ExtendedStateImplementation(getBlock(), getProperties(), builder.build(), this, this.cleanState);
         }
 
         @Override

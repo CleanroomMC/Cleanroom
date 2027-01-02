@@ -1,6 +1,6 @@
 --- original/net/minecraft/entity/item/EntityItemFrame.java
 +++ modified/net/minecraft/entity/item/EntityItemFrame.java
-@@ -128,12 +128,13 @@
+@@ -126,12 +126,13 @@
      /** Removes the dot representing this frame's position from the map when the item frame is broken. */
      private void removeFrameFromMap(ItemStack stack) {
          if (!stack.isEmpty()) {

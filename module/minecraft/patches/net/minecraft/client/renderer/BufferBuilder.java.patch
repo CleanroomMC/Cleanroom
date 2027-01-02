@@ -1,5 +1,14 @@
 --- original/net/minecraft/client/renderer/BufferBuilder.java
 +++ modified/net/minecraft/client/renderer/BufferBuilder.java
+@@ -102,7 +102,7 @@
+                 this.rawIntBuffer.get(aint);
+                 int k1 = j1;
+ 
+-                for (int l1 = ainteger[j1]; k1 != i1; l1 = ainteger[l1]) {
++                for (int l1 = ainteger[k1]; k1 != i1; l1 = ainteger[k1]) {
+                     ((Buffer)this.rawIntBuffer).limit(l1 * l + l);
+                     ((Buffer)this.rawIntBuffer).position(l1 * l);
+                     IntBuffer intbuffer = this.rawIntBuffer.slice();
 @@ -120,6 +120,8 @@
  
              bitset.set(i1);

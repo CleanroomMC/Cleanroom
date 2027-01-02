@@ -15,7 +15,7 @@
 -        GuiButton guibutton = this.addButton(
 -            new GuiButton(7, this.width / 2 + 2, this.height / 4 + 96 + -16, 98, 20, I18n.format("menu.shareToLan"))
 -        );
-+        GuiButton modButton = this.addButton(new GuiButton(12, this.width / 2 + 2, this.height / 4 + 96 + i, 98, 20, I18n.format("fml.menu.mods")));
++        GuiButton modButton = this.addButton(new com.cleanroommc.cleanroom.client.strata.StrataMenuButton(12, this.width / 2 + 2, this.height / 4 + 96 + i, 98, 20, I18n.format("cleanroom.menu.strata")));
 +        GuiButton guibutton = this.addButton(new GuiButton(7, this.width / 2 - 100, this.height / 4 + 72 + -16, 200, 20, I18n.format("menu.shareToLan", new Object[0])));
          guibutton.enabled = this.mc.isSingleplayer() && !this.mc.getIntegratedServer().getPublic();
          this.buttonList

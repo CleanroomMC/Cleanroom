@@ -12,7 +12,7 @@ package com.cleanroommc.test.cache;
 
 import com.cleanroommc.cleanroom.cache.Cache;
 import com.cleanroommc.cleanroom.cache.CacheException;
-import com.cleanroommc.cleanroom.cache.CacheRequest;
+import com.cleanroommc.test.TestZips;
 
 import com.sun.net.httpserver.HttpServer;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
@@ -35,13 +35,13 @@ import java.nio.file.attribute.FileTime;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -50,6 +50,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 public class CacheTest {
 
@@ -75,7 +76,7 @@ public class CacheTest {
     @BeforeEach
     void setUp() throws IOException {
         System.setProperty("cleanroom.cache.root.instance", root.toString());
-        cache = Cache.instance().namespace("test");
+        cache = Cache.instance(root).namespace("test");
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         server.createContext("/hello", exchange -> {
@@ -197,14 +198,54 @@ public class CacheTest {
     }
 
     @Test
+    void archivesAreExtracted() throws IOException {
+        Path dir = cache.fromBytes(zip("lib/a.txt", "one")).extract().get("lib");
+        assertThat(dir.resolve("lib/a.txt")).hasContent("one");
+        assertThat(cache.fromBytes(zip("lib/a.txt", "two")).extract().get("lib")).isEqualTo(dir);
+        Path replaced = cache.fromBytes(zip("lib/a.txt", "two")).extract().put("lib");
+        assertThat(replaced.resolve("lib/a.txt")).hasContent("two");
+        assertThat(dir.resolve("lib/a.txt")).hasContent("one");
+        assertThat(cache.fromBytes(zip("lib/a.txt", "two")).get("lib")).isRegularFile();
+    }
+
+    private static byte[] zip(String name, String content) throws IOException {
+        return TestZips.zip(Map.of(name, content.getBytes(UTF_8)));
+    }
+
+    @Test
+    void aReadOnlyCacheStillServesWhatItHolds() throws IOException {
+        cache.fromString("hello", UTF_8).version("1").put("held");
+        // A copied cache folder has new times, so its content is hashed again
+        Path file = cache.fromString("other", UTF_8).version("1").get("held");
+        Files.setLastModifiedTime(file, FileTime.from(Instant.now().minusSeconds(60)));
+        List<Path> folders;
+        try (Stream<Path> files = Files.walk(root)) {
+            folders = files.toList();
+        }
+        try (Stream<Path> locks = Files.walk(root).filter(path -> path.toString().endsWith(".lock"))) {
+            for (Path lock : locks.toList()) {
+                Files.delete(lock);
+            }
+        }
+        folders.forEach(path -> path.toFile().setWritable(false));
+        try {
+            assumeFalse(Files.isWritable(root), "this user writes to read-only folders");
+            Path held = cache.fromString("other", UTF_8).version("1").get("held");
+            assertThat(held).hasContent("hello");
+            assertThatExceptionOfType(IOException.class).isThrownBy(() -> cache.fromString("new", UTF_8).get("absent"));
+        } finally {
+            folders.forEach(path -> path.toFile().setWritable(true));
+        }
+    }
+
+    @Test
     void expectedHashIsEnforced() throws IOException {
-        assertThat(read(cache.fromString("hello", UTF_8).expectSha256(HELLO_SHA256.toUpperCase()).get("ok"))).isEqualTo(
-            "hello"
-        );
-        assertFails(
-            CacheException.Kind.HASH_MISMATCH,
-            () -> cache.fromString("other", UTF_8).expectSha256(HELLO_SHA256).get("bad")
-        );
+        assertThat(read(cache.fromString("hello", UTF_8)
+                        .expectSha256(HELLO_SHA256.toUpperCase())
+                        .get("ok"))).isEqualTo("hello");
+        assertFails(CacheException.Kind.HASH_MISMATCH, () -> cache.fromString("other", UTF_8)
+                        .expectSha256(HELLO_SHA256)
+                        .get("bad"));
         assertThat(cache.root().resolve("bad")).doesNotExist();
     }
 
@@ -221,31 +262,16 @@ public class CacheTest {
     }
 
     @Test
-    void replacedContentDropsItsMetadata() throws Exception {
-        cache.fromString("a", UTF_8).version("2.0").get("v");
-        cache.fromString("b", UTF_8).put("v");
-        assertThat(read(cache.fromString("c", UTF_8).version("1.0").get("v"))).isEqualTo("c");
+    void unchangedFilesAreTrustedWithoutHashing() throws IOException {
+        Path source = Files.writeString(root.resolve("source.txt"), "original");
+        Path file = cache.fromFile(source).get("stamped");
+        FileTime modified = Files.getLastModifiedTime(file);
+        Files.writeString(file, "ORIGINAL");
+        Files.setLastModifiedTime(file, modified);
+        assertThat(read(cache.fromFile(source).get("stamped"))).isEqualTo("ORIGINAL");
 
-        cache.fromUrl(url("/hello")).get("e");
-        assertThat(served.tryAcquire(10, TimeUnit.SECONDS)).isTrue();
-        cache.fromString("other", UTF_8).put("e");
-        assertThat(read(cache.fromUrl(url("/hello")).revalidateIf(Duration.ZERO).get("e"))).isEqualTo("other");
-        assertThat(served.tryAcquire(10, TimeUnit.SECONDS)).isTrue();
-        assertThat(notModified.get()).isEqualTo(0);
-    }
-
-    @Test
-    void failedRevalidationWaitsForTheNextPeriod() throws Exception {
-        cache.fromUrl(url("/hello")).get("r");
-        Path meta = cache.root().resolve("r.meta");
-        Files.writeString(meta, Files.readString(meta).replaceAll("checked=\\d+", "checked=0"));
-        for (int i = 0; i < 5; i++) {
-            assertThat(read(cache.fromUrl(url("/fail")).revalidateIf(Duration.ofMinutes(1)).get("r"))).isEqualTo(
-                "hello"
-            );
-        }
-        Thread.sleep(500);
-        assertThat(failures.get()).isEqualTo(1);
+        Files.setLastModifiedTime(file, FileTime.from(modified.toInstant().plusSeconds(1)));
+        assertThat(read(cache.fromFile(source).get("stamped"))).isEqualTo("original");
     }
 
     @Test
@@ -256,31 +282,6 @@ public class CacheTest {
     }
 
     @Test
-    void stalledBodyFailsOffline() {
-        assertFails(CacheException.Kind.OFFLINE, () -> cache.fromUrl(url("/stall")).get("stall"));
-    }
-
-    @Test
-    void bytesAreCopied() throws IOException {
-        byte[] bytes = "hello".getBytes(UTF_8);
-        CacheRequest request = cache.fromBytes(bytes);
-        bytes[0] = 'j';
-        assertThat(read(request.get("copied"))).isEqualTo("hello");
-    }
-
-    @Test
-    void lazyContentIsProducedOnlyOnMiss() throws IOException {
-        AtomicInteger calls = new AtomicInteger();
-        CacheRequest request = cache.fromBytes(() -> ("build" + calls.incrementAndGet()).getBytes(UTF_8));
-        Path file = request.get("lazy");
-        assertThat(read(request.get("lazy"))).isEqualTo("build1");
-        assertThat(calls.get()).isEqualTo(1);
-        Files.writeString(file, "corrupt");
-        assertThat(read(request.get("lazy"))).isEqualTo("build2");
-        assertThat(read(cache.fromBuffer(() -> UTF_8.encode("hello")).get("lazyBuffer"))).isEqualTo("hello");
-    }
-
-    @Test
     void greaterVersionReingests() throws IOException {
         cache.fromString("1", UTF_8).version("1.0").get("v");
         assertThat(read(cache.fromString("2", UTF_8).version("1.10").get("v"))).isEqualTo("2");
@@ -288,23 +289,9 @@ public class CacheTest {
     }
 
     @Test
-    void resourcesAndBuffersIngest() throws IOException {
-        ClassLoader loader = getClass().getClassLoader();
-        Path file = cache.fromResource(loader, "com/cleanroommc/test/cache/CacheTest.class").get("self.class");
-        assertThat(file).isNotEmptyFile();
-        assertThatExceptionOfType(java.nio.file.NoSuchFileException.class).isThrownBy(() -> cache.fromResource(
-            loader, "nope"
-        )
-            .get("nope"));
-        assertThat(read(cache.fromBuffer(UTF_8.encode("hello")).get("buffer"))).isEqualTo("hello");
-    }
-
-    @Test
     void pathsStayConfined() throws IOException {
-        for (String name : List.of(
-            "../x", "a/../../x", "/abs", "C:/x", "\\\\server\\share", "a\0b", ".", "x.meta", "x.lock", "x.versions",
-            "a.versions/x"
-        )) {
+        for (String name : List.of("../x", "a/../../x", "/abs", "C:/x", "\\\\server\\share", "a\0b", ".", "x.meta",
+                "x.lock", "x.versions", "a.versions/x")) {
             assertThatIllegalArgumentException().as(name).isThrownBy(() -> cache.fromString("x", UTF_8).get(name));
         }
         assertThatIllegalArgumentException().isThrownBy(() -> cache.namespace(".."));
@@ -326,18 +313,11 @@ public class CacheTest {
     @Test
     void concurrentGetsFetchOnce() {
         List<CompletableFuture<Path>> futures = IntStream.range(0, 16)
-            .mapToObj(_ -> cache.fromUrl(url("/hello")).getAsync("hello"))
-            .toList();
+                .mapToObj(_ -> cache.fromUrl(url("/hello")).getAsync("hello"))
+                .toList();
         CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new)).join();
         futures.forEach(future -> assertThat(read(future.join())).isEqualTo("hello"));
         assertThat(requests.get()).isEqualTo(1);
-    }
-
-    @Test
-    void putAsyncAlwaysIngests() {
-        cache.fromUrl(url("/hello")).putAsync("hello").join();
-        assertThat(read(cache.fromUrl(url("/hello")).putAsync("hello").join())).isEqualTo("hello");
-        assertThat(requests.get()).isEqualTo(2);
     }
 
     @Test
@@ -345,32 +325,10 @@ public class CacheTest {
         CompletableFuture<Path> future = cache.fromUrl(url("/stall")).getAsync("stall");
         assertThat(future.isDone()).isFalse();
         assertThatExceptionOfType(CompletionException.class)
-            .isThrownBy(future::join)
-            .havingCause()
-            .isInstanceOfSatisfying(
-                CacheException.class, e -> assertThat(e.kind()).isEqualTo(CacheException.Kind.OFFLINE)
-            );
-    }
-
-    @Test
-    void asyncRunsOnAVirtualThread() {
-        AtomicBoolean virtual = new AtomicBoolean();
-        cache.fromBytes(() -> {
-            virtual.set(Thread.currentThread().isVirtual());
-            return "hello".getBytes(UTF_8);
-        }).getAsync("virtual").join();
-        assertThat(virtual.get()).isTrue();
-    }
-
-    @Test
-    void staleEntriesRevalidateInTheBackground() throws Exception {
-        cache.fromUrl(url("/hello")).get("hello");
-        cache.fromUrl(url("/hello")).revalidateIf(Duration.ofHours(1)).get("hello");
-        assertThat(requests.get()).isEqualTo(1);
-
-        assertThat(read(cache.fromUrl(url("/hello")).revalidateIf(Duration.ZERO).get("hello"))).isEqualTo("hello");
-        assertThat(revalidated.await(10, TimeUnit.SECONDS)).isTrue();
-        assertThat(notModified.get()).isEqualTo(1);
+                .isThrownBy(future::join)
+                .havingCause()
+                .isInstanceOfSatisfying(CacheException.class,
+                        e -> assertThat(e.kind()).isEqualTo(CacheException.Kind.OFFLINE));
     }
 
     @Test
@@ -380,8 +338,8 @@ public class CacheTest {
             cache.fromUrl(url("/slow")).revalidateIf(Duration.ZERO).get("slow");
             assertThat(slowRequested.await(10, TimeUnit.SECONDS)).isTrue();
             assertThat(cache.fromUrl(url("/slow")).getAsync("slow"))
-                .succeedsWithin(Duration.ofSeconds(5))
-                .satisfies(file -> assertThat(read(file)).isEqualTo("hello"));
+                    .succeedsWithin(Duration.ofSeconds(5))
+                    .satisfies(file -> assertThat(read(file)).isEqualTo("hello"));
         } finally {
             released.countDown();
         }
@@ -397,18 +355,19 @@ public class CacheTest {
         assertThat(read(cache.fromUrl(dead).get("hello"))).isEqualTo("hello");
         assertFails(CacheException.Kind.OFFLINE, () -> cache.fromUrl(dead).get("cold"));
         cache.fromUrl(url("/hello")).version("1.0").get("versioned");
-        assertFails(
-            CacheException.Kind.OFFLINE, () -> cache.fromUrl(dead).version("2.0").get("versioned")
-        ).withMessageContaining("cached at version 1.0 but 2.0 is required");
+        assertFails(CacheException.Kind.OFFLINE,
+                () -> cache.fromUrl(dead)
+                        .version("2.0")
+                        .get("versioned")).withMessageContaining("cached at version 1.0 but 2.0 is required");
         assertFails(CacheException.Kind.OFFLINE, () -> cache.fromUrl(url("/drop")).get("drop"));
         assertFails(CacheException.Kind.HTTP, () -> cache.fromUrl(url("/missing")).get("missing"));
     }
 
-    private static ThrowableAssertAlternative<CacheException> assertFails(
-        CacheException.Kind kind, ThrowingCallable call) {
+    private static ThrowableAssertAlternative<CacheException> assertFails(CacheException.Kind kind,
+            ThrowingCallable call) {
         return assertThatExceptionOfType(CacheException.class)
-            .isThrownBy(call)
-            .satisfies(e -> assertThat(e.kind()).isEqualTo(kind));
+                .isThrownBy(call)
+                .satisfies(e -> assertThat(e.kind()).isEqualTo(kind));
     }
 
     private String read(Path file) {

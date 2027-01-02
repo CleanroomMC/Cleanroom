@@ -17,7 +17,26 @@
      }
  
      public void copyFrom(TextureAtlasSprite atlasSpirit) {
-@@ -354,4 +352,37 @@
+@@ -216,15 +214,14 @@
+     }
+ 
+     public void loadSpriteFrames(IResource resource, int mipmaplevels) throws IOException {
+-        BufferedImage bufferedimage = TextureUtil.readBufferedImage(resource.getInputStream());
++        com.cleanroommc.cleanroom.strata.client.SpriteImage image = com.cleanroommc.cleanroom.strata.client.SpriteImage.read(resource.getInputStream());
+         AnimationMetadataSection animationmetadatasection = resource.getMetadata("animation");
+         int[][] aint = new int[mipmaplevels][];
+-        aint[0] = new int[bufferedimage.getWidth() * bufferedimage.getHeight()];
+-        bufferedimage.getRGB(0, 0, bufferedimage.getWidth(), bufferedimage.getHeight(), aint[0], 0, bufferedimage.getWidth());
++        aint[0] = image.argb();
+         if (animationmetadatasection == null) {
+             this.framesTextureData.add(aint);
+         } else {
+-            int i = bufferedimage.getHeight() / this.width;
++            int i = image.height() / this.width;
+             if (animationmetadatasection.getFrameCount() > 0) {
+                 for (int j : animationmetadatasection.getFrameIndexSet()) {
+                     if (j >= i) {
+@@ -354,4 +351,37 @@
              + this.maxV
              + '}';
      }

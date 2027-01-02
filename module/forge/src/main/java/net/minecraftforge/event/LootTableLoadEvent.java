@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.storage.loot.LootTable;
 import net.minecraft.world.storage.loot.LootTableManager;
@@ -35,7 +36,7 @@ import net.minecraftforge.fml.common.eventhandler.Event;
  *
  */
 @Cancelable
-public class LootTableLoadEvent extends Event
+public class LootTableLoadEvent extends Event implements Cancellable
 {
     private final ResourceLocation name;
     private LootTable table;

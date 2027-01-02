@@ -1,0 +1,769 @@
+# What mods compile against, compared to what runs. Written by writeUserdevDiff.
+# - hidden, + visible in spite of its package, ~ visible with changes
+- com.cleanroommc.boot.Main, use cleanroom.version system property
+- com.cleanroommc.cleanroom.bedrock.legacy.Verdicts
+- com.cleanroommc.cleanroom.discovery.IndexedDataTable, use com.cleanroommc.cleanroom.boot.bedrock.SourceIndex
+- com.cleanroommc.cleanroom.discovery.IndexedSubscribers
+- com.cleanroommc.cleanroom.event.internal.Dispatcher
+- com.cleanroommc.cleanroom.event.internal.Space
+- com.cleanroommc.cleanroom.label.legacy.BiomeLabels, use com.cleanroommc.cleanroom.label.Labels
+- com.cleanroommc.cleanroom.label.legacy.OreLabels, use com.cleanroommc.cleanroom.label.Labels
+- com.cleanroommc.cleanroom.language.LanguageAdapterRegistry
+- com.cleanroommc.cleanroom.mod.ClientEntry
+- com.cleanroommc.cleanroom.mod.LegacyModHandle, use com.cleanroommc.cleanroom.mod.ModHandle
+- com.cleanroommc.cleanroom.strata.client.ResourceTypes, use com.cleanroommc.cleanroom.strata.StrataSystem.reload
+- com.cleanroommc.cleanroom.strata.condition.LegacyConditions
+- fermiumbooter.*, use mod.json's mixins
+- net.minecraft.launchwrapper.*, use com.cleanroommc.cleanroom.boot.primer.Primer and com.cleanroommc.cleanroom.boot.transform
+- net.minecraft.launchwrapper.Launch, use com.cleanroommc.cleanroom.util.CleanroomEnvironment
+- net.minecraftforge.client.resource.*, use com.cleanroommc.cleanroom.strata.event.VeinReloadedEvent
+- net.minecraftforge.common.BiomeDictionary, use com.cleanroommc.cleanroom.label.Labels
+- net.minecraftforge.fml.client.DefaultGuiFactory, use com.cleanroommc.cleanroom.mod.ClientModSetup.configScreen
+- net.minecraftforge.fml.client.GuiModList
+- net.minecraftforge.fml.client.GuiSlotModList
+- net.minecraftforge.fml.client.IModGuiFactory, use com.cleanroommc.cleanroom.mod.ClientModSetup.configScreen
+- net.minecraftforge.fml.client.SplashProgress, use com.cleanroommc.cleanroom.client.sdl.SplashContext
+- net.minecraftforge.fml.common.API, use mod.json and com.cleanroommc.cleanroom.mod.Mod
+- net.minecraftforge.fml.common.AutomaticEventSubscriber, use com.cleanroommc.cleanroom.event.Events
+- net.minecraftforge.fml.common.DummyModContainer, use com.cleanroommc.cleanroom.mod.ModHandle
+- net.minecraftforge.fml.common.FMLContainerHolder
+- net.minecraftforge.fml.common.FMLLog, use com.cleanroommc.cleanroom.mod.ModSetup.logger()
+- net.minecraftforge.fml.common.FMLModContainer, use com.cleanroommc.cleanroom.mod.ModHandle
+- net.minecraftforge.fml.common.ICrashCallable, use com.cleanroommc.cleanroom.boot.crash.CrashDigestService
+- net.minecraftforge.fml.common.IFMLSidedHandler
+- net.minecraftforge.fml.common.ILanguageAdapter, use mod.json and com.cleanroommc.cleanroom.mod.Mod
+- net.minecraftforge.fml.common.InjectedModContainer, use com.cleanroommc.cleanroom.mod.ModHandle
+- net.minecraftforge.fml.common.LoadController, use com.cleanroommc.cleanroom.mod.Mods
+- net.minecraftforge.fml.common.Loader, use com.cleanroommc.cleanroom.mod.Mods
+- net.minecraftforge.fml.common.LoaderState, use com.cleanroommc.cleanroom.mod.Mods
+- net.minecraftforge.fml.common.MetadataCollection
+- net.minecraftforge.fml.common.Mod, use mod.json and com.cleanroommc.cleanroom.mod.Mod
+- net.minecraftforge.fml.common.Mod$EventBusSubscriber, use com.cleanroommc.cleanroom.event.Events
+- net.minecraftforge.fml.common.ModAPIManager, use com.cleanroommc.cleanroom.mod.Mods
+- net.minecraftforge.fml.common.ModClassLoader
+- net.minecraftforge.fml.common.ModContainer, use com.cleanroommc.cleanroom.mod.ModHandle
+- net.minecraftforge.fml.common.ModContainerFactory
+- net.minecraftforge.fml.common.ModMetadata, use mod.json and com.cleanroommc.cleanroom.mod.Mod
+- net.minecraftforge.fml.common.ProxyInjector, use com.cleanroommc.cleanroom.mod.Mod
+- net.minecraftforge.fml.common.SaveInspectionHandler
+- net.minecraftforge.fml.common.SidedProxy, use com.cleanroommc.cleanroom.mod.ClientMod and ServerMod
+- net.minecraftforge.fml.common.WorldAccessContainer
+- net.minecraftforge.fml.common.ZipperUtil, use com.cleanroommc.cleanroom.archive.Archives
+- net.minecraftforge.fml.common.asm.*, use com.cleanroommc.cleanroom.boot.primer.Primer and com.cleanroommc.cleanroom.boot.transform
++ net.minecraftforge.fml.common.asm.FMLSanityChecker
++ net.minecraftforge.fml.common.asm.ReobfuscationMarker
+- net.minecraftforge.fml.common.asm.transformers.ModAPITransformer, use com.cleanroommc.cleanroom.mod.Mods
++ net.minecraftforge.fml.common.asm.transformers.ModAccessTransformer
++ net.minecraftforge.fml.common.asm.transformers.SideTransformer
++ net.minecraftforge.fml.common.asm.transformers.SoundEngineFixTransformer
++ net.minecraftforge.fml.common.asm.transformers.deobf.FMLDeobfuscatingRemapper
++ net.minecraftforge.fml.common.asm.transformers.deobf.FMLRemappingAdapter
+- net.minecraftforge.fml.common.discovery.ASMDataTable, use com.cleanroommc.cleanroom.boot.bedrock.SourceIndex
+- net.minecraftforge.fml.common.discovery.ContainerType, use com.cleanroommc.cleanroom.boot.bedrock.SourceIndex
+- net.minecraftforge.fml.common.discovery.DirectoryDiscoverer, use com.cleanroommc.cleanroom.boot.bedrock.SourceIndex
+- net.minecraftforge.fml.common.discovery.ITypeDiscoverer
+- net.minecraftforge.fml.common.discovery.JarDiscoverer, use com.cleanroommc.cleanroom.boot.bedrock.SourceIndex
+- net.minecraftforge.fml.common.discovery.ModCandidate, use com.cleanroommc.cleanroom.boot.bedrock.SourceScan
+- net.minecraftforge.fml.common.discovery.ModDiscoverer, use com.cleanroommc.cleanroom.boot.bedrock.SourceIndex
+- net.minecraftforge.fml.common.discovery.asm.ASMModParser, use com.cleanroommc.cleanroom.boot.bedrock.SourceIndex
+- net.minecraftforge.fml.common.discovery.asm.ModAnnotation, use com.cleanroommc.cleanroom.boot.bedrock.ClassInfo.Annotation
+- net.minecraftforge.fml.common.discovery.asm.ModAnnotationVisitor, use com.cleanroommc.cleanroom.boot.bedrock.SourceIndex
+- net.minecraftforge.fml.common.discovery.asm.ModClassVisitor, use com.cleanroommc.cleanroom.boot.bedrock.SourceIndex
+- net.minecraftforge.fml.common.discovery.asm.ModFieldVisitor, use com.cleanroommc.cleanroom.boot.bedrock.SourceIndex
+- net.minecraftforge.fml.common.discovery.asm.ModMethodVisitor, use com.cleanroommc.cleanroom.boot.bedrock.SourceIndex
+- net.minecraftforge.fml.common.discovery.json.ASMInfo, use com.cleanroommc.cleanroom.boot.bedrock.SourceIndex
+- net.minecraftforge.fml.common.discovery.json.JsonAnnotationLoader, use com.cleanroommc.cleanroom.boot.bedrock.SourceIndex
+- net.minecraftforge.fml.common.event.*, use com.cleanroommc.cleanroom.mod.ModSetup
++ net.minecraftforge.fml.common.event.FMLLoadEvent
+- net.minecraftforge.fml.common.eventhandler.*, use com.cleanroommc.cleanroom.event.Events
++ net.minecraftforge.fml.common.eventhandler.ASMEventHandler
++ net.minecraftforge.fml.common.eventhandler.ListenerList
+- net.minecraftforge.fml.common.launcher.*
++ net.minecraftforge.fml.common.launcher.Yggdrasil
+- net.minecraftforge.fml.common.network.NetworkCheckHandler, use com.cleanroommc.cleanroom.mod.ModSetup.networkCheck
+- net.minecraftforge.fml.common.patcher.ClassPatchManager
+- net.minecraftforge.fml.common.toposort.ModSorter, use com.cleanroommc.cleanroom.mod.Mods
+- net.minecraftforge.fml.common.toposort.ModSortingException
+- net.minecraftforge.fml.common.toposort.TopologicalSort
+- net.minecraftforge.fml.common.versioning.*, use com.cleanroommc.cleanroom.mod.Mods.isLoaded(id, range)
+- net.minecraftforge.fml.common.versioning.DependencyParser, use com.cleanroommc.cleanroom.mod.Mods.isLoaded(id, range)
+- net.minecraftforge.fml.relauncher.*, use com.cleanroommc.cleanroom.boot.primer.Primer and com.cleanroommc.cleanroom.boot.transform
++ net.minecraftforge.fml.relauncher.FMLCorePlugin
+- net.minecraftforge.fml.relauncher.FMLLaunchHandler, use com.cleanroommc.cleanroom.util.CleanroomEnvironment
+- net.minecraftforge.fml.relauncher.ReflectionHelper, use net.minecraftforge.fml.common.ObfuscationReflectionHelper
++ net.minecraftforge.fml.relauncher.ServerLaunchWrapper
++ net.minecraftforge.fml.relauncher.Side
++ net.minecraftforge.fml.relauncher.SideOnly
+- net.minecraftforge.oredict.*, use com.cleanroommc.cleanroom.label.Labels, LabelIngredient and PatternRecipe
++ net.minecraftforge.oredict.DyeUtils
+- net.minecraftforge.server.ForgeTimeTracker, use com.cleanroommc.cleanroom.profiler.Profiler
+- net.minecraftforge.server.timings.*, use com.cleanroommc.cleanroom.profiler.Profiler
+- zone.rong.mixinbooter.*, use mod.json's mixins
++ zone.rong.mixinbooter.MixinBooterModContainer
++ zone.rong.mixinbooter.Tags
++ zone.rong.mixinbooter.fb.FBMod
++ zone.rong.mixinbooter.fb.FBModContainer
+~ com.cleanroommc.cleanmix.CleanMixHooks
+    - void loadMixinBooterEarlyMixins(java.util.List)
+~ com.cleanroommc.cleanmix.CleanMixModContainer
+    extends java.lang.Object, was net.minecraftforge.fml.common.DummyModContainer
+    - boolean registerBus(com.google.common.eventbus.EventBus, net.minecraftforge.fml.common.LoadController)
+~ com.cleanroommc.cleanroom.bedrock.legacy.BedrockClient
+    - implements net.minecraft.launchwrapper.ITweaker
+    - void injectIntoClassLoader(net.minecraft.launchwrapper.LaunchClassLoader)
+~ com.cleanroommc.cleanroom.bedrock.legacy.ModApiStep
+    - new ModApiStep(net.minecraftforge.fml.common.asm.transformers.ModAPITransformer, net.minecraftforge.fml.common.discovery.ASMDataTable)
+~ com.cleanroommc.cleanroom.bedrock.legacy.RenameStep
+    - implements net.minecraft.launchwrapper.IClassNameTransformer
+~ com.cleanroommc.cleanroom.boot.GameLoader
+    extends java.net.URLClassLoader, was net.minecraft.launchwrapper.LaunchClassLoader
+    - void installRename(com.cleanroommc.cleanroom.boot.transform.ByteTransformer)
+    - void registerTransformer(net.minecraft.launchwrapper.IClassTransformer)
+    - void registerTransformer(net.minecraft.launchwrapper.IClassTransformer, java.util.function.Predicate)
+    - void legacyVerdicts(java.util.function.Function)
+    - java.util.List getTransformers()
+~ com.cleanroommc.cleanroom.boot.GameLoader$1
+    - implements net.minecraft.launchwrapper.IClassNameTransformer
+~ com.cleanroommc.cleanroom.boot.GameLoader$Legacy
+    - net.minecraft.launchwrapper.IClassTransformer transformer()
+~ com.cleanroommc.cleanroom.client.input.mouse.MouseTurnEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ com.cleanroommc.cleanroom.common.CleanroomContainer
+    extends java.lang.Object, was net.minecraftforge.fml.common.DummyModContainer
+    - net.minecraftforge.fml.common.ModContainer instance()
+    - boolean registerBus(com.google.common.eventbus.EventBus, net.minecraftforge.fml.common.LoadController)
+~ com.cleanroommc.cleanroom.common.ConfigAnytimeContainer
+    extends java.lang.Object, was net.minecraftforge.fml.common.DummyModContainer
+    - boolean registerBus(com.google.common.eventbus.EventBus, net.minecraftforge.fml.common.LoadController)
+    - net.minecraftforge.fml.common.versioning.ArtifactVersion getProcessedVersion()
+~ com.cleanroommc.cleanroom.compatibility.ModHooks
+    - void openTerrainGeneratorTypes(net.minecraft.world.biome.Biome, net.minecraftforge.common.BiomeDictionary$Type[])
+    - void biomeTweakerType(net.minecraft.world.biome.Biome, net.minecraftforge.common.BiomeDictionary$Type, boolean)
+~ com.cleanroommc.cleanroom.compatibility.ModHooks$RecipesByOutput
+    - net.minecraftforge.fml.common.LoaderState state()
+~ com.cleanroommc.cleanroom.discovery.ForgeAnnotations
+    - void find(com.cleanroommc.cleanroom.discovery.ModSource, java.lang.String, java.util.function.Consumer)
+    - void all(com.cleanroommc.cleanroom.discovery.ModSource, java.util.function.Consumer)
+~ com.cleanroommc.cleanroom.discovery.IndexedValues
+    - java.lang.String text(net.minecraftforge.fml.common.discovery.ASMDataTable$ASMData, java.lang.String)
+    - com.cleanroommc.cleanroom.discovery.ModSource source(net.minecraftforge.fml.common.discovery.ASMDataTable$ASMData)
+~ com.cleanroommc.cleanroom.discovery.ModSource
+    - new ModSource(java.io.File, java.io.File, net.minecraftforge.fml.common.discovery.ModCandidate)
+    - java.util.List mods()
+    - void mods(java.util.List)
+    - java.util.List explore(com.cleanroommc.cleanroom.boot.bedrock.SourceScan, net.minecraftforge.fml.common.discovery.ASMDataTable)
+    - net.minecraftforge.fml.common.discovery.ModCandidate candidate()
+~ com.cleanroommc.cleanroom.event.EventHooks$ListenerInfo
+    - new EventHooks.ListenerInfo(java.lang.Class, byte, net.minecraftforge.fml.common.ModContainer, java.lang.Object, java.lang.String)
+    - net.minecraftforge.fml.common.ModContainer owner()
+~ com.cleanroommc.cleanroom.event.EventScope
+    - com.cleanroommc.cleanroom.event.internal.Space space()
+~ com.cleanroommc.cleanroom.event.EventSubscription$Group
+    - new EventSubscription.Group(net.minecraftforge.fml.common.ModContainer)
+    - com.cleanroommc.cleanroom.event.EventSubscription$Group defaultGroup(net.minecraftforge.fml.common.ModContainer)
+    - void registerDiscovered(net.minecraftforge.fml.common.ModContainer, java.lang.Class, java.util.function.Function)
+    - net.minecraftforge.fml.common.ModContainer owner()
+~ com.cleanroommc.cleanroom.event.internal.Entry
+    - com.cleanroommc.cleanroom.event.internal.Entry of(com.cleanroommc.cleanroom.event.internal.Route, com.cleanroommc.cleanroom.event.internal.Entry$Kind, byte, java.lang.Object, net.minecraftforge.fml.common.ModContainer, boolean, java.lang.reflect.Type, java.lang.Object, java.lang.String, com.cleanroommc.cleanroom.strata.event.EventRules$Subscriber)
+~ com.cleanroommc.cleanroom.event.internal.ForgeCompiler
+    - net.minecraftforge.fml.common.eventhandler.IEventListener[] DISABLED
+    - byte priority(net.minecraftforge.fml.common.eventhandler.EventPriority)
+    - byte priority(net.minecraftforge.fml.common.eventhandler.IEventListener, byte)
+    - net.minecraftforge.fml.common.eventhandler.EventPriority bucket(byte)
+~ com.cleanroommc.cleanroom.event.internal.Lane
+    - net.minecraftforge.fml.common.eventhandler.IEventListener[] dispatched(net.minecraftforge.fml.common.eventhandler.ListenerList, int)
+    - net.minecraftforge.fml.common.eventhandler.IEventListener[] listeners()
+    - net.minecraftforge.fml.common.eventhandler.IEventListener[] expose()
+    - com.cleanroommc.cleanroom.event.internal.Dispatcher dispatcher()
+~ com.cleanroommc.cleanroom.event.internal.ModEventContext
+    - net.minecraftforge.fml.common.ModContainer registrationOwner(java.lang.Object)
+    - net.minecraftforge.fml.common.ModContainer enter(com.cleanroommc.cleanroom.mod.forge.ForgeLifecycle$Slot, net.minecraftforge.fml.common.ModContainer)
+    - net.minecraftforge.fml.common.ModContainer mark(com.cleanroommc.cleanroom.mod.forge.ForgeLifecycle$Slot)
+    - void exit(com.cleanroommc.cleanroom.mod.forge.ForgeLifecycle$Slot, net.minecraftforge.fml.common.ModContainer)
+    - void set(com.cleanroommc.cleanroom.mod.forge.ForgeLifecycle$Slot, net.minecraftforge.fml.common.ModContainer)
+    - java.lang.String swapLogMod(net.minecraftforge.fml.common.ModContainer)
+~ com.cleanroommc.cleanroom.event.internal.NativeListener
+    - implements net.minecraftforge.fml.common.eventhandler.IEventListener
+    - void invoke(net.minecraftforge.fml.common.eventhandler.Event)
+~ com.cleanroommc.cleanroom.event.internal.Route
+    - java.util.List holders(com.cleanroommc.cleanroom.event.internal.Space, net.minecraftforge.fml.common.eventhandler.IEventListener)
+    - void addForge(byte, int, net.minecraftforge.fml.common.eventhandler.IEventListener)
+    - void removeForge(net.minecraftforge.fml.common.eventhandler.IEventListener, int)
+~ com.cleanroommc.cleanroom.event.internal.Subscribers
+    - java.util.List scan(com.cleanroommc.cleanroom.event.internal.Space, java.lang.invoke.MethodHandles$Lookup, java.lang.Object, net.minecraftforge.fml.common.ModContainer)
+    - java.util.List indexed(com.cleanroommc.cleanroom.event.internal.Space, java.lang.invoke.MethodHandles$Lookup, java.lang.Class, java.util.List, net.minecraftforge.fml.common.ModContainer)
+~ com.cleanroommc.cleanroom.language.scala.ScalaAdapter
+    - implements net.minecraftforge.fml.common.ILanguageAdapter
+    - java.lang.Object getNewInstance(net.minecraftforge.fml.common.FMLModContainer, java.lang.Class, java.lang.ClassLoader, java.lang.reflect.Method)
+    - void setInternalProxies(net.minecraftforge.fml.common.ModContainer, net.minecraftforge.fml.relauncher.Side, java.lang.ClassLoader)
+~ com.cleanroommc.cleanroom.language.scala.ScalaContainer
+    extends java.lang.Object, was net.minecraftforge.fml.common.DummyModContainer
+    - boolean registerBus(com.google.common.eventbus.EventBus, net.minecraftforge.fml.common.LoadController)
+~ com.cleanroommc.cleanroom.mod.CleanroomModContainer
+    extends java.lang.Object, was net.minecraftforge.fml.common.DummyModContainer
+    - java.util.Set getRequirements()
+    - java.util.List getDependencies()
+    - java.util.List getDependants()
+    - boolean registerBus(com.google.common.eventbus.EventBus, net.minecraftforge.fml.common.LoadController)
+    - net.minecraftforge.fml.common.ModContainer$Disableable canBeDisabled()
+~ com.cleanroommc.cleanroom.mod.LaunchPasses
+    - com.cleanroommc.cleanroom.mod.lifecycle.Pass SETUP
+~ com.cleanroommc.cleanroom.mod.LibraryContainer
+    extends java.lang.Object, was net.minecraftforge.fml.common.DummyModContainer
+~ com.cleanroommc.cleanroom.mod.Milestone
+    - com.cleanroommc.cleanroom.mod.Milestone legacy(java.lang.Class)
+~ com.cleanroommc.cleanroom.mod.ModHandle
+    final, every class it permits is hidden
+~ com.cleanroommc.cleanroom.mod.ModHooks
+    - void checkConflicts(java.util.List, com.cleanroommc.vectra.api.map.objs.Obj2ObjMap)
+~ com.cleanroommc.cleanroom.mod.ModLoading
+    - java.util.List mods()
+    - java.util.Map named()
+    - java.util.Map indexed()
+    - net.minecraftforge.fml.common.ModContainer container(java.lang.String)
+    - net.minecraftforge.fml.common.ModContainer container(com.cleanroommc.cleanroom.mod.ModHandle)
+    - net.minecraftforge.fml.common.ModContainer library(java.lang.String)
+    - java.util.Map libraries()
+    - com.cleanroommc.cleanroom.mod.ModHandle handle(net.minecraftforge.fml.common.ModContainer)
+    - net.minecraftforge.fml.common.discovery.ASMDataTable table()
+    - com.cleanroommc.cleanroom.boot.bedrock.ModDescriptor descriptor(net.minecraftforge.fml.common.ModContainer)
+    - net.minecraftforge.fml.common.ModClassLoader classLoader()
+    - void setupTestHarness(net.minecraftforge.fml.common.ModContainer[])
+    - java.util.List containers(com.cleanroommc.cleanroom.discovery.ModSource, com.cleanroommc.cleanroom.boot.bedrock.SourceScan)
+~ com.cleanroommc.cleanroom.mod.forge.ForgeLifecycle
+    - com.cleanroommc.cleanroom.mod.Milestone CONSTRUCT
+    - com.cleanroommc.cleanroom.mod.Milestone PRE_INIT
+    - com.cleanroommc.cleanroom.mod.Milestone INIT
+    - com.cleanroommc.cleanroom.mod.Milestone IMC
+    - com.cleanroommc.cleanroom.mod.Milestone POST_INIT
+    - com.cleanroommc.cleanroom.mod.Milestone LOAD_COMPLETE
+    - com.cleanroommc.cleanroom.mod.Milestone SERVER_ABOUT_TO_START
+    - com.cleanroommc.cleanroom.mod.Milestone SERVER_STARTING
+    - com.cleanroommc.cleanroom.mod.Milestone SERVER_STARTED
+    - com.cleanroommc.cleanroom.mod.Milestone SERVER_STOPPING
+    - com.cleanroommc.cleanroom.mod.Milestone SERVER_STOPPED
+    - new ForgeLifecycle(net.minecraftforge.fml.common.LoadController, java.util.function.Consumer)
+    - void handler(net.minecraftforge.fml.common.ModContainer, java.lang.Class, java.util.function.Consumer)
+    - void remap(net.minecraftforge.fml.common.event.FMLModIdMappingEvent)
+    - void sorted(java.util.List)
+    - java.util.List active()
+    - com.google.common.collect.ImmutableBiMap buildModObjectList()
+    - com.google.common.collect.BiMap objects()
+    - net.minecraftforge.fml.common.LoaderException errorOccurred(net.minecraftforge.fml.common.ModContainer, java.lang.Throwable)
+    - net.minecraftforge.fml.common.LoaderState state()
+    - net.minecraftforge.fml.common.LoaderState$ModState state(net.minecraftforge.fml.common.ModContainer)
+    - boolean hasReachedState(net.minecraftforge.fml.common.LoaderState)
+    - net.minecraftforge.fml.common.ModContainer activeMod()
+    - net.minecraftforge.fml.common.ModContainer dispatching()
+    - void setActive(net.minecraftforge.fml.common.ModContainer)
+    - void runAs(net.minecraftforge.fml.common.ModContainer, java.lang.Runnable)
+    - net.minecraftforge.fml.common.ModContainer fromStack()
+    - com.google.common.collect.ListMultimap packageOwners()
+    - java.util.List packageOwners(java.lang.String)
+~ com.cleanroommc.cleanroom.mod.forge.ForgeLifecycle$Slot
+    - net.minecraftforge.fml.common.ModContainer mod()
+    - void set(net.minecraftforge.fml.common.ModContainer)
+~ com.cleanroommc.cleanroom.mod.forge.ForgeLifecycle$States
+    - net.minecraftforge.fml.common.LoaderState during()
+    - net.minecraftforge.fml.common.LoaderState after()
+    - net.minecraftforge.fml.common.LoaderState sent()
+~ com.cleanroommc.cleanroom.strata.ClientStrataHooks
+    - java.util.function.Predicate selection(java.util.function.Predicate)
+~ com.cleanroommc.cleanroom.strata.StrataLifecycle
+    - void preInit(net.minecraftforge.fml.common.event.FMLPreInitializationEvent)
+    - void idMapping(net.minecraftforge.fml.common.event.FMLModIdMappingEvent)
+    - void loadComplete(net.minecraftforge.fml.common.event.FMLLoadCompleteEvent)
+    - void serverAboutToStart(net.minecraftforge.fml.common.event.FMLServerAboutToStartEvent)
+    - void serverStarting(net.minecraftforge.fml.common.event.FMLServerStartingEvent)
+    - void serverStarted(net.minecraftforge.fml.common.event.FMLServerStartedEvent)
+    - void serverStopped(net.minecraftforge.fml.common.event.FMLServerStoppedEvent)
+~ com.cleanroommc.cleanroom.strata.condition.Conditions
+    - com.cleanroommc.cleanroom.strata.condition.LegacyConditions legacyBridge()
+~ com.cleanroommc.cleanroom.strata.event.EventRules
+    - void track(net.minecraftforge.fml.common.eventhandler.IEventListener)
+    - net.minecraftforge.fml.common.eventhandler.IEventListener[] listeners(net.minecraftforge.fml.common.eventhandler.Event, int, net.minecraftforge.fml.common.eventhandler.IEventListener[])
+~ com.cleanroommc.cleanroom.strata.event.EventRules$Ordered
+    - net.minecraftforge.fml.common.eventhandler.IEventListener[] source()
+    - net.minecraftforge.fml.common.eventhandler.IEventListener[] ordered()
+~ com.cleanroommc.cleanroom.strata.event.EventRules$Registration
+    - void install(net.minecraftforge.fml.common.eventhandler.ListenerList, int, net.minecraftforge.fml.common.eventhandler.EventPriority, net.minecraftforge.fml.common.eventhandler.IEventListener)
+~ com.cleanroommc.cleanroom.util.Blackboard
+    - com.cleanroommc.cleanroom.util.Blackboard$Key legacy(java.lang.String, java.lang.Class)
+    - java.util.Map legacyView()
+~ com.cleanroommc.kirino.KirinoCommonCore
+    - void identifyMods(java.util.List)
+~ com.cleanroommc.kirino.mod.KirinoECSModContainer
+    extends java.lang.Object, was net.minecraftforge.fml.common.DummyModContainer
+    - boolean registerBus(com.google.common.eventbus.EventBus, net.minecraftforge.fml.common.LoadController)
+~ com.cleanroommc.kirino.mod.KirinoEngineModContainer
+    extends java.lang.Object, was net.minecraftforge.fml.common.DummyModContainer
+    - boolean registerBus(com.google.common.eventbus.EventBus, net.minecraftforge.fml.common.LoadController)
+~ com.cleanroommc.kirino.mod.KirinoGLModContainer
+    extends java.lang.Object, was net.minecraftforge.fml.common.DummyModContainer
+    - boolean registerBus(com.google.common.eventbus.EventBus, net.minecraftforge.fml.common.LoadController)
+~ net.minecraftforge.classloading.FMLForgePlugin
+    - implements net.minecraftforge.fml.relauncher.IFMLLoadingPlugin
+~ net.minecraftforge.client.CloudRenderer
+    + implements net.minecraft.client.resources.IResourceManagerReloadListener
+    - implements net.minecraftforge.client.resource.ISelectiveResourceReloadListener
+    - void onResourceManagerReload(net.minecraft.client.resources.IResourceManager, java.util.function.Predicate)
+    + void onResourceManagerReload(net.minecraft.client.resources.IResourceManager)
+~ net.minecraftforge.client.event.ClientChatEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.client.event.ClientChatReceivedEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.client.event.ColorHandlerEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.client.event.DrawBlockHighlightEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.client.event.EntityViewRenderEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.client.event.EntityViewRenderEvent$RenderFogEvent
+    + com.cleanroommc.cleanroom.event.Event$Result result()
+    + void result(com.cleanroommc.cleanroom.event.Event$Result)
+~ net.minecraftforge.client.event.FOVUpdateEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.client.event.GuiContainerEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.client.event.GuiOpenEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.client.event.GuiScreenEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.client.event.ModelBakeEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.client.event.ModelRegistryEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+    - implements net.minecraftforge.fml.common.eventhandler.IContextSetter
+~ net.minecraftforge.client.event.MouseEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.client.event.RenderArmEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.client.event.RenderBlockOverlayEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.client.event.RenderGameOverlayEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.client.event.RenderHandEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.client.event.RenderItemInFrameEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.client.event.RenderLivingEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.client.event.RenderSpecificHandEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.client.event.RenderTooltipEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.client.event.RenderWorldLastEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.client.event.ScreenshotEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.client.event.TextureStitchEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.client.event.sound.SoundEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.client.gui.ForgeGuiFactory
+    - implements net.minecraftforge.fml.client.IModGuiFactory
+    - java.util.Set runtimeGuiCategories()
+~ net.minecraftforge.client.model.ICustomModelLoader
+    + implements net.minecraft.client.resources.IResourceManagerReloadListener
+    - implements net.minecraftforge.client.resource.ISelectiveResourceReloadListener
+    - void onResourceManagerReload(net.minecraft.client.resources.IResourceManager, java.util.function.Predicate)
+~ net.minecraftforge.common.ForgeChunkManager$ForceChunkEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.common.ForgeChunkManager$UnforceChunkEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.common.ForgeModContainer
+    extends java.lang.Object, was net.minecraftforge.fml.common.DummyModContainer
+    - implements net.minecraftforge.fml.common.WorldAccessContainer
+    - boolean registerBus(com.google.common.eventbus.EventBus, net.minecraftforge.fml.common.LoadController)
+    - void modConstruction(net.minecraftforge.fml.common.event.FMLConstructionEvent)
+    - void preInit(net.minecraftforge.fml.common.event.FMLPreInitializationEvent)
+    - void postInit(net.minecraftforge.fml.common.event.FMLPostInitializationEvent)
+    - void onAvailable(net.minecraftforge.fml.common.event.FMLLoadCompleteEvent)
+    - void serverStarting(net.minecraftforge.fml.common.event.FMLServerStartingEvent)
+    - void serverStopping(net.minecraftforge.fml.common.event.FMLServerStoppingEvent)
+    - void mappingChanged(net.minecraftforge.fml.common.event.FMLModIdMappingEvent)
+~ net.minecraftforge.common.ForgeVersion
+    - java.util.Map gatherMods()
+    - net.minecraftforge.common.ForgeVersion$CheckResult getResult(net.minecraftforge.fml.common.ModContainer)
+    - net.minecraftforge.common.ForgeVersion$CheckResult getCleanResult(net.minecraftforge.fml.common.ModContainer)
+~ net.minecraftforge.common.ForgeVersion$CheckResult
+    - net.minecraftforge.fml.common.versioning.ComparableVersion target
+    - java.util.Map changes
+~ net.minecraftforge.common.MinecraftForge
+    - net.minecraftforge.fml.common.eventhandler.EventBus EVENT_BUS, use com.cleanroommc.cleanroom.event.Events
+    - net.minecraftforge.fml.common.eventhandler.EventBus TERRAIN_GEN_BUS, use com.cleanroommc.cleanroom.event.Events
+    - net.minecraftforge.fml.common.eventhandler.EventBus ORE_GEN_BUS, use com.cleanroommc.cleanroom.event.Events
+~ net.minecraftforge.common.capabilities.CapabilityManager
+    - void injectCapabilities(net.minecraftforge.fml.common.discovery.ASMDataTable)
+~ net.minecraftforge.common.config.ConfigManager
+    - void loadData(net.minecraftforge.fml.common.discovery.ASMDataTable)
+~ net.minecraftforge.common.crafting.CraftingHelper
+    - void loadFactories(net.minecraftforge.fml.common.ModContainer, java.lang.String, net.minecraftforge.common.crafting.CraftingHelper$FactoryLoader[])
+    - boolean findFiles(net.minecraftforge.fml.common.ModContainer, java.lang.String, java.util.function.Function, java.util.function.BiFunction)
+    - boolean findFiles(net.minecraftforge.fml.common.ModContainer, java.lang.String, java.util.function.Function, java.util.function.BiFunction, boolean)
+    - boolean findFiles(net.minecraftforge.fml.common.ModContainer, java.lang.String, java.util.function.Function, java.util.function.BiFunction, boolean, boolean)
+    - net.minecraftforge.common.crafting.JsonContext loadContext(net.minecraft.util.ResourceLocation, net.minecraftforge.fml.common.ModContainer)
+~ net.minecraftforge.event.AnvilUpdateEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.event.AttachCapabilitiesEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.GenericEvent
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.event.CommandEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.event.DifficultyChangeEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.event.ForgeEventFactory
+    - net.minecraftforge.fml.common.eventhandler.Event$Result canEntitySpawn(net.minecraft.entity.EntityLiving, net.minecraft.world.World, float, float, float)
+    - net.minecraftforge.fml.common.eventhandler.Event$Result canEntitySpawn(net.minecraft.entity.EntityLiving, net.minecraft.world.World, float, float, float, boolean)
+    - net.minecraftforge.fml.common.eventhandler.Event$Result canEntitySpawn(net.minecraft.entity.EntityLiving, net.minecraft.world.World, float, float, float, net.minecraft.tileentity.MobSpawnerBaseLogic)
+    - net.minecraftforge.fml.common.eventhandler.Event$Result canEntityDespawn(net.minecraft.entity.EntityLiving)
+~ net.minecraftforge.event.GameRuleChangeEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.event.LootTableLoadEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.event.RegistryEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.GenericEvent
+    + implements com.cleanroommc.cleanroom.event.Event
+    - implements net.minecraftforge.fml.common.eventhandler.IContextSetter
+~ net.minecraftforge.event.RegistryEvent$MissingMappings
+    - void setModContainer(net.minecraftforge.fml.common.ModContainer)
+~ net.minecraftforge.event.RegistryEvent$NewRegistry
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.event.ServerChatEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.event.brewing.PotionBrewEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.event.enchanting.EnchantmentLevelSetEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.event.entity.EntityEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.event.entity.EntityMobGriefingEvent
+    + com.cleanroommc.cleanroom.event.Event$Result result()
+    + void result(com.cleanroommc.cleanroom.event.Event$Result)
+~ net.minecraftforge.event.entity.living.BabyEntitySpawnEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.event.entity.living.LivingPackSizeEvent
+    + com.cleanroommc.cleanroom.event.Event$Result result()
+    + void result(com.cleanroommc.cleanroom.event.Event$Result)
+~ net.minecraftforge.event.entity.living.LivingSpawnEvent$AllowDespawn
+    + com.cleanroommc.cleanroom.event.Event$Result result()
+    + void result(com.cleanroommc.cleanroom.event.Event$Result)
+~ net.minecraftforge.event.entity.living.LivingSpawnEvent$CheckSpawn
+    + com.cleanroommc.cleanroom.event.Event$Result result()
+    + void result(com.cleanroommc.cleanroom.event.Event$Result)
+~ net.minecraftforge.event.entity.living.PotionEvent$PotionApplicableEvent
+    + com.cleanroommc.cleanroom.event.Event$Result result()
+    + void result(com.cleanroommc.cleanroom.event.Event$Result)
+~ net.minecraftforge.event.entity.living.ZombieEvent$SummonAidEvent
+    + com.cleanroommc.cleanroom.event.Event$Result result()
+    + void result(com.cleanroommc.cleanroom.event.Event$Result)
+~ net.minecraftforge.event.entity.player.BonemealEvent
+    + com.cleanroommc.cleanroom.event.Event$Result result()
+    + void result(com.cleanroommc.cleanroom.event.Event$Result)
+~ net.minecraftforge.event.entity.player.CriticalHitEvent
+    + com.cleanroommc.cleanroom.event.Event$Result result()
+    + void result(com.cleanroommc.cleanroom.event.Event$Result)
+~ net.minecraftforge.event.entity.player.EntityItemPickupEvent
+    + com.cleanroommc.cleanroom.event.Event$Result result()
+    + void result(com.cleanroommc.cleanroom.event.Event$Result)
+~ net.minecraftforge.event.entity.player.FillBucketEvent
+    + com.cleanroommc.cleanroom.event.Event$Result result()
+    + void result(com.cleanroommc.cleanroom.event.Event$Result)
+~ net.minecraftforge.event.entity.player.PlayerInteractEvent$LeftClickBlock
+    - net.minecraftforge.fml.common.eventhandler.Event$Result getUseBlock()
+    - net.minecraftforge.fml.common.eventhandler.Event$Result getUseItem()
+    - void setUseBlock(net.minecraftforge.fml.common.eventhandler.Event$Result)
+    - void setUseItem(net.minecraftforge.fml.common.eventhandler.Event$Result)
+~ net.minecraftforge.event.entity.player.PlayerInteractEvent$RightClickBlock
+    - net.minecraftforge.fml.common.eventhandler.Event$Result getUseBlock()
+    - net.minecraftforge.fml.common.eventhandler.Event$Result getUseItem()
+    - void setUseBlock(net.minecraftforge.fml.common.eventhandler.Event$Result)
+    - void setUseItem(net.minecraftforge.fml.common.eventhandler.Event$Result)
+~ net.minecraftforge.event.entity.player.SleepingLocationCheckEvent
+    + com.cleanroommc.cleanroom.event.Event$Result result()
+    + void result(com.cleanroommc.cleanroom.event.Event$Result)
+~ net.minecraftforge.event.entity.player.SleepingTimeCheckEvent
+    + com.cleanroommc.cleanroom.event.Event$Result result()
+    + void result(com.cleanroommc.cleanroom.event.Event$Result)
+~ net.minecraftforge.event.entity.player.UseHoeEvent
+    + com.cleanroommc.cleanroom.event.Event$Result result()
+    + void result(com.cleanroommc.cleanroom.event.Event$Result)
+~ net.minecraftforge.event.furnace.FurnaceFuelBurnTimeEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.event.terraingen.BiomeEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.event.terraingen.BiomeEvent$GetVillageBlockID
+    + com.cleanroommc.cleanroom.event.Event$Result result()
+    + void result(com.cleanroommc.cleanroom.event.Event$Result)
+~ net.minecraftforge.event.terraingen.ChunkGeneratorEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.event.terraingen.ChunkGeneratorEvent$InitNoiseField
+    + com.cleanroommc.cleanroom.event.Event$Result result()
+    + void result(com.cleanroommc.cleanroom.event.Event$Result)
+~ net.minecraftforge.event.terraingen.ChunkGeneratorEvent$ReplaceBiomeBlocks
+    + com.cleanroommc.cleanroom.event.Event$Result result()
+    + void result(com.cleanroommc.cleanroom.event.Event$Result)
+~ net.minecraftforge.event.terraingen.DecorateBiomeEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.event.terraingen.DecorateBiomeEvent$Decorate
+    + com.cleanroommc.cleanroom.event.Event$Result result()
+    + void result(com.cleanroommc.cleanroom.event.Event$Result)
+~ net.minecraftforge.event.terraingen.InitMapGenEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.event.terraingen.OreGenEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.event.terraingen.OreGenEvent$GenerateMinable
+    + com.cleanroommc.cleanroom.event.Event$Result result()
+    + void result(com.cleanroommc.cleanroom.event.Event$Result)
+~ net.minecraftforge.event.terraingen.PopulateChunkEvent$Populate
+    + com.cleanroommc.cleanroom.event.Event$Result result()
+    + void result(com.cleanroommc.cleanroom.event.Event$Result)
+~ net.minecraftforge.event.terraingen.SaplingGrowTreeEvent
+    + com.cleanroommc.cleanroom.event.Event$Result result()
+    + void result(com.cleanroommc.cleanroom.event.Event$Result)
+~ net.minecraftforge.event.terraingen.WorldTypeEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.event.village.MerchantTradeOffersEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.event.village.VillageSiegeEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.event.world.BlockEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.event.world.BlockEvent$CreateFluidSourceEvent
+    + com.cleanroommc.cleanroom.event.Event$Result result()
+    + void result(com.cleanroommc.cleanroom.event.Event$Result)
+~ net.minecraftforge.event.world.BlockEvent$CropGrowEvent$Pre
+    + com.cleanroommc.cleanroom.event.Event$Result result()
+    + void result(com.cleanroommc.cleanroom.event.Event$Result)
+~ net.minecraftforge.event.world.ChunkWatchEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.event.world.ExplosionEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.event.world.WorldEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.fluids.FluidEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.fluids.FluidRegistry$FluidRegisterEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.fml.client.FMLClientHandler
+    - implements net.minecraftforge.fml.common.IFMLSidedHandler
+    - void addSpecialModEntries(java.util.ArrayList)
+    - void addModAsResource(net.minecraftforge.fml.common.ModContainer)
+    - net.minecraftforge.fml.client.IModGuiFactory getGuiFactoryFor(net.minecraftforge.fml.common.ModContainer)
+    - void fireNetRegistrationEvent(net.minecraftforge.fml.common.eventhandler.EventBus, net.minecraft.network.NetworkManager, java.util.Set, java.lang.String, net.minecraftforge.fml.relauncher.Side)
+    - void refreshResources(net.minecraftforge.client.resource.IResourceType[])
+    - void refreshResources(java.util.function.Predicate)
+    - com.google.common.util.concurrent.ListenableFuture scheduleResourcesRefresh(net.minecraftforge.client.resource.IResourceType[])
+    - com.google.common.util.concurrent.ListenableFuture scheduleResourcesRefresh(java.util.function.Predicate)
+~ net.minecraftforge.fml.client.FMLConfigGuiFactory
+    - implements net.minecraftforge.fml.client.IModGuiFactory
+    - java.util.Set runtimeGuiCategories()
+~ net.minecraftforge.fml.client.FMLFileResourcePack
+    - implements net.minecraftforge.fml.common.FMLContainerHolder
+    - new FMLFileResourcePack(net.minecraftforge.fml.common.ModContainer)
+    - net.minecraftforge.fml.common.ModContainer getFMLContainer()
+~ net.minecraftforge.fml.client.FMLFolderResourcePack
+    - implements net.minecraftforge.fml.common.FMLContainerHolder
+    - new FMLFolderResourcePack(net.minecraftforge.fml.common.ModContainer)
+    - net.minecraftforge.fml.common.ModContainer getFMLContainer()
+~ net.minecraftforge.fml.client.GuiSortingProblem
+    - new GuiSortingProblem(net.minecraftforge.fml.common.toposort.ModSortingException)
+~ net.minecraftforge.fml.client.event.ConfigChangedEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+    + com.cleanroommc.cleanroom.event.Event$Result result()
+    + void result(com.cleanroommc.cleanroom.event.Event$Result)
+~ net.minecraftforge.fml.common.DuplicateModsFoundException
+    - com.google.common.collect.SetMultimap dupes
+    - new DuplicateModsFoundException(com.google.common.collect.SetMultimap)
+~ net.minecraftforge.fml.common.FMLCommonHandler
+    - net.minecraftforge.fml.common.eventhandler.EventBus bus(), use com.cleanroommc.cleanroom.event.Events
+    - java.util.List beginLoading(net.minecraftforge.fml.common.IFMLSidedHandler)
+    - net.minecraftforge.fml.common.ModContainer findContainerFor(java.lang.Object)
+    - net.minecraftforge.fml.common.IFMLSidedHandler getSidedDelegate()
+    - void registerCrashCallable(net.minecraftforge.fml.common.ICrashCallable)
+    - void addModToResourcePack(net.minecraftforge.fml.common.ModContainer)
+~ net.minecraftforge.fml.common.FMLCommonHandler$1
+    + implements net.minecraft.crash.ICrashReportDetail
+    - implements net.minecraftforge.fml.common.ICrashCallable
+~ net.minecraftforge.fml.common.FMLCommonHandler$2
+    + implements net.minecraft.crash.ICrashReportDetail
+    - implements net.minecraftforge.fml.common.ICrashCallable
+~ net.minecraftforge.fml.common.FMLContainer
+    extends java.lang.Object, was net.minecraftforge.fml.common.DummyModContainer
+    - implements net.minecraftforge.fml.common.WorldAccessContainer
+    - boolean registerBus(com.google.common.eventbus.EventBus, net.minecraftforge.fml.common.LoadController)
+    - void modConstruction(net.minecraftforge.fml.common.event.FMLConstructionEvent)
+    - void modPreinitialization(net.minecraftforge.fml.common.event.FMLPreInitializationEvent)
+~ net.minecraftforge.fml.common.MCPDummyContainer
+    extends java.lang.Object, was net.minecraftforge.fml.common.DummyModContainer
+    - new MCPDummyContainer(net.minecraftforge.fml.common.ModMetadata)
+    - boolean registerBus(com.google.common.eventbus.EventBus, net.minecraftforge.fml.common.LoadController)
+    - net.minecraftforge.fml.common.ModContainer$Disableable canBeDisabled()
+~ net.minecraftforge.fml.common.MinecraftDummyContainer
+    extends java.lang.Object, was net.minecraftforge.fml.common.DummyModContainer
+    - boolean registerBus(com.google.common.eventbus.EventBus, net.minecraftforge.fml.common.LoadController)
+    - net.minecraftforge.fml.common.versioning.VersionRange getStaticVersionRange()
+~ net.minecraftforge.fml.common.MissingModsException
+    - java.util.Set missingMods
+    - new MissingModsException(java.util.Set, java.lang.String, java.lang.String)
+    - void addMissingMod(net.minecraftforge.fml.common.versioning.ArtifactVersion, net.minecraftforge.fml.common.versioning.ArtifactVersion, boolean)
+~ net.minecraftforge.fml.common.MissingModsException$MissingModInfo
+    - net.minecraftforge.fml.common.versioning.ArtifactVersion getCurrentVersion()
+    - net.minecraftforge.fml.common.versioning.ArtifactVersion getAcceptedVersion()
+~ net.minecraftforge.fml.common.WrongMinecraftVersionException
+    - net.minecraftforge.fml.common.ModContainer mod
+    - new WrongMinecraftVersionException(net.minecraftforge.fml.common.ModContainer, java.lang.String)
+~ net.minecraftforge.fml.common.asm.FMLSanityChecker
+    + implements java.util.concurrent.Callable
+    - implements net.minecraftforge.fml.relauncher.IFMLCallHook
+~ net.minecraftforge.fml.common.asm.transformers.ModAccessTransformer
+    extends com.cleanroommc.cleanroom.bedrock.legacy.AccessRules, was net.minecraftforge.fml.common.asm.transformers.AccessTransformer
+~ net.minecraftforge.fml.common.asm.transformers.SideTransformer
+    - implements net.minecraft.launchwrapper.IClassTransformer
+~ net.minecraftforge.fml.common.asm.transformers.SoundEngineFixTransformer
+    - implements net.minecraft.launchwrapper.IClassTransformer
+~ net.minecraftforge.fml.common.asm.transformers.deobf.FMLDeobfuscatingRemapper
+    - void setup(java.io.File, net.minecraft.launchwrapper.LaunchClassLoader, java.lang.String, boolean)
+~ net.minecraftforge.fml.common.eventhandler.ASMEventHandler
+    - implements net.minecraftforge.fml.common.eventhandler.IEventListener
+    - new ASMEventHandler(java.lang.Object, java.lang.reflect.Method, net.minecraftforge.fml.common.ModContainer)
+    - new ASMEventHandler(java.lang.Object, java.lang.reflect.Method, net.minecraftforge.fml.common.ModContainer, boolean)
+    - void invoke(net.minecraftforge.fml.common.eventhandler.Event)
+    - boolean prepareDelivery(net.minecraftforge.fml.common.eventhandler.Event)
+    - net.minecraftforge.fml.common.eventhandler.EventPriority getPriority()
+~ net.minecraftforge.fml.common.eventhandler.ASMEventHandler$Handler
+    - implements net.minecraftforge.fml.common.eventhandler.IEventListener
+    - void invoke(net.minecraftforge.fml.common.eventhandler.Event)
+    - void accept(net.minecraftforge.fml.common.eventhandler.Event)
+~ net.minecraftforge.fml.common.eventhandler.ASMEventHandler$Synthetic
+    + implements java.lang.annotation.Annotation
+    - implements net.minecraftforge.fml.common.eventhandler.SubscribeEvent
+    - net.minecraftforge.fml.common.eventhandler.EventPriority priority()
+~ net.minecraftforge.fml.common.eventhandler.ListenerList
+    - net.minecraftforge.fml.common.eventhandler.IEventListener[] getListeners(int)
+    - void register(int, net.minecraftforge.fml.common.eventhandler.EventPriority, net.minecraftforge.fml.common.eventhandler.IEventListener)
+    - void unregister(int, net.minecraftforge.fml.common.eventhandler.IEventListener)
+    - void unregisterAll(int, net.minecraftforge.fml.common.eventhandler.IEventListener)
+~ net.minecraftforge.fml.common.gameevent.InputEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.fml.common.gameevent.PlayerEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.fml.common.gameevent.TickEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.fml.common.network.FMLEmbeddedChannel
+    - new FMLEmbeddedChannel(net.minecraftforge.fml.common.ModContainer, java.lang.String, net.minecraftforge.fml.relauncher.Side, io.netty.channel.ChannelHandler[])
+~ net.minecraftforge.fml.common.network.FMLEventChannel
+    - void register(java.lang.Object), use FMLEventChannel.events()
+    - void unregister(java.lang.Object), use FMLEventChannel.events()
+~ net.minecraftforge.fml.common.network.FMLNetworkEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.fml.common.network.FMLNetworkEvent$CustomNetworkEvent
+    extends java.lang.Object, was net.minecraftforge.fml.common.eventhandler.Event
+    + implements com.cleanroommc.cleanroom.event.Event
+~ net.minecraftforge.fml.common.network.NetworkRegistry
+    - io.netty.util.AttributeKey MOD_CONTAINER
+    - java.util.EnumMap newChannel(net.minecraftforge.fml.common.ModContainer, java.lang.String, io.netty.channel.ChannelHandler[])
+    - net.minecraft.inventory.Container getRemoteGuiContainer(net.minecraftforge.fml.common.ModContainer, net.minecraft.entity.player.EntityPlayerMP, int, net.minecraft.world.World, int, int, int)
+    - java.lang.Object getLocalGuiContainer(net.minecraftforge.fml.common.ModContainer, net.minecraft.entity.player.EntityPlayer, int, net.minecraft.world.World, int, int, int)
+    - void register(net.minecraftforge.fml.common.ModContainer, java.lang.Class, java.lang.String, net.minecraftforge.fml.common.discovery.ASMDataTable)
+    - void register(net.minecraftforge.fml.common.ModContainer, java.util.function.BiFunction)
+    - java.util.Map registry()
+~ net.minecraftforge.fml.common.network.handshake.FMLHandshakeMessage$ModList
+    - new FMLHandshakeMessage.ModList(java.util.List)
+~ net.minecraftforge.fml.common.network.internal.FMLMessage$EntitySpawnMessage
+    - new FMLMessage.EntitySpawnMessage(net.minecraftforge.fml.common.registry.EntityRegistry$EntityRegistration, net.minecraft.entity.Entity, net.minecraftforge.fml.common.ModContainer)
+~ net.minecraftforge.fml.common.network.internal.NetworkModHolder
+    - new NetworkModHolder(net.minecraftforge.fml.common.ModContainer)
+    - new NetworkModHolder(net.minecraftforge.fml.common.ModContainer, net.minecraftforge.fml.common.network.internal.NetworkModHolder$NetworkChecker)
+    - new NetworkModHolder(net.minecraftforge.fml.common.ModContainer, java.util.function.BiFunction)
+    - new NetworkModHolder(net.minecraftforge.fml.common.ModContainer, java.lang.Class, java.lang.String, net.minecraftforge.fml.common.discovery.ASMDataTable)
+    - net.minecraftforge.fml.common.ModContainer getContainer()
+~ net.minecraftforge.fml.common.registry.EntityRegistry
+    - net.minecraftforge.fml.common.registry.EntityRegistry$EntityRegistration lookupModSpawn(net.minecraftforge.fml.common.ModContainer, int)
+~ net.minecraftforge.fml.common.registry.EntityRegistry$EntityRegistration
+    - new EntityRegistry.EntityRegistration(net.minecraftforge.fml.common.registry.EntityRegistry, net.minecraftforge.fml.common.ModContainer, net.minecraft.util.ResourceLocation, java.lang.Class, java.lang.String, int, int, int, boolean)
+    - new EntityRegistry.EntityRegistration(net.minecraftforge.fml.common.registry.EntityRegistry, net.minecraftforge.fml.common.ModContainer, net.minecraft.util.ResourceLocation, java.lang.Class, java.lang.String, int, int, int, boolean, java.util.function.Function)
+    - net.minecraftforge.fml.common.ModContainer getContainer()
+    - void setCustomSpawning(java.util.function.Function, boolean), use net.minecraftforge.fml.common.registry.EntityEntryBuilder.spawnFactory or vanillaSpawning
+~ net.minecraftforge.fml.common.registry.ItemStackHolderInjector
+    - void findHolders(net.minecraftforge.fml.common.discovery.ASMDataTable)
+~ net.minecraftforge.fml.relauncher.FMLCorePlugin
+    - implements net.minecraftforge.fml.relauncher.IFMLLoadingPlugin
+~ net.minecraftforge.fml.server.FMLServerHandler
+    - implements net.minecraftforge.fml.common.IFMLSidedHandler
+    - void addModAsResource(net.minecraftforge.fml.common.ModContainer)
+    - void fireNetRegistrationEvent(net.minecraftforge.fml.common.eventhandler.EventBus, net.minecraft.network.NetworkManager, java.util.Set, java.lang.String, net.minecraftforge.fml.relauncher.Side)
+~ net.minecraftforge.registries.ObjectHolderRegistry
+    - void findObjectHolders(net.minecraftforge.fml.common.discovery.ASMDataTable)
+~ net.minecraftforge.server.command.CommandTrack$TrackResultsBaseCommand
+    - new CommandTrack.TrackResultsBaseCommand(net.minecraftforge.server.timings.TimeTracker)
+    - java.util.List getSortedTimings()
+    - net.minecraft.util.text.ITextComponent buildTrackString(net.minecraft.command.ICommandSender, net.minecraftforge.server.timings.ForgeTimings)
+~ net.minecraftforge.server.command.CommandTrack$TrackResultsEntity
+    - net.minecraft.util.text.ITextComponent buildTrackString(net.minecraft.command.ICommandSender, net.minecraftforge.server.timings.ForgeTimings)
+~ net.minecraftforge.server.command.CommandTrack$TrackResultsTileEntity
+    - net.minecraft.util.text.ITextComponent buildTrackString(net.minecraft.command.ICommandSender, net.minecraftforge.server.timings.ForgeTimings)
+~ zone.rong.mixinbooter.MixinBooterModContainer
+    extends java.lang.Object, was net.minecraftforge.fml.common.DummyModContainer
+    - boolean registerBus(com.google.common.eventbus.EventBus, net.minecraftforge.fml.common.LoadController)
+~ zone.rong.mixinbooter.fb.FBModContainer
+    extends java.lang.Object, was net.minecraftforge.fml.common.DummyModContainer
+    - boolean registerBus(com.google.common.eventbus.EventBus, net.minecraftforge.fml.common.LoadController)

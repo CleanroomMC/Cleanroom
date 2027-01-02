@@ -8,6 +8,8 @@
  * This is visible-source software and is not open-source software.
  */
 
-@NullMarked package com.cleanroommc.cleanroom.cache;
+@Boot @NullMarked package com.cleanroommc.cleanroom.cache;
+
+import com.cleanroommc.cleanroom.boot.util.Boot;
 
 import org.jspecify.annotations.NullMarked;

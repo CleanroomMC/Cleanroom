@@ -11,14 +11,14 @@
          Matcher matcher = TOKEN_PATTERN.matcher(token);
          if (matcher.matches() && sender.canUseCommand(1, "@")) {
              Map<String, String> map = getArgumentMap(matcher.group(2));
-@@ -140,6 +144,7 @@
-                     list2.addAll(getTagPredicates(map));
-                     list2.addAll(getRadiusPredicates(map, vec3d));
-                     list2.addAll(getRotationsPredicates(map));
-+                        list2.addAll(net.minecraftforge.fml.common.registry.GameRegistry.createEntitySelectors(map, s, sender, vec3d));
-                     if ("s".equalsIgnoreCase(s)) {
-                         Entity entity = sender.getCommandSenderEntity();
-                         if (entity != null && targetClass.isAssignableFrom(entity.getClass())) {
+@@ -139,6 +143,7 @@
+                         list2.addAll(getTagPredicates(map));
+                         list2.addAll(getRadiusPredicates(map, vec3d));
+                         list2.addAll(getRotationsPredicates(map));
++                            list2.addAll(net.minecraftforge.fml.common.registry.GameRegistry.createEntitySelectors(map, s, sender, vec3d));
+                         if ("s".equalsIgnoreCase(s)) {
+                             Entity entity = sender.getCommandSenderEntity();
+                             if (entity != null && targetClass.isAssignableFrom(entity.getClass())) {
 @@ -622,6 +627,10 @@
  
      /** Returns whether the given pattern can match more than one player. */

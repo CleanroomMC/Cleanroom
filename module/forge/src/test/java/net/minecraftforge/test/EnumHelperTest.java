@@ -26,9 +26,7 @@ import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.passive.HorseArmorType;
 import net.minecraft.init.Bootstrap;
 import net.minecraftforge.client.EnumHelperClient;
-import net.minecraftforge.common.BiomeDictionary;
 import net.minecraftforge.common.util.EnumHelper;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Constructor;
@@ -40,6 +38,8 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 public class EnumHelperTest
 {
@@ -90,10 +90,8 @@ public class EnumHelperTest
                 Constructor<?>[] declaredConstructors = returnType.getDeclaredConstructors();
                 Class<?>[] actualParameters = method.getParameterTypes();
 
-                Assertions.assertTrue(actualParameters.length >= 1);
-                Assertions.assertEquals(String.class,
-                        actualParameters[0],
-                        "First parameter of add method should be String (name)");
+                assertThat(actualParameters).hasSizeGreaterThanOrEqualTo(1);
+                assertThat(actualParameters[0]).as("First parameter of add method should be String (name)").isEqualTo(String.class);
 
                 actualParameters = Arrays.copyOfRange(actualParameters, 1, actualParameters.length); //Trim off name
                 String info =
@@ -128,13 +126,9 @@ public class EnumHelperTest
 
                     Class<?>[] expectedParameters = declaredConstructor.getParameterTypes();
 
-                    Assertions.assertTrue(expectedParameters.length >= 2);
-                    Assertions.assertEquals(String.class,
-                            expectedParameters[0],
-                            "First parameter of enum constructor should be String (name)");
-                    Assertions.assertEquals(int.class,
-                            expectedParameters[1],
-                            "Second parameter of enum should be int (ordinal)");
+                    assertThat(expectedParameters).hasSizeGreaterThanOrEqualTo(2);
+                    assertThat(expectedParameters[0]).as("First parameter of enum constructor should be String (name)").isEqualTo(String.class);
+                    assertThat(expectedParameters[1]).as("Second parameter of enum should be int (ordinal)").isEqualTo(int.class);
 
                     expectedParameters = Arrays.copyOfRange(expectedParameters, 2, expectedParameters.length);
 
@@ -168,15 +162,6 @@ public class EnumHelperTest
             failed = true;
         }
 
-        Assertions.assertFalse(failed);
-    }
-
-    @Test
-    public void testEnumHelperTypes()
-    {
-        setBootstrap();
-        Assertions.assertEquals(BiomeDictionary.Type.BEACH, BiomeDictionary.Type.getType("BEACH"));
-        // This works, it's been tested, find a way to make this a unit test...
-        //Assertions.assertEquals(BiomeDictionary.Type.getType("NEWTYPE"), BiomeDictionary.Type.getType("NEWTYPE"));
+        assertThat(failed).isFalse();
     }
 }

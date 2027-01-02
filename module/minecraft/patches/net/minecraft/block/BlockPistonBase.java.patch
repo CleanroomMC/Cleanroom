@@ -9,7 +9,7 @@
                      && canPush(iblockstate, worldIn, blockpos, enumfacing.getOpposite(), false, enumfacing)
                      && (iblockstate.getPushReaction() == EnumPushReaction.NORMAL || block == Blocks.PISTON || block == Blocks.STICKY_PISTON)) {
                      this.doMove(worldIn, pos, enumfacing, false);
-@@ -307,7 +307,7 @@
+@@ -303,7 +303,7 @@
                      return false;
                  }
  
@@ -18,18 +18,18 @@
              } else {
                  return false;
              }
-@@ -342,7 +342,9 @@
-         for (int j = list2.size() - 1; j >= 0; j--) {
-             BlockPos blockpos1 = list2.get(j);
-             IBlockState iblockstate = worldIn.getBlockState(blockpos1);
--            iblockstate.getBlock().dropBlockAsItem(worldIn, blockpos1, iblockstate, 0);
-+            // Forge: With our change to how snowballs are dropped this needs to disallow to mimic vanilla behavior.
-+            float chance = iblockstate.getBlock() instanceof BlockSnow ? -1.0f : 1.0f;
-+            iblockstate.getBlock().dropBlockAsItemWithChance(worldIn, blockpos1, iblockstate, chance, 0);
-             worldIn.setBlockState(blockpos1, Blocks.AIR.getDefaultState(), 4);
-             aiblockstate[--k] = iblockstate;
-         }
-@@ -441,6 +443,13 @@
+@@ -337,7 +337,9 @@
+             for (int j = list2.size() - 1; j >= 0; j--) {
+                 BlockPos blockpos1 = list2.get(j);
+                 IBlockState iblockstate = worldIn.getBlockState(blockpos1);
+-                iblockstate.getBlock().dropBlockAsItem(worldIn, blockpos1, iblockstate, 0);
++                // Forge: With our change to how snowballs are dropped this needs to disallow to mimic vanilla behavior.
++                float chance = iblockstate.getBlock() instanceof BlockSnow ? -1.0f : 1.0f;
++                iblockstate.getBlock().dropBlockAsItemWithChance(worldIn, blockpos1, iblockstate, chance, 0);
+                 worldIn.setBlockState(blockpos1, Blocks.AIR.getDefaultState(), 4);
+                 k--;
+                 aiblockstate[k] = iblockstate;
+@@ -428,6 +430,13 @@
       * @return an approximation of the form of the given face
       * @deprecated call via {@link IBlockState#getBlockFaceShape(IBlockAccess,BlockPos,EnumFacing)} whenever possible. Implementing/overriding is fine.
       */

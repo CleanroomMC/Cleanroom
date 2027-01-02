@@ -1,5 +1,6 @@
 package zone.rong.mixinbooter;
 
+import com.cleanroommc.cleanroom.mod.Mods;
 import zone.rong.mixinbooter.service.ModDiscoverer;
 import zone.rong.mixinbooter.util.Environment;
 
@@ -22,11 +23,13 @@ public final class Context {
     }
 
     private final String mixinConfig;
-    private final Collection<String> presentMods;
+
+    public Context(String mixinConfig) {
+        this.mixinConfig = mixinConfig;
+    }
 
     public Context(String mixinConfig, Collection<String> presentMods) {
         this.mixinConfig = mixinConfig;
-        this.presentMods = presentMods;
     }
 
     /**
@@ -55,7 +58,7 @@ public final class Context {
      * @return whether the mod is present
      */
     public boolean isModPresent(String modId) {
-        return presentMods.contains(modId);
+        return Mods.isLoaded(modId);
     }
 
 }

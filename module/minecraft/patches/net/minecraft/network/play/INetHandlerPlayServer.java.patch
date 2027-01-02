@@ -1,0 +1,20 @@
+--- original/net/minecraft/network/play/INetHandlerPlayServer.java
++++ modified/net/minecraft/network/play/INetHandlerPlayServer.java
+@@ -56,7 +56,7 @@
+     /** Executes a container/inventory slot manipulation as indicated by the packet. Sends the serverside result if they didn't match the indicated result and prevents further manipulation by the player until he confirms that it has the same open container/inventory */
+     void processClickWindow(CPacketClickWindow var1);
+ 
+-    void func_194308_a(CPacketPlaceRecipe var1);
++    default void func_194308_a(CPacketPlaceRecipe var1) {}
+ 
+     /** Processes the client closing windows (container) */
+     void processCloseWindow(CPacketCloseWindow var1);
+@@ -108,7 +108,7 @@
+ 
+     void processConfirmTeleport(CPacketConfirmTeleport var1);
+ 
+-    void handleRecipeBookUpdate(CPacketRecipeInfo var1);
++    default void handleRecipeBookUpdate(CPacketRecipeInfo var1) {}
+ 
+     void handleSeenAdvancements(CPacketSeenAdvancements var1);
+ }

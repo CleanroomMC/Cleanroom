@@ -19,6 +19,7 @@
 
 package net.minecraftforge.client.event;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
 import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraft.entity.player.EntityPlayer;
@@ -26,7 +27,7 @@ import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.client.renderer.RenderGlobal;
 
 @Cancelable
-public class DrawBlockHighlightEvent extends Event
+public class DrawBlockHighlightEvent extends Event implements Cancellable
 {
     private final RenderGlobal context;
     private final EntityPlayer player;

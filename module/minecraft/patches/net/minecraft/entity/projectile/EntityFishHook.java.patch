@@ -11,7 +11,7 @@
 +
          if (!this.angler.isDead && this.angler.isEntityAlive() && (flag || flag1) && !(this.getDistanceSq(this.angler) > 1024.0)) {
              return false;
-         }
+         } else {
 @@ -354,8 +355,9 @@
                  double d0 = this.posX + f1 * this.ticksCatchableDelay * 0.1F;
                  double d1 = MathHelper.floor(this.getEntityBoundingBox().minY) + 1.0F;
@@ -52,7 +52,7 @@
 +                lootcontext$builder.withLuck((float)this.luck + this.angler.getLuck()).withPlayer(this.angler).withLootedEntity(this); // Forge: add player & looted entity to LootContext
 +                List<ItemStack> result = this.world.getLootTableManager().getLootTableFromLocation(LootTableList.GAMEPLAY_FISHING).generateLootForPools(this.rand, lootcontext$builder.build());
 +                event = new net.minecraftforge.event.entity.player.ItemFishedEvent(result, this.inGround ? 2 : 1, this);
-+                net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
++                com.cleanroommc.cleanroom.event.Events.post(event);
 +                if (event.isCanceled()) {
 +                    this.setDead();
 +                    return event.getRodDamage();

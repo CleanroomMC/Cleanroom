@@ -10,16 +10,25 @@
 
 package com.cleanroommc.cleanroom.cache;
 
+import com.cleanroommc.cleanroom.util.CleanroomLog;
+import com.cleanroommc.vectra.api.set.objs.ObjSet;
+
 import com.google.common.base.Preconditions;
+import org.apache.commons.io.function.IOFunction;
+import org.apache.commons.io.function.IOSupplier;
+import org.jspecify.annotations.Nullable;
 
-import net.minecraft.launchwrapper.Launch;
-
+import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.nio.ByteBuffer;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.concurrent.Callable;
 
 /**
@@ -37,14 +46,25 @@ import java.util.concurrent.Callable;
  *         .get("libs/lib.jar");
  * }</pre>
  * {@link CacheRequest#get} only ingests when it has to, {@link CacheRequest#put} always does.
+ * {@link CacheRequest#extract()} caches an archive as its extracted content.
  * Both have async variants that run on a virtual thread.
  * <p>
  * Entries are named by relative paths that may never leave the root, or pass through a symbolic link.
  * <p>
- * Every entry pins its SHA-256 and is verified on each access.
+ * Every entry pins its SHA-256. A stored file is hashed again on access only when its size or modification time
+ * changed since it was last verified.
  * <p>
  * Each content version has its own path, so updates never replace a file that may be open.
  * Treat returned paths as read-only, and fetch again instead of keeping one across an update.
+ * <p>
+ * {@link #store} and {@link #stored} keep files named by a hash of their content instead, for content a launch
+ * extracts from jars it already holds.
+ * <p>
+ * Use {@link Persist#store} to reuse computed results across launches while the inputs tracked by
+ * {@link Instance} stay the same.
+ * <p>
+ * Every launch touches the entries it uses. {@link #evict} deletes those left untouched, and the global cache does so
+ * once per launch after {@code cleanroom.cache.evictDays} days, 14 by default, never when 0.
  * <p>
  * Failures are {@link java.io.IOException}s, the cache's own are {@link CacheException}s told apart by {@link CacheException#kind()}.
  * Setting {@code cleanroom.cache.offline} to {@code true} stops all URL fetches, cached entries are still served.
@@ -54,25 +74,37 @@ public final class Cache {
     static final String META = ".meta";
     static final String LOCK = ".lock";
     static final String VERSIONS = ".versions";
+    static final String CONTENT = ".content";
+
+    private static final ObjSet<Path> EVICTING = ObjSet.concurrent();
 
     private final Path base;
     private final Path root;
+    private final boolean persisted;
 
-    private Cache(Path base, Path root) {
+    private Cache(Path base, Path root, boolean persisted) {
         this.base = base;
         this.root = root;
+        this.persisted = persisted;
     }
 
     /**
-     * @return the cache of this game instance, {@code <gameDir>/.cleanroom/cache} unless {@code cleanroom.cache.root.instance} is set
+     * @return the cache of the open instance
+     * @throws IllegalStateException before the scan opens the instance
+     * @see #instance(Path)
      */
     public static Cache instance() {
+        return Instance.current().instanceCache();
+    }
+
+    /**
+     * Resolves an instance cache by directory, including before the scan opens the instance.
+     *
+     * @return the cache of the instance in {@code gameDir}, {@code <gameDir>/.cleanroom/cache} unless {@code cleanroom.cache.root.instance} is set
+     */
+    public static Cache instance(Path gameDir) {
         String override = System.getProperty("cleanroom.cache.root.instance");
-        if (override != null) {
-            return at(Path.of(override));
-        }
-        Path gameDir = Launch.minecraftHome == null ? Path.of("") : Launch.minecraftHome.toPath();
-        return at(gameDir.resolve(".cleanroom").resolve("cache"));
+        return at(override != null ? Path.of(override) : gameDir.resolve(".cleanroom").resolve("cache"));
     }
 
     /**
@@ -80,14 +112,33 @@ public final class Cache {
      */
     public static Cache global() {
         String override = System.getProperty("cleanroom.cache.root.global");
-        return at(
-            override != null ? Path.of(override) : Path.of(System.getProperty("user.home"), ".cleanroom", "cache")
-        );
+        Cache global = at(override != null
+                        ? Path.of(override)
+                        : Path.of(System.getProperty("user.home"), ".cleanroom", "cache"));
+        long days = Long.getLong("cleanroom.cache.evictDays", 14);
+        if (days > 0 && EVICTING.add(global.root())) {
+            Thread.ofVirtual().name("cleanroom-cache-evict-0").start(() -> global.evict(Duration.ofDays(days)));
+        }
+        return global;
+    }
+
+    /**
+     * Whether a path segment ends in a suffix entries keep their files beside them under, which no name may use.
+     */
+    public static boolean reserved(String segment) {
+        return segment.endsWith(META)
+                || segment.endsWith(LOCK)
+                || segment.endsWith(VERSIONS)
+                || segment.endsWith(CONTENT);
     }
 
     private static Cache at(Path root) {
         Path absolute = root.toAbsolutePath().normalize();
-        return new Cache(absolute, absolute);
+        // `checkLinks` rejects links at or below the root, so a root the player linked elsewhere starts at its target
+        try {
+            absolute = absolute.toRealPath();
+        } catch (IOException ignored) { }
+        return new Cache(absolute, absolute, false);
     }
 
     private static byte[] bytes(ByteBuffer buffer) {
@@ -100,7 +151,7 @@ public final class Cache {
      * @return a cache rooted at {@code name} under this root
      */
     public Cache namespace(String name) {
-        return new Cache(base, resolve(name));
+        return new Cache(base, resolve(name), persisted);
     }
 
     /**
@@ -115,10 +166,8 @@ public final class Cache {
      */
     public CacheRequest fromUrl(URI uri) {
         String scheme = uri.getScheme();
-        Preconditions.checkArgument(
-            "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme), "Only HTTP(S) URLs can be cached: %s",
-            uri
-        );
+        Preconditions.checkArgument("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme),
+                "Only HTTP(S) URLs can be cached: %s", uri);
         return new CacheRequest(this, new CacheRequest.Remote(uri));
     }
 
@@ -144,9 +193,6 @@ public final class Cache {
         return fromString(value, StandardCharsets.UTF_8);
     }
 
-    /**
-     * Caches the string as encoded in {@code charset}.
-     */
     public CacheRequest fromString(String value, Charset charset) {
         return fromBytes(value.getBytes(charset));
     }
@@ -159,6 +205,13 @@ public final class Cache {
     }
 
     /**
+     * The content is only produced when the entry has to be ingested, and need not be the same each time.
+     */
+    public CacheRequest fromBytes(Callable<byte[]> content) {
+        return new CacheRequest(this, new CacheRequest.Lazy(content));
+    }
+
+    /**
      * The buffer's remaining bytes are copied, its position is left untouched.
      */
     public CacheRequest fromBuffer(ByteBuffer buffer) {
@@ -168,15 +221,76 @@ public final class Cache {
     /**
      * The content is only produced when the entry has to be ingested, and need not be the same each time.
      */
-    public CacheRequest fromBytes(Callable<byte[]> content) {
-        return new CacheRequest(this, new CacheRequest.Lazy(content));
+    public CacheRequest fromBuffer(Callable<ByteBuffer> content) {
+        return fromBytes(() -> bytes(content.call()));
     }
 
     /**
-     * The content is only produced when the entry has to be ingested, and need not be the same each time.
+     * The entry as an earlier run stored it, ingesting nothing.
+     *
+     * @return the verified content, or null when the entry is missing or corrupt
      */
-    public CacheRequest fromBuffer(Callable<ByteBuffer> content) {
-        return fromBytes(() -> bytes(content.call()));
+    @Nullable
+    public Path existing(String name) throws IOException {
+        return lookup().existing(name);
+    }
+
+    /**
+     * The SHA-256 the entry pins, verified like {@link #existing}, so a caller can compare content without reading it.
+     *
+     * @return lowercase hex, or null when the entry is missing or corrupt
+     */
+    @Nullable
+    public String sha256(String name) throws IOException {
+        return lookup().sha256(name);
+    }
+
+    /**
+     * The file {@code <key>/<name>} that {@link #store} stored, when it still holds content of this size and CRC-32.
+     *
+     * @param key a hash of the content
+     */
+    @Nullable
+    public Path stored(String key, String name, long size, long crc) throws IOException {
+        return Contents.stored(this, key, name, size, crc);
+    }
+
+    /**
+     * Copies the content to {@code <key>/<name>}, unless {@link #stored} already holds it.
+     *
+     * @param key a hash of the content, or null to name it by the SHA-256 of the bytes copied
+     * @throws IOException if the content does not match the CRC-32
+     */
+    public Path store(@Nullable String key, String name, long size, long crc, IOSupplier<InputStream> content)
+            throws IOException {
+        return Contents.store(this, key, name, size, crc, content);
+    }
+
+    /**
+     * Deletes every entry under this root that no launch touched for this long, logging what it could not delete.
+     */
+    public void evict(Duration unused) {
+        Instant cutoff = Instant.now().minus(unused);
+        try {
+            checkLinks(root);
+            Eviction.evict(this, root, cutoff);
+        } catch (NoSuchFileException _) {
+            // Nothing was ever cached
+        } catch (IOException e) {
+            CleanroomLog.cache().warn("Cannot evict unused entries of the cache {}", root, e);
+        }
+    }
+
+    Cache persisted() {
+        return new Cache(base, resolve("persist"), true);
+    }
+
+    boolean prunesVersions() {
+        return persisted;
+    }
+
+    <T> @Nullable T readPersisted(String name, IOFunction<Path, T> read) throws IOException {
+        return lookup().readPersisted(name, read);
     }
 
     /**
@@ -200,22 +314,25 @@ public final class Cache {
         }
     }
 
+    /**
+     * A request that only reads existing entries.
+     */
+    private CacheRequest lookup() {
+        return new CacheRequest(this, new CacheRequest.Bytes(new byte[0]));
+    }
+
     // Rejecting backslashes and colons on every OS covers drive letters and UNC prefixes
     private Path resolve(String name) {
-        Preconditions.checkArgument(
-            !name.isEmpty() && name.indexOf('\0') < 0 && name.indexOf('\\') < 0 && name.indexOf(':') < 0,
-            "Not a valid cache path: %s", name
-        );
+        Preconditions.checkArgument(!name.isEmpty()
+                        && name.indexOf('\0') < 0
+                        && name.indexOf('\\') < 0
+                        && name.indexOf(':') < 0,
+                "Not a valid cache path: %s", name);
         Path path = root.resolve(name).normalize();
         Preconditions.checkArgument(path.startsWith(root), "Cache path escapes its root: %s", name);
 
-        // Entries keep their files beside them under these suffixes
         for (Path segment : root.relativize(path)) {
-            String part = segment.toString();
-            Preconditions.checkArgument(
-                !part.endsWith(META) && !part.endsWith(LOCK) && !part.endsWith(VERSIONS),
-                "Cache path uses a reserved suffix: %s", name
-            );
+            Preconditions.checkArgument(!reserved(segment.toString()), "Cache path uses a reserved suffix: %s", name);
         }
         return path;
     }

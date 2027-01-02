@@ -19,6 +19,9 @@
 
 package net.minecraftforge.registries;
 
+import com.cleanroommc.cleanroom.event.Events;
+import com.cleanroommc.cleanroom.strata.VanillaRecipes;
+import com.cleanroommc.cleanroom.common.registry.RegistryHooks;
 import com.google.common.collect.HashBiMap;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Lists;
@@ -47,7 +50,6 @@ import net.minecraft.util.registry.RegistryNamespaced;
 import net.minecraft.util.registry.RegistryNamespacedDefaultedByKey;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
-import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.event.RegistryEvent.MissingMappings;
 import net.minecraftforge.fml.common.EnhancedRuntimeException;
@@ -291,6 +293,10 @@ public class GameData
         FMLLog.log.debug("Reverting {} to {}", registry, state.getName());
         final Class<? extends IForgeRegistryEntry> clazz = RegistryManager.ACTIVE.getSuperType(registry);
         loadRegistry(registry, state, RegistryManager.ACTIVE, clazz, lock);
+        if (state == RegistryManager.FROZEN && registry.equals(RECIPES))
+        {
+            VanillaRecipes.reverted();
+        }
         FMLLog.log.debug("Reverting complete");
     }
 
@@ -604,6 +610,8 @@ public class GameData
     public static Multimap<ResourceLocation, ResourceLocation> injectSnapshot(Map<ResourceLocation, ForgeRegistry.Snapshot> snapshot, boolean injectFrozenData, boolean isLocalWorld)
     {
         FMLLog.log.info("Injecting existing registry data into this {} instance", FMLCommonHandler.instance().getEffectiveSide().isServer() ? "server" : "client");
+        if (RegistryHooks.injectUnchanged(snapshot, RegistryManager.ACTIVE.registries, injectFrozenData ? RegistryManager.FROZEN.registries : null))
+            return ArrayListMultimap.create();
         RegistryManager.ACTIVE.registries.forEach((name, reg) -> reg.validateContent(name));
         RegistryManager.ACTIVE.registries.forEach((name, reg) -> reg.dump(name));
         RegistryManager.ACTIVE.registries.forEach((name, reg) -> reg.resetDelegates());
@@ -681,7 +689,7 @@ public class GameData
                 ResourceLocation name = m.getKey();
                 ForgeRegistry<?> reg = STAGING.getRegistry(name);
                 RegistryEvent.MissingMappings<?> event = reg.getMissingEvent(name, m.getValue());
-                MinecraftForge.EVENT_BUS.post(event);
+                Events.post(event);
 
                 List<MissingMappings.Mapping<?>> lst = event.getAllMappings().stream().filter(e -> e.getAction() == MissingMappings.Action.DEFAULT).sorted((a, b) -> a.toString().compareTo(b.toString())).collect(Collectors.toList());
                 if (!lst.isEmpty())
@@ -759,6 +767,8 @@ public class GameData
             // So we load it from the frozen persistent registry
             RegistryManager.ACTIVE.registries.forEach((name, reg) ->
             {
+                if (name.equals(RECIPES) && !snapshot.containsKey(name)) // Strata has installed the world's own
+                    return;
                 final Class<? extends IForgeRegistryEntry> clazz = RegistryManager.ACTIVE.getSuperType(name);
                 loadFrozenDataToStagingRegistry(STAGING, name, remaps.get(name), clazz);
             });
@@ -822,7 +832,7 @@ public class GameData
 
     public static void fireCreateRegistryEvents()
     {
-        MinecraftForge.EVENT_BUS.post(new RegistryEvent.NewRegistry());
+        Events.post(new RegistryEvent.NewRegistry());
     }
 
     public static void fireRegistryEvents()
@@ -842,19 +852,19 @@ public class GameData
 
         if (filter.test(BLOCKS))
         {
-            MinecraftForge.EVENT_BUS.post(RegistryManager.ACTIVE.getRegistry(BLOCKS).getRegisterEvent(BLOCKS));
+            Events.post(RegistryManager.ACTIVE.getRegistry(BLOCKS).getRegisterEvent(BLOCKS));
             ObjectHolderRegistry.INSTANCE.applyObjectHolders(); // inject any blocks
         }
         if (filter.test(ITEMS))
         {
-            MinecraftForge.EVENT_BUS.post(RegistryManager.ACTIVE.getRegistry(ITEMS).getRegisterEvent(ITEMS));
+            Events.post(RegistryManager.ACTIVE.getRegistry(ITEMS).getRegisterEvent(ITEMS));
             ObjectHolderRegistry.INSTANCE.applyObjectHolders(); // inject any items
         }
         for (ResourceLocation rl : keys)
         {
             if (!filter.test(rl)) continue;
             if (rl == BLOCKS || rl == ITEMS) continue;
-            MinecraftForge.EVENT_BUS.post(RegistryManager.ACTIVE.getRegistry(rl).getRegisterEvent(rl));
+            Events.post(RegistryManager.ACTIVE.getRegistry(rl).getRegisterEvent(rl));
         }
         ObjectHolderRegistry.INSTANCE.applyObjectHolders(); // inject everything else
 
@@ -889,6 +899,8 @@ public class GameData
     public static ResourceLocation checkPrefix(String name, boolean warnOverrides)
     {
         int index = name.lastIndexOf(':');
+        if (index != -1 && VanillaRecipes.namingFromData())
+            return new ResourceLocation(name);
         String oldPrefix = index == -1 ? "" : name.substring(0, index).toLowerCase(Locale.ROOT);
         name = index == -1 ? name : name.substring(index + 1);
         ModContainer mc = Loader.instance().activeModContainer();

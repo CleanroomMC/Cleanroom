@@ -10,5 +10,16 @@
 
 package com.cleanroommc.boot;
 
-// Relauncher detects Cleanroom by checking this class.
-public class Main { }
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
+/**
+ * A marker that mods look up by name to detect Cleanroom.
+ * Used in Cleanroom Relauncher, CrashAssistant, StellarCore and more.
+ * Read the {@code cleanroom.version} system property instead, Cleanroom sets it before any mod loads.
+ *
+ * @see com.cleanroommc.cleanroom.boot.Main for the actual launcher
+ * @deprecated set to be removed in 1.0.0.
+ */
+@Deprecated(forRemoval = true)
+@HideFromUserdev(replacement = "cleanroom.version system property")
+public final class Main { }

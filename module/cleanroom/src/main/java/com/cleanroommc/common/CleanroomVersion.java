@@ -10,6 +10,13 @@
 
 package com.cleanroommc.common;
 
+/**
+ * Cleanroom's version, which mods look up to detect Cleanroom and read its version.
+ * Read the {@code cleanroom.version} system property instead, Cleanroom sets it before any mod loads.
+ *
+ * @deprecated set to be removed in 1.0.0.
+ */
+@Deprecated(forRemoval = true)
 public final class CleanroomVersion {
 
     public static final String VERSION = getVersion();

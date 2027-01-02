@@ -10,8 +10,12 @@
 
 package com.cleanroommc.cleanroom.compatibility;
 
-import top.outlands.foundation.boot.ActualClassLoader;
-import top.outlands.foundation.boot.TransformerHolder;
+import com.cleanroommc.cleanroom.boot.GameLoader;
+import com.cleanroommc.cleanroom.boot.bedrock.ModDescriptor;
+import com.cleanroommc.cleanroom.boot.bedrock.SourceFiles;
+import com.cleanroommc.cleanroom.boot.bedrock.SourceIndex;
+import com.cleanroommc.cleanroom.boot.bedrock.SourceScan;
+import com.cleanroommc.cleanroom.util.CleanroomLog;
 import zone.rong.imaginebreaker.Index;
 import zone.rong.imaginebreaker.api.ImagineBreaker;
 
@@ -19,13 +23,18 @@ import com.google.common.util.concurrent.FutureCallback;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
+import sun.misc.Unsafe;
 
-import net.minecraft.launchwrapper.IClassNameTransformer;
-import net.minecraft.launchwrapper.IClassTransformer;
-import net.minecraft.launchwrapper.LaunchClassLoader;
-import net.minecraftforge.fml.common.FMLLog;
+import net.minecraft.launchwrapper.Launch;
+import net.minecraftforge.fml.common.asm.transformers.deobf.FMLDeobfuscatingRemapper;
+import net.minecraftforge.fml.common.eventhandler.Event;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
 
 import java.io.File;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
+import java.lang.invoke.VarHandle;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.net.MalformedURLException;
@@ -33,14 +42,15 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.nio.file.Path;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
+import javax.annotation.Nullable;
 
 /**
- * Call targets that {@link CompatibilityTransformer} redirects to.
+ * Call targets that {@link JavaCompatibilityModule} redirects to.
  *
  * <p>
  * Field accessors mirror {@link Field}'s own names with the field as the first argument,
@@ -49,9 +59,37 @@ import java.util.function.Function;
 @SuppressWarnings("unused")
 public final class CompatibilityHooks {
 
+    private static final Field MODIFIERS;
+
+    // A static int, so writes through the stand-in ignore their owner and land here
+    private static int modifiers;
+
+    static {
+        try {
+            MODIFIERS = CompatibilityHooks.class.getDeclaredField("modifiers");
+            MODIFIERS.setAccessible(true);
+        } catch (NoSuchFieldException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
     private CompatibilityHooks() { }
 
+    /**
+     * Java 12 hid {@code Field.modifiers}, which mods cleared {@code FINAL} through before a write. Final fields are
+     * writable through the {@link Field} redirects here, so the stand-in only has to take the write.
+     */
+    public static Field getDeclaredField(Class<?> owner, String name) throws NoSuchFieldException {
+        if (owner == Field.class && name.equals("modifiers")) {
+            return MODIFIERS;
+        }
+        return owner.getDeclaredField(name);
+    }
+
     public static Object get(Field field, Object owner) throws IllegalAccessException {
+        if (Phase.is(field)) {
+            return ((Event) owner).getPhase();
+        }
         try {
             return Breaker.on(field).get(owner, field);
         } catch (IllegalArgumentException e) {
@@ -124,11 +162,19 @@ public final class CompatibilityHooks {
     }
 
     public static void set(Field field, Object owner, Object value) throws IllegalAccessException {
+        if (field.getDeclaringClass() == Launch.class && field.getName().equals("blackboard")) {
+            rejectBlackboardReplacement();
+            return;
+        }
+        if (Phase.is(field)) {
+            Phase.set((Event) owner, (EventPriority) value);
+            return;
+        }
         try {
             Breaker.on(field).set(owner, field, value);
         } catch (IllegalArgumentException e) {
-            if (!field.getType().isPrimitive() ||
-                !(value instanceof Number || value instanceof Character || value instanceof Boolean)) {
+            if (!field.getType().isPrimitive()
+                    || !(value instanceof Number || value instanceof Character || value instanceof Boolean)) {
                 throw e;
             }
             field.set(owner, value);
@@ -199,27 +245,12 @@ public final class CompatibilityHooks {
         }
     }
 
-    public static Field getDeclaredField(Class<?> clazz, String name) throws NoSuchFieldException {
-        if (clazz != LaunchClassLoader.class) {
-            return clazz.getDeclaredField(name);
+    public static MethodHandle findSetter(MethodHandles.Lookup lookup, Class<?> owner, String name, Class<?> type)
+            throws NoSuchFieldException, IllegalAccessException {
+        if (type == EventPriority.class && owner == Event.class && name.equals("phase")) {
+            return Phase.SETTER;
         }
-        switch (name) {
-            case "classLoaderExceptions", "transformerExceptions" -> {
-                return clazz.getDeclaredField(name);
-            }
-            case "transformers", "renameTransformer" -> {
-                TransformerFields.transformers = TransformerHolder.transformers;
-                TransformerFields.renameTransformer = TransformerHolder.renameTransformer;
-                return TransformerFields.class.getDeclaredField(name);
-            }
-            default -> {
-                try {
-                    return ActualClassLoader.class.getDeclaredField(name);
-                } catch (NoSuchFieldException e) {
-                    return clazz.getDeclaredField(name);
-                }
-            }
-        }
+        return lookup.findSetter(owner, name, type);
     }
 
     public static URL[] getURLs(ClassLoader loader) throws MalformedURLException {
@@ -235,14 +266,7 @@ public final class CompatibilityHooks {
     }
 
     public static URI toURI(URL url) throws URISyntaxException {
-        if ("jar".equals(url.getProtocol())) {
-            String path = url.getPath();
-            int separator = path.indexOf("!/");
-            if (separator != -1) {
-                return new URI(path.substring(0, separator));
-            }
-        }
-        return url.toURI();
+        return SourceFiles.file(url);
     }
 
     public static Object computeIfAbsent(Map<Object, Object> map, Object key, Function<Object, Object> function) {
@@ -274,15 +298,67 @@ public final class CompatibilityHooks {
         Futures.addCallback(future, callback, MoreExecutors.directExecutor());
     }
 
+    /**
+     * A member's srg name turned back into its obfuscated one, for mods that built their own reverse tables from
+     * {@code FMLDeobfuscatingRemapper}'s raw maps.
+     *
+     * @param owner the member's owner, by srg or obfuscated name
+     */
+    public static String obfuscatedMemberName(String owner, String name, boolean method) {
+        FMLDeobfuscatingRemapper remapper = FMLDeobfuscatingRemapper.INSTANCE;
+        String obfuscated = remapper.unmapMemberName(remapper.unmap(owner), name, method);
+        return obfuscated == null ? name : obfuscated;
+    }
+
+    /**
+     * CustomSkinLoader's {@code CommonJarInstaller.releaseCommonJar}, which remaps its common jar into the game
+     * directory. Bedrock remaps it ahead and indexes the result, so the hook hands that back.
+     */
+    public static Path customSkinLoaderCommonJar(Path runtimeDirectory, String mappings) {
+        for (SourceScan scan : ((GameLoader) Launch.classLoader).index().sources()) {
+            Path path = scan.source().path();
+            if (path.getFileName().toString().equals("CustomSkinLoader-Common.jar")) {
+                return path;
+            }
+        }
+        throw new IllegalStateException("Bedrock didn't index CustomSkinLoader's common jar");
+    }
+
+    public static void stop(Thread thread) {
+        thread.interrupt();
+    }
+
+    public static void ensureClassInitialized(Unsafe unsafe, Class<?> clazz) {
+        Breaker.IB.ensureInitialized(clazz);
+    }
+
+    private static void rejectBlackboardReplacement() {
+        String caller = StackWalker.getInstance()
+                .walk(frames -> frames.map(StackWalker.StackFrame::getClassName)
+                        .filter(name -> !name.equals(CompatibilityHooks.class.getName()))
+                        .findFirst()
+                        .orElse("unknown"));
+        SourceIndex index = SourceIndex.current();
+        SourceScan scan = index == null ? null : index.source(caller.replace('.', '/'));
+        if (scan == null) {
+            CleanroomLog.compatibility().error("Blocked replacement of Launch.blackboard by {} (unknown mod)", caller);
+            return;
+        }
+        var mods = index.mods().of(scan.source()).stream().map(ModDescriptor::id).toList();
+        CleanroomLog.compatibility()
+                .error("Blocked replacement of Launch.blackboard by {} (mods {}, source {})", caller, mods,
+                        scan.source().path());
+    }
+
     private static UUID oldFromString(String uuid) {
         String[] components = uuid.split("-");
         if (components.length != 5) {
             throw new IllegalArgumentException("Invalid UUID string: " + uuid);
         }
-        FMLLog.log.error(
-            "UUID [{}] is being processed with the approach from Java 8 for compatibility's sake. This UUID is malformed!",
-            uuid
-        );
+        CleanroomLog.compatibility()
+                .error("UUID [{}] is being processed with the approach from Java 8 for compatibility's sake. This "
+                                + "UUID is malformed!",
+                        uuid);
         for (int i = 0; i < 5; i++) {
             components[i] = "0x" + components[i];
         }
@@ -300,13 +376,34 @@ public final class CompatibilityHooks {
     }
 
     /**
-     * Reflecting on {@link TransformerHolder} makes the app loader resolve launchwrapper types it must never load,
-     * as {@link LaunchClassLoader} already defined its own copies. These mirrors are refreshed on every lookup.
+     * {@link Event} stores its phase as a byte. Mods that reflect on it expect an {@link EventPriority}, and reset it
+     * to null to post an event again.
      */
-    private static final class TransformerFields {
+    private static final class Phase {
 
-        private static List<IClassTransformer> transformers;
-        private static IClassNameTransformer renameTransformer;
+        static final VarHandle FIELD;
+        static final MethodHandle SETTER;
+
+        static {
+            MethodHandles.Lookup lookup = Breaker.IB.trustedLookup();
+            try {
+                FIELD = lookup.findVarHandle(Event.class, "phase", byte.class);
+                SETTER = lookup.findStatic(Phase.class, "set", MethodType.methodType(void.class, Event.class,
+                                EventPriority.class));
+            } catch (ReflectiveOperationException e) {
+                throw new ExceptionInInitializerError(e);
+            }
+        }
+
+        // Names only, so a lookup on any other field never loads Event
+        static boolean is(Field field) {
+            return field.getName().equals("phase")
+                    && field.getDeclaringClass().getName().equals("net.minecraftforge.fml.common.eventhandler.Event");
+        }
+
+        static void set(Event event, @Nullable EventPriority phase) {
+            FIELD.set(event, phase == null ? (byte) 0 : (byte) (phase.ordinal() + 1));
+        }
 
     }
 

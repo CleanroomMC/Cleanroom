@@ -65,13 +65,13 @@ public final class TRSRTransformation implements IModelState, ITransformation
 {
     private final Matrix4f matrix;
 
-    private boolean full;
+    // shared instances decompose lazily from bake workers, the volatile write of full publishes the four parts
+    private volatile boolean full;
     private Vector3f translation;
     private Quat4f leftRot;
     private Vector3f scale;
     private Quat4f rightRot;
-
-    private Matrix3f normalTransform;
+    private volatile Matrix3f normalTransform;
 
     public TRSRTransformation(@Nullable Matrix4f matrix)
     {
@@ -657,20 +657,17 @@ public final class TRSRTransformation implements IModelState, ITransformation
 
     public void transformNormal(Vector3f normal)
     {
-        checkNormalTransform();
-        normalTransform.transform(normal);
-        normal.normalize();
-    }
-
-    private void checkNormalTransform()
-    {
-        if (normalTransform == null)
+        Matrix3f transform = normalTransform;
+        if (transform == null)
         {
-            normalTransform = new Matrix3f();
-            matrix.getRotationScale(normalTransform);
-            normalTransform.invert();
-            normalTransform.transpose();
+            transform = new Matrix3f();
+            matrix.getRotationScale(transform);
+            transform.invert();
+            transform.transpose();
+            normalTransform = transform;
         }
+        transform.transform(normal);
+        normal.normalize();
     }
 
     @Override
@@ -875,16 +872,20 @@ public final class TRSRTransformation implements IModelState, ITransformation
     @SideOnly(Side.CLIENT)
     private static final class Cache
     {
+        // filled whole up front, since bake workers read it
         private static final Map<ModelRotation, TRSRTransformation> rotations = new EnumMap<>(ModelRotation.class);
 
         static
         {
-            rotations.put(ModelRotation.X0_Y0, identity());
+            for (ModelRotation rotation : ModelRotation.values())
+            {
+                rotations.put(rotation, rotation == ModelRotation.X0_Y0 ? identity() : new TRSRTransformation(ForgeHooksClient.getMatrix(rotation)));
+            }
         }
 
         static TRSRTransformation get(ModelRotation rotation)
         {
-            return rotations.computeIfAbsent(rotation, r -> new TRSRTransformation(ForgeHooksClient.getMatrix(r)));
+            return rotations.get(rotation);
         }
     }
 }

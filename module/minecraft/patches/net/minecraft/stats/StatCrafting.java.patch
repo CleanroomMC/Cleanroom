@@ -1,0 +1,41 @@
+--- original/net/minecraft/stats/StatCrafting.java
++++ modified/net/minecraft/stats/StatCrafting.java
+@@ -1,18 +1,38 @@
+ package net.minecraft.stats;
+ 
+ import net.minecraft.item.Item;
++import net.minecraft.item.ItemStack;
+ import net.minecraft.util.text.ITextComponent;
++import net.minecraft.util.text.TextComponentTranslation;
+ import net.minecraftforge.fml.relauncher.Side;
+ import net.minecraftforge.fml.relauncher.SideOnly;
+ 
+ public class StatCrafting extends StatBase {
+     private final Item item;
++    private final String translationKey;
+ 
+     public StatCrafting(String p_i45910_1_, String p_i45910_2_, ITextComponent statNameIn, Item p_i45910_4_) {
+         super(p_i45910_1_ + p_i45910_2_, statNameIn);
+         this.item = p_i45910_4_;
++        this.translationKey = null;
+     }
+ 
++    /**
++     * Builds its name when asked, since an item's text component holds a stack and its tooltip style.
++     */
++    public StatCrafting(String prefix, String name, String translationKey, Item item) {
++        super(prefix + name, null);
++        this.item = item;
++        this.translationKey = translationKey;
++    }
++
++    @Override
++    protected ITextComponent createStatName() {
++        return this.translationKey == null
++            ? super.createStatName()
++            : new TextComponentTranslation(this.translationKey, new ItemStack(this.item).getTextComponent());
++    }
++
+     @SideOnly(Side.CLIENT)
+     public Item getItem() {
+         return this.item;

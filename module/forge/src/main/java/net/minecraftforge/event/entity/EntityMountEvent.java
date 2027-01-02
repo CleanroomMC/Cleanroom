@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.entity;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraft.entity.Entity;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
@@ -40,7 +41,7 @@ import net.minecraftforge.fml.common.eventhandler.Event.HasResult;
  */
 
 @Cancelable
-public class EntityMountEvent extends EntityEvent
+public class EntityMountEvent extends EntityEvent implements Cancellable
 {
     
     private final Entity entityMounting;

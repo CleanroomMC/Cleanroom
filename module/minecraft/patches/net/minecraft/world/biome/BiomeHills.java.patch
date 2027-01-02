@@ -15,7 +15,7 @@
 -                worldIn.setBlockState(blockpos, Blocks.EMERALD_ORE.getDefaultState(), 2);
 -            }
 -        }
-+        net.minecraftforge.common.MinecraftForge.ORE_GEN_BUS.post(new net.minecraftforge.event.terraingen.OreGenEvent.Pre(worldIn, rand, pos));
++        com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.terraingen.OreGenEvent.Pre(worldIn, rand, pos));
 +        WorldGenerator emeralds = new EmeraldGenerator();
 +        if (net.minecraftforge.event.terraingen.TerrainGen.generateOre(worldIn, rand, emeralds, pos, net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.EventType.EMERALD))
 +            emeralds.generate(worldIn, rand, pos);
@@ -27,7 +27,7 @@
 +            if (net.minecraftforge.event.terraingen.TerrainGen.generateOre(worldIn, rand, silverfishSpawner, pos.add(j1, k1, l1), net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.EventType.SILVERFISH))
              this.silverfishSpawner.generate(worldIn, rand, pos.add(k1, l1, i2));
          }
-+        net.minecraftforge.common.MinecraftForge.ORE_GEN_BUS.post(new net.minecraftforge.event.terraingen.OreGenEvent.Post(worldIn, rand, pos));
++        com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.terraingen.OreGenEvent.Post(worldIn, rand, pos));
      }
  
      @Override

@@ -5,8 +5,8 @@
                  String s3 = s2.length() < s4.length() ? s4.substring(s2.length()) : null;
                  if (s3 != null && !s3.isEmpty()) {
 -                    int l = s2.lastIndexOf(32);
-+                    com.cleanroommc.client.ICU4JInstances.BREAK_ITERATOR.setText(s4);
-+                    int l = com.cleanroommc.client.ICU4JInstances.BREAK_ITERATOR.preceding(s2.length());
++                    com.cleanroommc.cleanroom.client.ICU4JInstances.BREAK_ITERATOR.setText(s4);
++                    int l = com.cleanroommc.cleanroom.client.ICU4JInstances.BREAK_ITERATOR.preceding(s2.length());
 +
                      if (l >= 0 && fontRendererIn.getStringWidth(s4.substring(0, l)) > 0) {
                          s2 = s4.substring(0, l);
@@ -16,7 +16,7 @@
                              l++;
                          }
  
-@@ -59,6 +62,8 @@
+@@ -59,13 +62,16 @@
                          s3 = s4;
                      }
  
@@ -25,3 +25,13 @@
                      TextComponentString textcomponentstring1 = new TextComponentString(s3);
                      textcomponentstring1.setStyle(itextcomponent1.getStyle().createShallowCopy());
                      list1.add(j + 1, textcomponentstring1);
+                 }
+ 
+-                i1 = fontRendererIn.getStringWidth(s2);
+-                textcomponentstring = new TextComponentString(s2);
++                s4 = s2;
++                i1 = fontRendererIn.getStringWidth(s4);
++                textcomponentstring = new TextComponentString(s4);
+                 textcomponentstring.setStyle(itextcomponent1.getStyle().createShallowCopy());
+                 flag = true;
+             }

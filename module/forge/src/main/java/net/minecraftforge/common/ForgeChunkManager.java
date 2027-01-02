@@ -19,6 +19,8 @@
 
 package net.minecraftforge.common;
 
+import com.cleanroommc.cleanroom.event.Events;
+
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -815,7 +817,7 @@ public class ForgeChunkManager
             return;
         }
         ticket.requestedChunks.add(chunk);
-        MinecraftForge.EVENT_BUS.post(new ForceChunkEvent(ticket, chunk));
+        Events.post(new ForceChunkEvent(ticket, chunk));
 
         ImmutableSetMultimap<ChunkPos, Ticket> newMap = ImmutableSetMultimap.<ChunkPos,Ticket>builder().putAll(forcedChunks.get(ticket.world)).put(chunk, ticket).build();
         forcedChunks.put(ticket.world, newMap);
@@ -856,7 +858,7 @@ public class ForgeChunkManager
             return;
         }
         ticket.requestedChunks.remove(chunk);
-        MinecraftForge.EVENT_BUS.post(new UnforceChunkEvent(ticket, chunk));
+        Events.post(new UnforceChunkEvent(ticket, chunk));
         LinkedHashMultimap<ChunkPos, Ticket> copy = LinkedHashMultimap.create(forcedChunks.get(ticket.world));
         copy.remove(chunk, ticket);
         ImmutableSetMultimap<ChunkPos, Ticket> newMap = ImmutableSetMultimap.copyOf(copy);

@@ -1,0 +1,11 @@
+{
+  "maven": "org.lwjgl:lwjgl",
+  "name": "LWJGL 3",
+  "summary": "Lightweight Java Game Library",
+  "description": "Bindings for OpenGL, OpenAL, SDL, FreeType and more, which the game renders and plays sound through.",
+  "license": "BSD-3-Clause",
+  "links": {
+    "homepage": "https://www.lwjgl.org",
+    "issues": "https://github.com/LWJGL/lwjgl3/issues"
+  }
+}

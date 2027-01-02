@@ -1,6 +1,6 @@
 --- original/net/minecraft/block/BlockOre.java
 +++ modified/net/minecraft/block/BlockOre.java
-@@ -67,22 +67,27 @@
+@@ -69,22 +69,27 @@
      @Override
      public void dropBlockAsItemWithChance(World worldIn, BlockPos pos, IBlockState state, float chance, int fortune) {
          super.dropBlockAsItemWithChance(worldIn, pos, state, chance, fortune);

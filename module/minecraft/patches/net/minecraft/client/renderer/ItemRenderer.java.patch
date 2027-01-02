@@ -1,6 +1,6 @@
 --- original/net/minecraft/client/renderer/ItemRenderer.java
 +++ modified/net/minecraft/client/renderer/ItemRenderer.java
-@@ -202,7 +202,8 @@
+@@ -203,7 +203,8 @@
          bufferbuilder.pos(135.0, -7.0, 0.0).tex(1.0, 0.0).endVertex();
          bufferbuilder.pos(-7.0, -7.0, 0.0).tex(0.0, 0.0).endVertex();
          tessellator.draw();
@@ -10,7 +10,7 @@
          if (mapdata != null) {
              this.mc.entityRenderer.getMapItemRenderer().renderMap(mapdata, false);
          }
-@@ -283,7 +284,8 @@
+@@ -284,7 +285,8 @@
          boolean flag1 = true;
          if (abstractclientplayer.isHandActive()) {
              ItemStack itemstack = abstractclientplayer.getActiveItemStack();
@@ -20,7 +20,7 @@
                  EnumHand enumhand1 = abstractclientplayer.getActiveHand();
                  flag = enumhand1 == EnumHand.MAIN_HAND;
                  flag1 = !flag;
-@@ -297,12 +299,14 @@
+@@ -298,12 +300,14 @@
          if (flag) {
              float f3 = enumhand == EnumHand.MAIN_HAND ? f : 0.0F;
              float f5 = 1.0F - (this.prevEquippedProgressMainHand + (this.equippedProgressMainHand - this.prevEquippedProgressMainHand) * partialTicks);
@@ -35,7 +35,7 @@
              this.renderItemInFirstPerson(abstractclientplayer, partialTicks, f1, EnumHand.OFF_HAND, f4, this.itemStackOffHand, f6);
          }
  
-@@ -326,7 +330,7 @@
+@@ -327,7 +331,7 @@
              if (flag && !player.isInvisible()) {
                  this.renderArmFirstPerson(p_187457_7_, p_187457_5_, enumhandside);
              }
@@ -44,7 +44,7 @@
              if (flag && this.itemStackOffHand.isEmpty()) {
                  this.renderMapFirstPerson(p_187457_3_, p_187457_7_, p_187457_5_);
              } else {
-@@ -398,6 +402,7 @@
+@@ -399,6 +403,7 @@
          GlStateManager.disableAlpha();
          if (this.mc.player.isEntityInsideOpaqueBlock()) {
              IBlockState iblockstate = this.mc.world.getBlockState(new BlockPos(this.mc.player));
@@ -52,7 +52,7 @@
              EntityPlayer entityplayer = this.mc.player;
  
              for (int i = 0; i < 8; i++) {
-@@ -408,20 +413,24 @@
+@@ -409,20 +414,24 @@
                  IBlockState iblockstate1 = this.mc.world.getBlockState(blockpos);
                  if (iblockstate1.causesSuffocation()) {
                      iblockstate = iblockstate1;
@@ -77,7 +77,7 @@
                  this.renderFireInFirstPerson();
              }
          }
-@@ -547,10 +556,17 @@
+@@ -548,10 +557,17 @@
              this.equippedProgressOffHand = MathHelper.clamp(this.equippedProgressOffHand - 0.4F, 0.0F, 1.0F);
          } else {
              float f = entityplayersp.getCooledAttackStrength(1.0F);

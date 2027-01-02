@@ -23,19 +23,37 @@
 -            );
 -        } else if (this.terrainType == WorldType.DEBUG_ALL_BLOCK_STATES) {
 -            return new ChunkGeneratorDebug(this.world);
+-        } else if (this.terrainType == WorldType.CUSTOMIZED) {
+-            return new ChunkGeneratorOverworld(
+-                this.world, this.world.getSeed(), this.world.getWorldInfo().isMapFeaturesEnabled(), this.generatorSettings
+-            );
 -        } else {
--            return this.terrainType == WorldType.CUSTOMIZED
--                ? new ChunkGeneratorOverworld(
--                    this.world, this.world.getSeed(), this.world.getWorldInfo().isMapFeaturesEnabled(), this.generatorSettings
--                )
--                : new ChunkGeneratorOverworld(
--                    this.world, this.world.getSeed(), this.world.getWorldInfo().isMapFeaturesEnabled(), this.generatorSettings
--                );
+-            return new ChunkGeneratorOverworld(
+-                this.world, this.world.getSeed(), this.world.getWorldInfo().isMapFeaturesEnabled(), this.generatorSettings
+-            );
 -        }
 +        return this.terrainType.getChunkGenerator(world, generatorSettings);
      }
  
      /** Will check if the x, z position specified is alright to be set as the map spawn point */
+@@ -107,7 +85,7 @@
+     /** Calculates the angle of sun and moon in the sky relative to a specified time (usually worldTime) */
+     public float calculateCelestialAngle(long worldTime, float partialTicks) {
+         int i = (int)(worldTime % 24000L);
+-        float f = ((float)i + partialTicks) / 24000.0F - 0.25F;
++        float f = (i + partialTicks) / 24000.0F - 0.25F;
+         if (f < 0.0F) {
+             f++;
+         }
+@@ -116,7 +94,7 @@
+             f--;
+         }
+ 
+-        float f1 = 1.0F - (float)((Math.cos((double)f * 3.141592653589793) + 1.0) / 2.0);
++        float f1 = 1.0F - (float)((Math.cos(f * Math.PI) + 1.0) / 2.0);
+         f = f + (f1 - f) / 3.0F;
+         return f;
+     }
 @@ -173,7 +151,7 @@
      /** the y level at which clouds are rendered. */
      @SideOnly(Side.CLIENT)

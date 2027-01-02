@@ -12,9 +12,9 @@
              this.tileSign.lineBeingEdited = this.editLine;
          }
  
-+        ITextComponent line = com.cleanroommc.client.sdl.SDLHooks.lendComposition(this.tileSign, this.editLine);
++        ITextComponent line = com.cleanroommc.cleanroom.client.sdl.SDLHooks.lendComposition(this.tileSign, this.editLine);
          TileEntityRendererDispatcher.instance.render(this.tileSign, -0.5, -0.75, -0.5, 0.0F);
-+        com.cleanroommc.client.sdl.SDLHooks.takeComposition(this.tileSign, this.editLine, line);
++        com.cleanroommc.cleanroom.client.sdl.SDLHooks.takeComposition(this.tileSign, this.editLine, line);
          this.tileSign.lineBeingEdited = -1;
          GlStateManager.popMatrix();
          super.drawScreen(mouseX, mouseY, partialTicks);

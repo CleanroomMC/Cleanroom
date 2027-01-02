@@ -1,0 +1,12 @@
+--- original/net/minecraft/client/renderer/block/model/ModelResourceLocation.java
++++ modified/net/minecraft/client/renderer/block/model/ModelResourceLocation.java
+@@ -17,7 +17,8 @@
+     }
+ 
+     public ModelResourceLocation(ResourceLocation location, String variantIn) {
+-        this(location.toString(), variantIn);
++        // shares the location's strings, which keeps their hashes and lets equals compare by identity
++        this(0, location.getNamespace(), location.getPath(), variantIn);
+     }
+ 
+     public ModelResourceLocation(String location, String variantIn) {

@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common.discovery.json;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -39,6 +41,7 @@ import net.minecraftforge.fml.common.discovery.ModCandidate;
 import net.minecraftforge.fml.common.discovery.json.ASMInfo.Annotation;
 import net.minecraftforge.fml.common.discovery.json.ASMInfo.TargetType;
 
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.boot.bedrock.SourceIndex")
 public class JsonAnnotationLoader
 {
     public static final String ANNOTATION_JSON = "META-INF/fml_cache_annotation.json";

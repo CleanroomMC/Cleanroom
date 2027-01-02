@@ -1,8 +1,8 @@
 --- original/net/minecraft/world/storage/MapDecoration.java
 +++ modified/net/minecraft/world/storage/MapDecoration.java
-@@ -67,6 +67,16 @@
-         i = 31 * i + this.y;
-         return 31 * i + this.rotation;
+@@ -68,6 +68,16 @@
+         i = 31 * i + this.rotation;
+         return i;
      }
 +    /**
 +     * Renders this decoration, useful for custom sprite sheets.

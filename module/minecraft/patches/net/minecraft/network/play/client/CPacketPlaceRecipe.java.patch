@@ -1,0 +1,38 @@
+--- original/net/minecraft/network/play/client/CPacketPlaceRecipe.java
++++ modified/net/minecraft/network/play/client/CPacketPlaceRecipe.java
+@@ -1,7 +1,6 @@
+ package net.minecraft.network.play.client;
+ 
+ import java.io.IOException;
+-import net.minecraft.item.crafting.CraftingManager;
+ import net.minecraft.item.crafting.IRecipe;
+ import net.minecraft.network.Packet;
+ import net.minecraft.network.PacketBuffer;
+@@ -26,24 +25,14 @@
+ 
+     /** Reads the raw packet data from the data stream. */
+     @Override
+-    public void readPacketData(PacketBuffer buf) throws IOException {
+-        this.field_194320_a = buf.readByte();
+-        this.field_194321_b = CraftingManager.getRecipeById(buf.readVarInt());
+-        this.field_194322_c = buf.readBoolean();
+-    }
++    public void readPacketData(PacketBuffer buf) throws IOException {}
+ 
+     /** Writes the raw packet data to the data stream. */
+     @Override
+-    public void writePacketData(PacketBuffer buf) throws IOException {
+-        buf.writeByte(this.field_194320_a);
+-        buf.writeVarInt(CraftingManager.getIDForRecipe(this.field_194321_b));
+-        buf.writeBoolean(this.field_194322_c);
+-    }
++    public void writePacketData(PacketBuffer buf) throws IOException {}
+ 
+     /** Passes this Packet on to the NetHandler for processing. */
+-    public void processPacket(INetHandlerPlayServer handler) {
+-        handler.func_194308_a(this);
+-    }
++    public void processPacket(INetHandlerPlayServer handler) {}
+ 
+     public int func_194318_a() {
+         return this.field_194320_a;

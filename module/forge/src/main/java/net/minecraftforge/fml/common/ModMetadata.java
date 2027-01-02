@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +37,7 @@ import com.google.gson.annotations.SerializedName;
  * @author cpw
  *
  */
+@HideFromUserdev(replacement = "mod.json and com.cleanroommc.cleanroom.mod.Mod")
 public class ModMetadata
 {
     @SerializedName("modid")

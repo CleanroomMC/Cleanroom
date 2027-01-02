@@ -56,6 +56,7 @@ public class CompoundDataFixer extends DataFixer
             @Override
             public NBTTagCompound process(IFixType type, NBTTagCompound nbt, int version)
             {
+                boolean outdated = false;
                 for (Entry<String, ModFixs> e : modFixers.entrySet())
                 {
                     // This is a potential performance hot spot. As it walks all the data for all
@@ -71,10 +72,14 @@ public class CompoundDataFixer extends DataFixer
                            if (fix.getFixVersion() > ver)
                                nbt = fix.fixTagCompound(nbt);
                        }
-
-                       for (IDataWalker walker : getWalkers(type))
-                           nbt = walker.process(this, nbt, version); //We pass in the holder, in case a walker wants to know a mod version
+                       outdated |= fixer.hasFixes();
                     }
+                }
+                // One walk covers every outdated fixer. A walk for each would double the work with each fixer, at each level of nesting.
+                if (outdated)
+                {
+                    for (IDataWalker walker : getWalkers(type))
+                        nbt = walker.process(this, nbt, version); //We pass in the holder, in case a walker wants to know a mod version
                 }
                 return nbt;
             }

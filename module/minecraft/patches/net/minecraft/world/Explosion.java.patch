@@ -16,7 +16,7 @@
      }
  
      /** Does the first part of the explosion (destroy blocks) */
-@@ -115,8 +117,8 @@
+@@ -114,8 +116,8 @@
                              IBlockState iblockstate = this.world.getBlockState(blockpos);
                              if (iblockstate.getMaterial() != Material.AIR) {
                                  float f2 = this.exploder != null
@@ -27,7 +27,7 @@
                                  f -= (f2 + 0.3F) * 0.3F;
                              }
  
-@@ -144,6 +146,7 @@
+@@ -142,6 +144,7 @@
          int j2 = MathHelper.floor(this.z - f3 - 1.0);
          int j1 = MathHelper.floor(this.z + f3 + 1.0);
          List<Entity> list = this.world.getEntitiesWithinAABBExcludingEntity(this.exploder, new AxisAlignedBB(k1, i2, j2, l1, i1, j1));
@@ -35,7 +35,7 @@
          Vec3d vec3d = new Vec3d(this.x, this.y, this.z);
  
          for (int k2 = 0; k2 < list.size(); k2++) {
-@@ -239,8 +242,7 @@
+@@ -237,8 +240,7 @@
                          block.dropBlockAsItemWithChance(this.world, blockpos, this.world.getBlockState(blockpos), 1.0F / this.size, 0);
                      }
  

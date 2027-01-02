@@ -19,6 +19,7 @@
 
 package net.minecraftforge.client.event;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import org.lwjgl.input.Mouse;
 
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
@@ -29,7 +30,7 @@ import net.minecraftforge.fml.common.eventhandler.Event;
  * Created: 2:46 PM, 9/4/13
  */
 @Cancelable
-public class MouseEvent extends Event
+public class MouseEvent extends Event implements Cancellable
 {
     private final int x;
     private final int y;

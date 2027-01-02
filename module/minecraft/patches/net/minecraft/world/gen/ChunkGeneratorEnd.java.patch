@@ -49,13 +49,13 @@
  
      private double[] getHeights(double[] p_185963_1_, int p_185963_2_, int p_185963_3_, int p_185963_4_, int p_185963_5_, int p_185963_6_, int p_185963_7_) {
 +        net.minecraftforge.event.terraingen.ChunkGeneratorEvent.InitNoiseField event = new net.minecraftforge.event.terraingen.ChunkGeneratorEvent.InitNoiseField(this, p_185963_1_, p_185963_2_, p_185963_3_, p_185963_4_, p_185963_5_, p_185963_6_, p_185963_7_);
-+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
++        com.cleanroommc.cleanroom.event.Events.post(event);
 +        if (event.getResult() == net.minecraftforge.fml.common.eventhandler.Event.Result.DENY) return event.getNoisefield();
 +
          if (p_185963_1_ == null) {
              p_185963_1_ = new double[p_185963_5_ * p_185963_6_ * p_185963_7_];
          }
-@@ -288,6 +308,7 @@
+@@ -283,6 +303,7 @@
      @Override
      public void populate(int x, int z) {
          BlockFalling.fallInstantly = true;
@@ -63,7 +63,7 @@
          BlockPos blockpos = new BlockPos(x * 16, 0, z * 16);
          if (this.mapFeaturesEnabled) {
              this.endCityGen.generateStructure(this.world, this.rand, new ChunkPos(x, z));
-@@ -348,6 +369,7 @@
+@@ -343,6 +364,7 @@
              }
          }
  

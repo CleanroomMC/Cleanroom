@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.terraingen;
 
+import com.cleanroommc.cleanroom.event.Event.WithResult;
 import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.ChunkPrimer;
@@ -47,7 +48,7 @@ public class ChunkGeneratorEvent extends Event
      * You can set the result to DENY to prevent the default replacement.
      */
     @HasResult
-    public static class ReplaceBiomeBlocks extends ChunkGeneratorEvent
+    public static class ReplaceBiomeBlocks extends ChunkGeneratorEvent implements WithResult
     {
         private final int x;
         private final int z;
@@ -75,7 +76,7 @@ public class ChunkGeneratorEvent extends Event
      * You can set the result to DENY to substitute your own noise field.
      */
     @HasResult
-    public static class InitNoiseField extends ChunkGeneratorEvent
+    public static class InitNoiseField extends ChunkGeneratorEvent implements WithResult
     {
         private double[] noisefield;
         private final int posX;

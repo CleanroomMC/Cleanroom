@@ -53,7 +53,10 @@ class ChunkIOThreadPoolExecutor extends ThreadPoolExecutor {
             finally
             {
                 // Make absolutely sure that we do not leave any deadlock case
-                r.notifyAll();
+                synchronized (r)
+                {
+                    r.notifyAll();
+                }
             }
         }
     }

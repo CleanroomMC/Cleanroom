@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.entity.item;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
@@ -30,7 +31,7 @@ import net.minecraft.entity.player.EntityPlayer;
  * removed from the inventory - and thus removed from the system.
  */
 @Cancelable
-public class ItemTossEvent extends ItemEvent
+public class ItemTossEvent extends ItemEvent implements Cancellable
 {
 
     private final EntityPlayer player;

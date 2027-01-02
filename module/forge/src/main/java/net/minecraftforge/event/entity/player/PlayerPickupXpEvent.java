@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.entity.player;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
 import net.minecraft.entity.item.EntityXPOrb;
 import net.minecraft.entity.player.EntityPlayer;
@@ -28,7 +29,7 @@ import net.minecraft.entity.player.EntityPlayer;
  * The event can be canceled, and no further processing will be done.  
  */
 @Cancelable
-public class PlayerPickupXpEvent extends PlayerEvent
+public class PlayerPickupXpEvent extends PlayerEvent implements Cancellable
 {
     private final EntityXPOrb orb;
 

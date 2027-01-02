@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/resources/FileResourcePack.java
++++ modified/net/minecraft/client/resources/FileResourcePack.java
+@@ -25,7 +25,7 @@
+         super(resourcePackFileIn);
+     }
+ 
+-    private ZipFile getResourcePackZipFile() throws IOException {
++    private synchronized ZipFile getResourcePackZipFile() throws IOException {
+         if (this.resourcePackZipFile == null) {
+             this.resourcePackZipFile = new ZipFile(this.resourcePackFile);
+         }

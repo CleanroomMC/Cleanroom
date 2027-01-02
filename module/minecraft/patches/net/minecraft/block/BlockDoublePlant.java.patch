@@ -9,7 +9,7 @@
      public static final PropertyEnum<BlockDoublePlant.EnumPlantType> VARIANT = PropertyEnum.create(
          "variant", BlockDoublePlant.EnumPlantType.class
      );
-@@ -85,21 +85,22 @@
+@@ -86,21 +86,22 @@
              BlockPos blockpos1 = flag ? pos.down() : pos;
              Block block = flag ? this : worldIn.getBlockState(blockpos).getBlock();
              Block block1 = flag ? worldIn.getBlockState(blockpos1).getBlock() : this;
@@ -34,8 +34,8 @@
 +        if (state.getBlock() != this) return super.canBlockStay(worldIn, pos, state); //Forge: This function is called during world gen and placement, before this block is set, so if we are not 'here' then assume it's the pre-check.
          if (state.getValue(HALF) == BlockDoublePlant.EnumBlockHalf.UPPER) {
              return worldIn.getBlockState(pos.down()).getBlock() == this;
-         }
-@@ -156,10 +157,7 @@
+         } else {
+@@ -157,10 +158,7 @@
      public void harvestBlock(
          World worldIn, EntityPlayer player, BlockPos pos, IBlockState state, @Nullable TileEntity te, ItemStack stack
      ) {
@@ -48,16 +48,16 @@
          }
      }
 @@ -201,9 +199,6 @@
+             return false;
+         } else {
+             player.addStat(StatList.getBlockStats(this));
+-            int i = (blockdoubleplant$enumplanttype == BlockDoublePlant.EnumPlantType.GRASS ? BlockTallGrass.EnumType.GRASS : BlockTallGrass.EnumType.FERN)
+-                .getMeta();
+-            spawnAsEntity(worldIn, pos, new ItemStack(Blocks.TALLGRASS, 2, i));
+             return true;
          }
- 
-         player.addStat(StatList.getBlockStats(this));
--        int i = (blockdoubleplant$enumplanttype == BlockDoublePlant.EnumPlantType.GRASS ? BlockTallGrass.EnumType.GRASS : BlockTallGrass.EnumType.FERN)
--            .getMeta();
--        spawnAsEntity(worldIn, pos, new ItemStack(Blocks.TALLGRASS, 2, i));
-         return true;
      }
- 
-@@ -279,6 +274,22 @@
+@@ -280,6 +275,22 @@
          return Block.EnumOffsetType.XZ;
      }
  

@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.entity.living;
 
+import com.cleanroommc.cleanroom.event.Event.WithResult;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.monster.EntityZombie;
 import net.minecraft.util.DamageSource;
@@ -73,7 +74,7 @@ public class ZombieEvent extends EntityEvent {
      * This event is fired on the {@link MinecraftForge#EVENT_BUS}.
      **/
     @HasResult
-    public static class SummonAidEvent extends ZombieEvent {
+    public static class SummonAidEvent extends ZombieEvent implements WithResult {
         private EntityZombie customSummonedAid;
         
         private final World world;

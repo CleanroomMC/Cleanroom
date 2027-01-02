@@ -1,12 +1,80 @@
 --- original/net/minecraft/stats/RecipeBook.java
 +++ modified/net/minecraft/stats/RecipeBook.java
-@@ -37,8 +37,15 @@
-         this.newRecipes.clear(i);
+@@ -4,21 +4,16 @@
+ import javax.annotation.Nullable;
+ import net.minecraft.item.crafting.CraftingManager;
+ import net.minecraft.item.crafting.IRecipe;
+-import net.minecraftforge.fml.relauncher.Side;
+-import net.minecraftforge.fml.relauncher.SideOnly;
+ 
+ public class RecipeBook {
+     protected final BitSet recipes = new BitSet();
+-    /** Recipes the player has not yet seen, so the GUI can play an animation */
+     protected final BitSet newRecipes = new BitSet();
+     protected boolean isGuiOpen;
+     protected boolean isFilteringCraftable;
+ 
+     public void copyFrom(RecipeBook that) {
+         this.recipes.clear();
+-        this.newRecipes.clear();
+         this.recipes.or(that.recipes);
+-        this.newRecipes.or(that.newRecipes);
      }
  
-+    @Deprecated //DO NOT USE
-     protected static int getRecipeId(@Nullable IRecipe recipe) {
+     public void unlock(IRecipe recipe) {
+@@ -32,43 +27,37 @@
+     }
+ 
+     public void lock(IRecipe recipe) {
+-        int i = getRecipeId(recipe);
+-        this.recipes.clear(i);
+-        this.newRecipes.clear(i);
++        this.recipes.clear(getRecipeId(recipe));
+     }
+ 
+-    protected static int getRecipeId(@Nullable IRecipe recipe) {
 -        return CraftingManager.REGISTRY.getIDForObject(recipe);
+-    }
+-
+-    @SideOnly(Side.CLIENT)
+     public boolean isNew(IRecipe recipe) {
+-        return this.newRecipes.get(getRecipeId(recipe));
++        return false;
+     }
+ 
+-    public void markSeen(IRecipe recipe) {
+-        this.newRecipes.clear(getRecipeId(recipe));
+-    }
++    public void markSeen(IRecipe recipe) {}
+ 
+-    public void markNew(IRecipe recipe) {
+-        this.newRecipes.set(getRecipeId(recipe));
+-    }
++    public void markNew(IRecipe recipe) {}
+ 
+-    @SideOnly(Side.CLIENT)
+     public boolean isGuiOpen() {
+-        return this.isGuiOpen;
++        return false;
+     }
+ 
+-    public void setGuiOpen(boolean open) {
+-        this.isGuiOpen = open;
+-    }
++    public void setGuiOpen(boolean open) {}
+ 
+-    @SideOnly(Side.CLIENT)
+     public boolean isFilteringCraftable() {
+-        return this.isFilteringCraftable;
++        return false;
+     }
+ 
+-    public void setFilteringCraftable(boolean shouldFilter) {
+-        this.isFilteringCraftable = shouldFilter;
++    public void setFilteringCraftable(boolean shouldFilter) {}
++
++    @Deprecated //DO NOT USE
++    protected static int getRecipeId(@Nullable IRecipe recipe) {
 +        int ret = CraftingManager.REGISTRY.getIDForObject(recipe);
 +        if (ret == -1) {
 +            ret = ((net.minecraftforge.registries.ForgeRegistry<IRecipe>)net.minecraftforge.fml.common.registry.ForgeRegistries.RECIPES).getID(recipe.getRegistryName());
@@ -15,5 +83,4 @@
 +        }
 +        return ret;
      }
- 
-     @SideOnly(Side.CLIENT)
+ }

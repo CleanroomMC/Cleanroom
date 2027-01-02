@@ -96,7 +96,7 @@
          if (cause != null) {
              this.motionX = -MathHelper.cos((this.attackedAtYaw + this.rotationYaw) * (float) (Math.PI / 180.0)) * 0.1F;
              this.motionZ = -MathHelper.sin((this.attackedAtYaw + this.rotationYaw) * (float) (Math.PI / 180.0)) * 0.1F;
-@@ -614,15 +633,16 @@
+@@ -616,15 +635,16 @@
      /** Drop one item out of the currently selected stack if {@code dropAll} is false. If {@code dropItem} is true the entire stack is dropped. */
      @Nullable
      public EntityItem dropItem(boolean dropAll) {
@@ -122,7 +122,7 @@
      }
  
      /**
-@@ -632,7 +652,7 @@
+@@ -634,7 +654,7 @@
       */
      @Nullable
      public EntityItem dropItem(ItemStack itemStackIn, boolean unused) {
@@ -131,7 +131,7 @@
      }
  
      /**
-@@ -689,11 +709,18 @@
+@@ -691,11 +711,18 @@
      }
  
      public ItemStack dropItemAndGetStack(EntityItem p_184816_1_) {
@@ -150,7 +150,7 @@
          float f = this.inventory.getDestroySpeed(state);
          if (f > 1.0F) {
              int i = EnchantmentHelper.getEfficiencyModifier(this);
-@@ -735,11 +762,12 @@
+@@ -737,11 +764,12 @@
              f /= 5.0F;
          }
  
@@ -165,7 +165,7 @@
      }
  
      public static void registerFixesPlayer(DataFixer fixer) {
-@@ -797,6 +825,16 @@
+@@ -799,6 +827,16 @@
              this.spawnForced = compound.getBoolean("SpawnForced");
          }
  
@@ -182,7 +182,7 @@
          this.foodStats.readNBT(compound);
          this.capabilities.readCapabilitiesFromNBT(compound);
          if (compound.hasKey("EnderItems", 9)) {
-@@ -827,6 +865,8 @@
+@@ -829,6 +867,8 @@
          compound.setInteger("XpTotal", this.experienceTotal);
          compound.setInteger("XpSeed", this.xpSeed);
          compound.setInteger("Score", this.getScore());
@@ -191,7 +191,7 @@
          if (this.spawnPos != null) {
              compound.setInteger("SpawnX", this.spawnPos.getX());
              compound.setInteger("SpawnY", this.spawnPos.getY());
-@@ -834,6 +874,26 @@
+@@ -836,6 +876,26 @@
              compound.setBoolean("SpawnForced", this.spawnForced);
          }
  
@@ -218,14 +218,14 @@
          this.foodStats.writeNBT(compound);
          this.capabilities.writeCapabilitiesToNBT(compound);
          compound.setTag("EnderItems", this.enderChest.saveInventoryToNBT());
-@@ -849,6 +909,7 @@
+@@ -851,6 +911,7 @@
      /** Called when the entity is attacked. */
      @Override
      public boolean attackEntityFrom(DamageSource source, float amount) {
 +        if (!net.minecraftforge.common.ForgeHooks.onPlayerAttack(this, source, amount)) return false;
          if (this.isEntityInvulnerable(source)) {
              return false;
-         }
+         } else if (this.capabilities.disableDamage && !source.canHarmInCreative()) {
 @@ -887,7 +948,8 @@
      @Override
      protected void blockUsingShield(EntityLivingBase p_190629_1_) {
@@ -252,7 +252,7 @@
                  if (enumhand == EnumHand.MAIN_HAND) {
                      this.setItemStackToSlot(EntityEquipmentSlot.MAINHAND, ItemStack.EMPTY);
                  } else {
-@@ -943,11 +1008,15 @@
+@@ -943,17 +1008,22 @@
      @Override
      protected void damageEntity(DamageSource damageSrc, float damageAmount) {
          if (!this.isEntityInvulnerable(damageSrc)) {
@@ -262,14 +262,29 @@
 +            damageAmount = net.minecraftforge.common.ISpecialArmor.ArmorProperties.applyArmor(this, inventory.armorInventory, damageSrc, damageAmount);
 +            if (damageAmount <= 0) return;
              damageAmount = this.applyPotionDamageCalculations(damageSrc, damageAmount);
-             float f = damageAmount;
-             damageAmount = Math.max(damageAmount - this.getAbsorptionAmount(), 0.0F);
-             this.setAbsorptionAmount(this.getAbsorptionAmount() - (f - damageAmount));
+-            float f1 = Math.max(damageAmount - this.getAbsorptionAmount(), 0.0F);
+-            this.setAbsorptionAmount(this.getAbsorptionAmount() - (damageAmount - f1));
+-            if (f1 != 0.0F) {
++            float f = damageAmount;
++            damageAmount = Math.max(damageAmount - this.getAbsorptionAmount(), 0.0F);
++            this.setAbsorptionAmount(this.getAbsorptionAmount() - (f - damageAmount));
 +            damageAmount = net.minecraftforge.common.ForgeHooks.onLivingDamage(this, damageSrc, damageAmount);
-             if (damageAmount != 0.0F) {
++            if (damageAmount != 0.0F) {
                  this.addExhaustion(damageSrc.getHungerDamage());
-                 float f1 = this.getHealth();
-@@ -996,6 +1065,8 @@
+-                float f = this.getHealth();
+-                this.setHealth(this.getHealth() - f1);
+-                this.getCombatTracker().trackDamage(damageSrc, f, f1);
+-                if (f1 < 3.4028235E37F) {
+-                    this.addStat(StatList.DAMAGE_TAKEN, Math.round(f1 * 10.0F));
++                float f1 = this.getHealth();
++                this.setHealth(this.getHealth() - damageAmount);
++                this.getCombatTracker().trackDamage(damageSrc, f1, damageAmount);
++                if (damageAmount < 3.4028235E37F) {
++                    this.addStat(StatList.DAMAGE_TAKEN, Math.round(damageAmount * 10.0F));
+                 }
+             }
+         }
+@@ -995,6 +1065,8 @@
  
              return EnumActionResult.PASS;
          } else {
@@ -278,18 +293,17 @@
              ItemStack itemstack = this.getHeldItem(hand);
              ItemStack itemstack1 = itemstack.isEmpty() ? ItemStack.EMPTY : itemstack.copy();
              if (entityToInteractOn.processInitialInteract(this, hand)) {
-@@ -1004,7 +1075,9 @@
+@@ -1003,6 +1075,9 @@
                   {
                      itemstack.setCount(itemstack1.getCount());
                  }
--
 +                if (!this.capabilities.isCreativeMode && itemstack.isEmpty()) {
 +                    net.minecraftforge.event.ForgeEventFactory.onPlayerDestroyItem(this, itemstack1, hand);
 +                }
+ 
                  return EnumActionResult.SUCCESS;
              } else {
-                 if (!itemstack.isEmpty() && entityToInteractOn instanceof EntityLivingBase) {
-@@ -1014,6 +1087,7 @@
+@@ -1013,6 +1088,7 @@
  
                      if (itemstack.interactWithEntity(this, (EntityLivingBase)entityToInteractOn, hand)) {
                          if (itemstack.isEmpty() && !this.capabilities.isCreativeMode) {
@@ -297,7 +311,7 @@
                              this.setHeldItem(hand, ItemStack.EMPTY);
                          }
  
-@@ -1041,6 +1115,7 @@
+@@ -1040,6 +1116,7 @@
  
      /** Attacks for the player the targeted entity with the currently equipped item.  The equipped item has hitEntity called on it. Args: targetEntity */
      public void attackTargetEntityWithCurrentItem(Entity targetEntity) {
@@ -305,7 +319,7 @@
          if (targetEntity.canBeAttackedWithItem()) {
              if (!targetEntity.hitByEntity(this)) {
                  float f = (float)this.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).getAttributeValue();
-@@ -1085,8 +1160,11 @@
+@@ -1084,8 +1161,11 @@
                          && !this.isRiding()
                          && targetEntity instanceof EntityLivingBase;
                      flag2 = flag2 && !this.isSprinting();
@@ -318,7 +332,7 @@
                      }
  
                      f += f1;
-@@ -1241,8 +1319,10 @@
+@@ -1240,8 +1320,10 @@
                          }
  
                          if (!itemstack1.isEmpty() && entity instanceof EntityLivingBase) {
@@ -329,7 +343,7 @@
                                  this.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
                              }
                          }
-@@ -1300,7 +1380,7 @@
+@@ -1299,7 +1381,7 @@
          }
  
          if (this.rand.nextFloat() < f) {
@@ -338,7 +352,7 @@
              this.resetActiveHand();
              this.world.setEntityState(this, (byte)30);
          }
-@@ -1363,7 +1443,12 @@
+@@ -1362,7 +1444,12 @@
      }
  
      public EntityPlayer.SleepResult trySleep(BlockPos bedLocation) {
@@ -352,7 +366,7 @@
          if (!this.world.isRemote) {
              if (this.isPlayerSleeping() || !this.isEntityAlive()) {
                  return EntityPlayer.SleepResult.OTHER_PROBLEM;
-@@ -1373,7 +1458,7 @@
+@@ -1372,7 +1459,7 @@
                  return EntityPlayer.SleepResult.NOT_POSSIBLE_HERE;
              }
  
@@ -361,7 +375,7 @@
                  return EntityPlayer.SleepResult.NOT_POSSIBLE_NOW;
              }
  
-@@ -1407,7 +1492,8 @@
+@@ -1406,7 +1493,8 @@
  
          this.spawnShoulderEntities();
          this.setSize(0.2F, 0.2F);
@@ -371,16 +385,16 @@
              float f1 = 0.5F + enumfacing.getXOffset() * 0.4F;
              float f = 0.5F + enumfacing.getZOffset() * 0.4F;
              this.setRenderOffsetForSleep(enumfacing);
-@@ -1434,6 +1520,8 @@
+@@ -1433,6 +1521,8 @@
              && Math.abs(this.posY - p_190774_1_.getY()) <= 2.0
              && Math.abs(this.posZ - p_190774_1_.getZ()) <= 3.0) {
              return true;
 +        } else if (p_190774_2_ == null) {
 +            return false; // Forge: for modded bed with no explicit orientation
-         }
- 
-         BlockPos blockpos = p_190774_1_.offset(p_190774_2_.getOpposite());
-@@ -1449,16 +1537,21 @@
+         } else {
+             BlockPos blockpos = p_190774_1_.offset(p_190774_2_.getOpposite());
+             return Math.abs(this.posX - blockpos.getX()) <= 3.0
+@@ -1448,16 +1538,21 @@
  
      /** Wake up the player if they're sleeping. */
      public void wakeUpPlayer(boolean immediately, boolean updateWorldFlag, boolean setSpawn) {
@@ -406,7 +420,7 @@
          }
  
          this.sleeping = false;
-@@ -1473,14 +1566,16 @@
+@@ -1472,14 +1567,16 @@
      }
  
      private boolean isInBed() {
@@ -425,10 +439,10 @@
 +        if (!block.isBed(state, worldIn, bedLocation, null)) {
              if (!forceSpawn) {
                  return null;
+             } else {
+@@ -1488,15 +1585,17 @@
+                 return flag && flag1 ? bedLocation : null;
              }
-@@ -1489,15 +1584,17 @@
-             boolean flag1 = worldIn.getBlockState(bedLocation.up()).getBlock().canSpawnInBlock();
-             return flag && flag1 ? bedLocation : null;
          } else {
 -            return BlockBed.getSafeExitLocation(worldIn, bedLocation, 0);
 +            return block.getBedSpawnPosition(state, worldIn, bedLocation, null);
@@ -447,7 +461,7 @@
              switch (enumfacing) {
                  case SOUTH:
                      return 90.0F;
-@@ -1533,14 +1630,21 @@
+@@ -1532,14 +1631,21 @@
      }
  
      public BlockPos getBedLocation() {
@@ -471,7 +485,7 @@
          if (pos != null) {
              this.spawnPos = pos;
              this.spawnForced = forced;
-@@ -1591,7 +1695,7 @@
+@@ -1590,7 +1696,7 @@
          if (this.capabilities.isFlying && !this.isRiding()) {
              double d3 = this.motionY;
              float f = this.jumpMovementFactor;
@@ -480,7 +494,7 @@
              super.travel(strafe, vertical, forward);
              this.motionY = d3 * 0.6;
              this.jumpMovementFactor = f;
-@@ -1681,6 +1785,8 @@
+@@ -1680,6 +1786,8 @@
              }
  
              super.fall(distance, damageMultiplier);
@@ -489,7 +503,7 @@
          }
      }
  
-@@ -2018,7 +2124,10 @@
+@@ -2015,7 +2123,10 @@
       */
      @Override
      public ITextComponent getDisplayName() {
@@ -501,7 +515,7 @@
          itextcomponent.getStyle().setClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/msg " + this.getName() + " "));
          itextcomponent.getStyle().setHoverEvent(this.getHoverEvent());
          itextcomponent.getStyle().setInsertion(this.getName());
-@@ -2027,7 +2136,8 @@
+@@ -2024,7 +2135,8 @@
  
      @Override
      public float getEyeHeight() {
@@ -511,7 +525,7 @@
          if (this.isPlayerSleeping()) {
              f = 0.2F;
          } else if (this.isSneaking() || this.height == 1.65F) {
-@@ -2213,6 +2323,150 @@
+@@ -2206,6 +2318,150 @@
          return this.capabilities.isCreativeMode && this.canUseCommand(2, "");
      }
  

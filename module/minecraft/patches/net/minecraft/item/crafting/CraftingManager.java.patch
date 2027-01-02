@@ -9,7 +9,7 @@
  
      public static boolean init() {
          try {
-@@ -124,11 +124,13 @@
+@@ -134,11 +134,13 @@
          }
      }
  
@@ -24,9 +24,40 @@
 +    private static void register(ResourceLocation name, IRecipe recipe) {
          if (REGISTRY.containsKey(name)) {
              throw new IllegalStateException("Duplicate recipe ignored with ID " + name);
-         }
-@@ -179,10 +181,12 @@
-         return REGISTRY.getObject(name);
+         } else {
+@@ -148,7 +150,7 @@
+ 
+     /** Retrieves an ItemStack that has multiple recipes for it. */
+     public static ItemStack findMatchingResult(InventoryCrafting craftMatrix, World worldIn) {
+-        for (IRecipe irecipe : REGISTRY) {
++        for (IRecipe irecipe : com.cleanroommc.cleanroom.common.crafting.CraftingLookup.candidates(craftMatrix, worldIn)) {
+             if (irecipe.matches(craftMatrix, worldIn)) {
+                 return irecipe.getCraftingResult(craftMatrix);
+             }
+@@ -159,7 +161,7 @@
+ 
+     @Nullable
+     public static IRecipe findMatchingRecipe(InventoryCrafting craftMatrix, World worldIn) {
+-        for (IRecipe irecipe : REGISTRY) {
++        for (IRecipe irecipe : com.cleanroommc.cleanroom.common.crafting.CraftingLookup.candidates(craftMatrix, worldIn)) {
+             if (irecipe.matches(craftMatrix, worldIn)) {
+                 return irecipe;
+             }
+@@ -169,7 +171,7 @@
+     }
+ 
+     public static NonNullList<ItemStack> getRemainingItems(InventoryCrafting craftMatrix, World worldIn) {
+-        for (IRecipe irecipe : REGISTRY) {
++        for (IRecipe irecipe : com.cleanroommc.cleanroom.common.crafting.CraftingLookup.candidates(craftMatrix, worldIn)) {
+             if (irecipe.matches(craftMatrix, worldIn)) {
+                 return irecipe.getRemainingItems(craftMatrix);
+             }
+@@ -186,13 +188,15 @@
+ 
+     @Nullable
+     public static IRecipe getRecipe(ResourceLocation name) {
+-        return REGISTRY.getObject(name);
++        return com.cleanroommc.cleanroom.strata.VanillaRecipes.get(name);
      }
  
 +    @Deprecated //DO NOT USE THIS

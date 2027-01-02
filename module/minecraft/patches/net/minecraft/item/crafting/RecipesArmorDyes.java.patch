@@ -33,7 +33,41 @@
                      int l1 = (int)(afloat[0] * 255.0F);
                      int i2 = (int)(afloat[1] * 255.0F);
                      int j2 = (int)(afloat[2] * 255.0F);
-@@ -120,9 +119,7 @@
+@@ -91,20 +90,20 @@
+ 
+         if (itemarmor == null) {
+             return ItemStack.EMPTY;
+-        } else {
+-            int i1 = aint[0] / j;
+-            int j1 = aint[1] / j;
+-            int k1 = aint[2] / j;
+-            float f3 = (float)i / j;
+-            float f4 = Math.max(i1, Math.max(j1, k1));
+-            i1 = (int)(i1 * f3 / f4);
+-            j1 = (int)(j1 * f3 / f4);
+-            k1 = (int)(k1 * f3 / f4);
+-            int k2 = (i1 << 8) + j1;
+-            k2 = (k2 << 8) + k1;
+-            itemarmor.setColor(itemstack, k2);
+-            return itemstack;
+         }
++
++        int i1 = aint[0] / j;
++        int j1 = aint[1] / j;
++        int k1 = aint[2] / j;
++        float f3 = (float)i / j;
++        float f4 = Math.max(i1, Math.max(j1, k1));
++        i1 = (int)(i1 * f3 / f4);
++        j1 = (int)(j1 * f3 / f4);
++        k1 = (int)(k1 * f3 / f4);
++        int k2 = (i1 << 8) + j1;
++        k2 = (k2 << 8) + k1;
++        itemarmor.setColor(itemstack, k2);
++        return itemstack;
+     }
+ 
+     /** Get the result of this recipe, usually for display purposes (e.g. recipe book). If your recipe has more than one possible result (e.g. it's dynamic and depends on its inputs), then return an empty stack. */
+@@ -119,9 +118,7 @@
  
          for (int i = 0; i < nonnulllist.size(); i++) {
              ItemStack itemstack = inv.getStackInSlot(i);
@@ -44,7 +78,7 @@
          }
  
          return nonnulllist;
-@@ -134,7 +131,6 @@
+@@ -133,7 +130,6 @@
          return true;
      }
  

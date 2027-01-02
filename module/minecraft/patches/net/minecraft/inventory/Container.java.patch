@@ -33,7 +33,7 @@
                          slot.onSlotChanged();
                          flag = true;
                      }
-@@ -561,7 +565,7 @@
+@@ -563,7 +567,7 @@
                  stack.setCount(1);
                  break;
              case 2:

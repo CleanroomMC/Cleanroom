@@ -25,6 +25,7 @@ import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.Entity;
 
+import com.cleanroommc.cleanroom.mod.Zones;
 import com.google.common.collect.Maps;
 
 public class RenderingRegistry
@@ -45,6 +46,7 @@ public class RenderingRegistry
     @Deprecated
     public static void registerEntityRenderingHandler(Class<? extends Entity> entityClass, Render<? extends Entity> renderer)
     {
+        Zones.RENDERERS.write();
         INSTANCE.entityRenderersOld.put(entityClass, renderer);
     }
 
@@ -60,6 +62,7 @@ public class RenderingRegistry
      */
     public static <T extends Entity> void registerEntityRenderingHandler(Class<T> entityClass, IRenderFactory<? super T> renderFactory)
     {
+        Zones.RENDERERS.write();
         INSTANCE.entityRenderers.put(entityClass, renderFactory);
     }
 

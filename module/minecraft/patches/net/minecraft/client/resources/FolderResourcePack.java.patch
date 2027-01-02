@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/resources/FolderResourcePack.java
++++ modified/net/minecraft/client/resources/FolderResourcePack.java
+@@ -24,7 +24,7 @@
+     }
+ 
+     protected static boolean validatePath(File p_191384_0_, String p_191384_1_) throws IOException {
+-        String s = p_191384_0_.getCanonicalPath();
++        String s = p_191384_0_.toPath().toRealPath(java.nio.file.LinkOption.NOFOLLOW_LINKS).toString(); // Cleanroom
+         if (ON_WINDOWS) {
+             s = BACKSLASH_MATCHER.replaceFrom(s, '/');
+         }

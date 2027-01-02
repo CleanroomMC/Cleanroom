@@ -24,6 +24,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashSet;
@@ -31,13 +32,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
+import com.cleanroommc.cleanroom.event.Events;
 import com.google.common.collect.Lists;
-import com.google.common.collect.Queues;
-import com.google.common.collect.Sets;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
@@ -84,7 +84,6 @@ import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.network.Packet;
 import net.minecraft.network.datasync.DataSerializer;
 import net.minecraft.network.play.server.SPacketBlockChange;
-import net.minecraft.network.play.server.SPacketRecipeBook;
 import net.minecraft.network.play.server.SPacketRecipeBook.State;
 import net.minecraft.potion.PotionType;
 import net.minecraft.potion.PotionUtils;
@@ -152,14 +151,10 @@ import net.minecraftforge.fml.common.LoaderState;
 import net.minecraftforge.fml.common.ModContainer;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.eventhandler.Event;
-import net.minecraftforge.fml.common.network.handshake.NetworkDispatcher;
-import net.minecraftforge.fml.common.network.handshake.NetworkDispatcher.ConnectionType;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.registries.DataSerializerEntry;
 import net.minecraftforge.registries.ForgeRegistry;
 import net.minecraftforge.registries.GameData;
-import net.minecraftforge.registries.IForgeRegistry;
-import net.minecraftforge.registries.RegistryManager;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -566,7 +561,7 @@ public class ForgeHooks
 
     public static void onDifficultyChange(EnumDifficulty difficulty, EnumDifficulty oldDifficulty)
     {
-        MinecraftForge.EVENT_BUS.post(new DifficultyChangeEvent(difficulty, oldDifficulty));
+        Events.post(new DifficultyChangeEvent(difficulty, oldDifficulty));
     }
 
     //Optifine Helper Functions u.u, these are here specifically for Optifine
@@ -575,13 +570,13 @@ public class ForgeHooks
     @Deprecated(since = "15.24.0.3026")
     public static void onLivingSetAttackTarget(EntityLivingBase entity, EntityLivingBase target)
     {
-        MinecraftForge.EVENT_BUS.post(new LivingSetAttackTargetEvent(entity, target));
+        Events.post(new LivingSetAttackTargetEvent(entity, target));
     }
 
     public static EntityLivingBase onLivingSetAttackTarget(EntityLiving living, @Nullable EntityLivingBase target, @Nullable EntityLivingBase previous)
     {
         LivingSetAttackTargetEvent event = new LivingSetAttackTargetEvent(living, target);
-        boolean canceled = MinecraftForge.EVENT_BUS.post(event);
+        boolean canceled = Events.post(event);
         // Forge-era handlers redirect by calling setAttackTarget re-entrantly
         EntityLivingBase current = living.getAttackTarget();
         if (current != target || !canceled && !event.isModified())
@@ -593,53 +588,53 @@ public class ForgeHooks
 
     public static boolean onLivingUpdate(EntityLivingBase entity)
     {
-        return MinecraftForge.EVENT_BUS.post(new LivingUpdateEvent(entity));
+        return Events.post(new LivingUpdateEvent(entity));
     }
 
     public static boolean onLivingAttack(EntityLivingBase entity, DamageSource src, float amount)
     {
-        return entity instanceof EntityPlayer || !MinecraftForge.EVENT_BUS.post(new LivingAttackEvent(entity, src, amount));
+        return entity instanceof EntityPlayer || !Events.post(new LivingAttackEvent(entity, src, amount));
     }
 
     public static boolean onPlayerAttack(EntityLivingBase entity, DamageSource src, float amount)
     {
-        return !MinecraftForge.EVENT_BUS.post(new LivingAttackEvent(entity, src, amount));
+        return !Events.post(new LivingAttackEvent(entity, src, amount));
     }
 
     public static LivingKnockBackEvent onLivingKnockBack(EntityLivingBase target, Entity attacker, float strength, double ratioX, double ratioZ)
     {
         LivingKnockBackEvent event = new LivingKnockBackEvent(target, attacker, strength, ratioX, ratioZ);
-        MinecraftForge.EVENT_BUS.post(event);
+        Events.post(event);
         return event;
     }
 
     public static float onLivingHurt(EntityLivingBase entity, DamageSource src, float amount)
     {
         LivingHurtEvent event = new LivingHurtEvent(entity, src, amount);
-        return (MinecraftForge.EVENT_BUS.post(event) ? 0 : event.getAmount());
+        return (Events.post(event) ? 0 : event.getAmount());
     }
 
     public static float onLivingDamage(EntityLivingBase entity, DamageSource src, float amount)
     {
         LivingDamageEvent event = new LivingDamageEvent(entity, src, amount);
-        return (MinecraftForge.EVENT_BUS.post(event) ? 0 : event.getAmount());
+        return (Events.post(event) ? 0 : event.getAmount());
     }
 
     public static boolean onLivingDeath(EntityLivingBase entity, DamageSource src)
     {
-        return MinecraftForge.EVENT_BUS.post(new LivingDeathEvent(entity, src));
+        return Events.post(new LivingDeathEvent(entity, src));
     }
 
     public static boolean onLivingDrops(EntityLivingBase entity, DamageSource source, ArrayList<EntityItem> drops, int lootingLevel, boolean recentlyHit)
     {
-        return MinecraftForge.EVENT_BUS.post(new LivingDropsEvent(entity, source, drops, lootingLevel, recentlyHit));
+        return Events.post(new LivingDropsEvent(entity, source, drops, lootingLevel, recentlyHit));
     }
 
     @Nullable
     public static float[] onLivingFall(EntityLivingBase entity, float distance, float damageMultiplier)
     {
         LivingFallEvent event = new LivingFallEvent(entity, distance, damageMultiplier);
-        return (MinecraftForge.EVENT_BUS.post(event) ? null : new float[]{event.getDistance(), event.getDamageMultiplier()});
+        return (Events.post(event) ? null : new float[]{event.getDistance(), event.getDamageMultiplier()});
     }
 
     public static int getLootingLevel(Entity target, @Nullable Entity killer, DamageSource cause)
@@ -659,14 +654,14 @@ public class ForgeHooks
     public static int getLootingLevel(EntityLivingBase target, DamageSource cause, int level)
     {
         LootingLevelEvent event = new LootingLevelEvent(target, cause, level);
-        MinecraftForge.EVENT_BUS.post(event);
+        Events.post(event);
         return event.getLootingLevel();
     }
 
     public static double getPlayerVisibilityDistance(EntityPlayer player, double xzDistance, double maxXZDistance)
     {
         PlayerEvent.Visibility event = new PlayerEvent.Visibility(player);
-        MinecraftForge.EVENT_BUS.post(event);
+        Events.post(event);
         double value = event.getVisibilityModifier() * xzDistance;
         return Math.min(value, maxXZDistance);
     }
@@ -706,7 +701,7 @@ public class ForgeHooks
 
     public static void onLivingJump(EntityLivingBase entity)
     {
-        MinecraftForge.EVENT_BUS.post(new LivingJumpEvent(entity));
+        Events.post(new LivingJumpEvent(entity));
     }
 
     @Nullable
@@ -723,7 +718,7 @@ public class ForgeHooks
         }
 
         ItemTossEvent event = new ItemTossEvent(ret, player);
-        if (MinecraftForge.EVENT_BUS.post(event))
+        if (Events.post(event))
         {
             return null;
         }
@@ -744,7 +739,7 @@ public class ForgeHooks
     public static ITextComponent onServerChatEvent(NetHandlerPlayServer net, String raw, ITextComponent comp)
     {
         ServerChatEvent event = new ServerChatEvent(net.player, raw, comp);
-        if (MinecraftForge.EVENT_BUS.post(event))
+        if (Events.post(event))
         {
             return null;
         }
@@ -863,7 +858,7 @@ public class ForgeHooks
         IBlockState state = world.getBlockState(pos);
         BlockEvent.BreakEvent event = new BlockEvent.BreakEvent(world, pos, state, entityPlayer);
         event.setCanceled(preCancelEvent);
-        MinecraftForge.EVENT_BUS.post(event);
+        Events.post(event);
 
         // Handle if the event is canceled
         if (event.isCanceled())
@@ -979,6 +974,7 @@ public class ForgeHooks
     public static boolean onAnvilChange(ContainerRepair container, @Nonnull ItemStack left, @Nonnull ItemStack right, IInventory outputSlot, String name, int baseCost, EntityPlayer player)
     {
         AnvilUpdateEvent e = new AnvilUpdateEvent(left, right, name, baseCost, player);
+        // RLTweaker's anvil dupe fix anchors its cancellation hook on this virtual call.
         if (MinecraftForge.EVENT_BUS.post(e)) return false;
         if (e.getOutput().isEmpty()) return true;
 
@@ -997,14 +993,14 @@ public class ForgeHooks
     public static float onAnvilRepair(EntityPlayer player, @Nonnull ItemStack output, @Nonnull ItemStack left, @Nonnull ItemStack right)
     {
         AnvilRepairEvent e = new AnvilRepairEvent(player, left, right, output);
-        MinecraftForge.EVENT_BUS.post(e);
+        Events.post(e);
         return e.getBreakChance();
     }
 
     public static boolean onNoteChange(TileEntityNote te, byte old)
     {
         NoteBlockEvent.Change e = new NoteBlockEvent.Change(te.getWorld(), te.getPos(), te.getWorld().getBlockState(te.getPos()), old, te.note);
-        if (MinecraftForge.EVENT_BUS.post(e))
+        if (Events.post(e))
         {
             te.note = old;
             return false;
@@ -1083,7 +1079,7 @@ public class ForgeHooks
 
     public static boolean onPlayerAttackTarget(EntityPlayer player, Entity target)
     {
-        if (MinecraftForge.EVENT_BUS.post(new AttackEntityEvent(player, target))) return false;
+        if (Events.post(new AttackEntityEvent(player, target))) return false;
         ItemStack stack = player.getHeldItemMainhand();
         return stack.isEmpty() || !stack.getItem().onLeftClickEntity(stack, player, target);
     }
@@ -1091,7 +1087,7 @@ public class ForgeHooks
     public static boolean onTravelToDimension(Entity entity, int dimension)
     {
         EntityTravelToDimensionEvent event = new EntityTravelToDimensionEvent(entity, dimension);
-        MinecraftForge.EVENT_BUS.post(event);
+        Events.post(event);
         if (event.isCanceled())
         {
             // Revert variable back to true as it would have been set to false
@@ -1127,89 +1123,46 @@ public class ForgeHooks
     public static EnumActionResult onInteractEntityAt(EntityPlayer player, Entity entity, Vec3d vec3d, EnumHand hand)
     {
         PlayerInteractEvent.EntityInteractSpecific evt = new PlayerInteractEvent.EntityInteractSpecific(player, hand, entity, vec3d);
-        MinecraftForge.EVENT_BUS.post(evt);
+        Events.post(evt);
         return evt.isCanceled() ? evt.getCancellationResult() : null;
     }
 
     public static EnumActionResult onInteractEntity(EntityPlayer player, Entity entity, EnumHand hand)
     {
         PlayerInteractEvent.EntityInteract evt = new PlayerInteractEvent.EntityInteract(player, hand, entity);
-        MinecraftForge.EVENT_BUS.post(evt);
+        Events.post(evt);
         return evt.isCanceled() ? evt.getCancellationResult() : null;
     }
 
     public static EnumActionResult onItemRightClick(EntityPlayer player, EnumHand hand)
     {
         PlayerInteractEvent.RightClickItem evt = new PlayerInteractEvent.RightClickItem(player, hand);
-        MinecraftForge.EVENT_BUS.post(evt);
+        Events.post(evt);
         return evt.isCanceled() ? evt.getCancellationResult() : null;
     }
 
     public static PlayerInteractEvent.LeftClickBlock onLeftClickBlock(EntityPlayer player, BlockPos pos, EnumFacing face, Vec3d hitVec)
     {
         PlayerInteractEvent.LeftClickBlock evt = new PlayerInteractEvent.LeftClickBlock(player, pos, face, hitVec);
-        MinecraftForge.EVENT_BUS.post(evt);
+        Events.post(evt);
         return evt;
     }
 
     public static PlayerInteractEvent.RightClickBlock onRightClickBlock(EntityPlayer player, EnumHand hand, BlockPos pos, EnumFacing face, Vec3d hitVec)
     {
         PlayerInteractEvent.RightClickBlock evt = new PlayerInteractEvent.RightClickBlock(player, hand, pos, face, hitVec);
-        MinecraftForge.EVENT_BUS.post(evt);
+        Events.post(evt);
         return evt;
     }
 
     public static void onEmptyClick(EntityPlayer player, EnumHand hand)
     {
-        MinecraftForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickEmpty(player, hand));
+        Events.post(new PlayerInteractEvent.RightClickEmpty(player, hand));
     }
 
     public static void onEmptyLeftClick(EntityPlayer player)
     {
-        MinecraftForge.EVENT_BUS.post(new PlayerInteractEvent.LeftClickEmpty(player));
-    }
-
-    private static final ThreadLocal<Deque<LootTableContext>> lootContext = new ThreadLocal<>();
-    private static LootTableContext getLootTableContext()
-    {
-        LootTableContext ctx = lootContext.get().peek();
-
-        if (ctx == null)
-            throw new JsonParseException("Invalid call stack, could not grab json context!"); // Should I throw this? Do we care about custom deserializers outside the manager?
-
-        return ctx;
-    }
-
-    @Nullable
-    public static LootTable loadLootTable(Gson gson, ResourceLocation name, String data, boolean custom, LootTableManager lootTableManager)
-    {
-        Deque<LootTableContext> que = lootContext.get();
-        if (que == null)
-        {
-            que = Queues.newArrayDeque();
-            lootContext.set(que);
-        }
-
-        LootTable ret = null;
-        try
-        {
-            que.push(new LootTableContext(name, custom));
-            ret = gson.fromJson(data, LootTable.class);
-            que.pop();
-        }
-        catch (JsonParseException e)
-        {
-            que.pop();
-            throw e;
-        }
-
-        if (!custom)
-            ret = ForgeEventFactory.loadLootTable(name, ret, lootTableManager);
-
-        if (ret != null)
-            ret.freeze();
-
-        return ret;
+        Events.post(new PlayerInteractEvent.LeftClickEmpty(player));
     }
 
     private static class LootTableContext
@@ -1219,7 +1172,8 @@ public class ForgeHooks
         public final boolean custom;
         public int poolCount = 0;
         public int entryCount = 0;
-        private final HashSet<String> entryNames = Sets.newHashSet();
+
+        private final HashSet<String> entryNames = new HashSet<>();
 
         private LootTableContext(ResourceLocation name, boolean custom)
         {
@@ -1236,11 +1190,8 @@ public class ForgeHooks
 
         public String validateEntryName(@Nullable String name)
         {
-            if (name != null && !this.entryNames.contains(name))
-            {
-                this.entryNames.add(name);
+            if (name != null && this.entryNames.add(name))
                 return name;
-            }
 
             if (!this.vanilla)
                 throw new JsonParseException("Loot Table \"" + this.name.toString() + "\" Duplicate entry name \"" + name + "\" for pool #" + (this.poolCount - 1) + " entry #" + (this.entryCount-1));
@@ -1256,9 +1207,59 @@ public class ForgeHooks
         }
     }
 
+    // Additional Loot Tables pushes its own contexts here by reflection, so the names, types and constructor stay
+    private static final ThreadLocal<Deque<LootTableContext>> lootContext = new ThreadLocal<>();
+
+    private static LootTableContext getLootTableContext()
+    {
+        Deque<LootTableContext> que = lootContext.get();
+        if (que == null || que.isEmpty())
+            throw new JsonParseException("Invalid call stack, could not grab json context!");
+
+        return que.peek();
+    }
+
+    /**
+     * Names a loot table's pools and entries while {@code parse} reads it, without posting {@code LootTableLoadEvent} or
+     * freezing the table.
+     */
+    public static LootTable parseLootTable(ResourceLocation name, boolean custom, Supplier<LootTable> parse)
+    {
+        Deque<LootTableContext> que = lootContext.get();
+        if (que == null)
+        {
+            que = new ArrayDeque<>();
+            lootContext.set(que);
+        }
+
+        que.push(new LootTableContext(name, custom));
+        try
+        {
+            return parse.get();
+        }
+        finally
+        {
+            que.pop();
+        }
+    }
+
+    @Nullable
+    public static LootTable loadLootTable(Gson gson, ResourceLocation name, String data, boolean custom, LootTableManager lootTableManager)
+    {
+        LootTable ret = parseLootTable(name, custom, () -> gson.fromJson(data, LootTable.class));
+
+        if (!custom)
+            ret = ForgeEventFactory.loadLootTable(name, ret, lootTableManager);
+
+        if (ret != null)
+            ret.freeze();
+
+        return ret;
+    }
+
     public static String readPoolName(JsonObject json)
     {
-        LootTableContext ctx = ForgeHooks.getLootTableContext();
+        LootTableContext ctx = getLootTableContext();
         ctx.resetPoolCtx();
 
         if (json.has("name"))
@@ -1277,7 +1278,7 @@ public class ForgeHooks
 
     public static String readLootEntryName(JsonObject json, String type)
     {
-        LootTableContext ctx = ForgeHooks.getLootTableContext();
+        LootTableContext ctx = getLootTableContext();
         ctx.entryCount++;
 
         if (json.has("entryName"))
@@ -1312,13 +1313,13 @@ public class ForgeHooks
     public static boolean onCropsGrowPre(World worldIn, BlockPos pos, IBlockState state, boolean def)
     {
         BlockEvent ev = new BlockEvent.CropGrowEvent.Pre(worldIn,pos,state);
-        MinecraftForge.EVENT_BUS.post(ev);
+        Events.post(ev);
         return (ev.getResult() == Event.Result.ALLOW || (ev.getResult() == Event.Result.DEFAULT && def));
     }
 
     public static void onCropsGrowPost(World worldIn, BlockPos pos, IBlockState state, IBlockState blockState)
     {
-        MinecraftForge.EVENT_BUS.post(new BlockEvent.CropGrowEvent.Post(worldIn, pos, state, worldIn.getBlockState(pos)));
+        Events.post(new BlockEvent.CropGrowEvent.Post(worldIn, pos, state, worldIn.getBlockState(pos)));
     }
 
     private static final ClassValue<String> registryNames = new ClassValue<String>()
@@ -1359,7 +1360,7 @@ public class ForgeHooks
     public static CriticalHitEvent getCriticalHit(EntityPlayer player, Entity target, boolean vanillaCritical, float damageModifier)
     {
         CriticalHitEvent hitResult = new CriticalHitEvent(player, target, damageModifier, vanillaCritical);
-        MinecraftForge.EVENT_BUS.post(hitResult);
+        Events.post(hitResult);
         if (hitResult.getResult() == Event.Result.ALLOW || (vanillaCritical && hitResult.getResult() == Event.Result.DEFAULT))
         {
             return hitResult;
@@ -1424,27 +1425,9 @@ public class ForgeHooks
         );
     }
 
-    public static void sendRecipeBook(NetHandlerPlayServer connection, State state, List<IRecipe> recipes, List<IRecipe> display, boolean isGuiOpen, boolean isFilteringCraftable)
-    {
-        NetworkDispatcher disp = NetworkDispatcher.get(connection.getNetworkManager());
-        //Not sure how it could ever be null, but screw it lets protect against it. Could Error the client but we dont care if they are asking for this stuff in the wrong state!
-        ConnectionType type = disp == null || disp.getConnectionType() == null ? ConnectionType.MODDED : disp.getConnectionType();
-        if (type == ConnectionType.VANILLA)
-        {
-            IForgeRegistry<IRecipe> vanilla = RegistryManager.VANILLA.getRegistry(IRecipe.class);
-            if (!recipes.isEmpty())
-                recipes = recipes.stream().filter(vanilla::containsValue).collect(Collectors.toList());
-            if (!display.isEmpty())
-                display = display.stream().filter(vanilla::containsValue).collect(Collectors.toList());
-        }
-
-        if (!recipes.isEmpty() || !display.isEmpty())
-            connection.sendPacket(new SPacketRecipeBook(state, recipes, display, isGuiOpen, isFilteringCraftable));
-    }
-
     public static void onAdvancement(EntityPlayerMP player, Advancement advancement)
     {
-        MinecraftForge.EVENT_BUS.post(new AdvancementEvent(player, advancement));
+        Events.post(new AdvancementEvent(player, advancement));
     }
 
     /**
@@ -1502,7 +1485,7 @@ public class ForgeHooks
         if (entity.canTrample(world, state.getBlock(), pos, fallDistance))
         {
             BlockEvent.FarmlandTrampleEvent event = new BlockEvent.FarmlandTrampleEvent(world, pos, state, fallDistance, entity);
-            MinecraftForge.EVENT_BUS.post(event);
+            Events.post(event);
             return !event.isCanceled();
         }
         return false;

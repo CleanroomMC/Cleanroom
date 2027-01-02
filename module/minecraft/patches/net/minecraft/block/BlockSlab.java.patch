@@ -19,44 +19,18 @@
      public IBlockState getStateForPlacement(
          World worldIn,
          BlockPos pos,
-@@ -133,26 +145,28 @@
- 
-         if (side != EnumFacing.UP && side != EnumFacing.DOWN && !super.shouldSideBeRendered(blockState, blockAccess, pos, side)) {
+@@ -131,7 +143,7 @@
+             return super.shouldSideBeRendered(blockState, blockAccess, pos, side);
+         } else if (side != EnumFacing.UP && side != EnumFacing.DOWN && !super.shouldSideBeRendered(blockState, blockAccess, pos, side)) {
              return false;
--        }
--
--        IBlockState iblockstate = blockAccess.getBlockState(pos.offset(side));
--        boolean flag = isHalfSlab(iblockstate) && iblockstate.getValue(HALF) == BlockSlab.EnumBlockHalf.TOP;
--        boolean flag1 = isHalfSlab(blockState) && blockState.getValue(HALF) == BlockSlab.EnumBlockHalf.TOP;
--        if (flag1) {
--            if (side == EnumFacing.DOWN) {
-+        } else if (false) { // Forge: Additional logic breaks doesSideBlockRendering and is no longer useful.
-+            IBlockState iblockstate = blockAccess.getBlockState(pos.offset(side));
-+            boolean flag = isHalfSlab(iblockstate) && iblockstate.getValue(HALF) == BlockSlab.EnumBlockHalf.TOP;
-+            boolean flag1 = isHalfSlab(blockState) && blockState.getValue(HALF) == BlockSlab.EnumBlockHalf.TOP;
-+            if (flag1) {
-+                if (side == EnumFacing.DOWN) {
-+                    return true;
-+                } else {
-+                    return side == EnumFacing.UP && super.shouldSideBeRendered(blockState, blockAccess, pos, side)
-+                        ? true
-+                        : !isHalfSlab(iblockstate) || !flag;
-+                }
-+            } else if (side == EnumFacing.UP) {
-                 return true;
-             } else {
--                return side == EnumFacing.UP && super.shouldSideBeRendered(blockState, blockAccess, pos, side)
-+                return side == EnumFacing.DOWN && super.shouldSideBeRendered(blockState, blockAccess, pos, side)
-                     ? true
--                    : !isHalfSlab(iblockstate) || !flag;
-+                    : !isHalfSlab(iblockstate) || flag;
-             }
--        } else if (side == EnumFacing.UP) {
--            return true;
 -        } else {
--            return side == EnumFacing.DOWN && super.shouldSideBeRendered(blockState, blockAccess, pos, side)
--                ? true
--                : !isHalfSlab(iblockstate) || flag;
++        } else if (false) { // Forge: Additional logic breaks doesSideBlockRendering and is no longer useful.
+             IBlockState iblockstate = blockAccess.getBlockState(pos.offset(side));
+             boolean flag = isHalfSlab(iblockstate) && iblockstate.getValue(HALF) == BlockSlab.EnumBlockHalf.TOP;
+             boolean flag1 = isHalfSlab(blockState) && blockState.getValue(HALF) == BlockSlab.EnumBlockHalf.TOP;
+@@ -151,6 +163,8 @@
+                     : !isHalfSlab(iblockstate) || flag;
+             }
          }
 +
 +        return super.shouldSideBeRendered(blockState, blockAccess, pos, side);

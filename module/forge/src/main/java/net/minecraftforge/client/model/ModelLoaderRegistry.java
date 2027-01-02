@@ -19,9 +19,9 @@
 
 package net.minecraftforge.client.model;
 
-import java.util.Deque;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
@@ -37,22 +37,22 @@ import net.minecraftforge.common.model.animation.AnimationStateMachine;
 import net.minecraftforge.common.model.animation.IAnimationStateMachine;
 import net.minecraftforge.fml.common.FMLLog;
 
-import com.google.common.base.Joiner;
+import com.cleanroommc.cleanroom.strata.client.AsyncModelLoad;
+import com.cleanroommc.cleanroom.strata.client.ModelResolution;
 import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.Maps;
-import com.google.common.collect.Queues;
-import com.google.common.collect.Sets;
 
 /*
  * Central hub for custom model loaders.
  */
 public class ModelLoaderRegistry
 {
-    private static final Set<ICustomModelLoader> loaders = Sets.newHashSet();
-    private static final Map<ResourceLocation, IModel> cache = Maps.newHashMap();
-    private static final Deque<ResourceLocation> loadingModels = Queues.newArrayDeque();
-    private static final Set<ResourceLocation> textures = Sets.newHashSet();
-    private static final Map<ResourceLocation, ResourceLocation> aliases = Maps.newHashMap();
+    // the load thread and its workers walk these while mods still register
+    private static final Set<ICustomModelLoader> loaders = ConcurrentHashMap.newKeySet();
+    // mods' bakes look models up from bake workers
+    private static final Map<ResourceLocation, IModel> cache = new ConcurrentHashMap<>();
+    private static final Object LOCK = new Object();
+    private static final Set<ResourceLocation> textures = ConcurrentHashMap.newKeySet();
+    private static final Map<ResourceLocation, ResourceLocation> aliases = new ConcurrentHashMap<>();
 
     private static IResourceManager manager;
 
@@ -72,7 +72,7 @@ public class ModelLoaderRegistry
      */
     public static void registerLoader(ICustomModelLoader loader)
     {
-        loaders.add(loader);
+        loaders.add(ModelResolution.wrap(loader, () -> manager));
         ((IReloadableResourceManager) Minecraft.getMinecraft().getResourceManager()).registerReloadListener(loader);
     }
 
@@ -81,6 +81,34 @@ public class ModelLoaderRegistry
         return cache.containsKey(location);
     }
 
+
+    /**
+     * Whether {@link #getModel} would load {@code location} through its blockstate alone, with nothing cached, aliased
+     * or claimed by a custom loader.
+     */
+    static boolean onlyVariantLoaderAccepts(ModelResourceLocation location)
+    {
+        if(cache.containsKey(location) || aliases.containsKey(location))
+        {
+            return false;
+        }
+        for(ICustomModelLoader loader : loaders)
+        {
+            try
+            {
+                if(loader.accepts(location))
+                {
+                    return false;
+                }
+            }
+            catch(Exception e)
+            {
+                // getModel reports it
+                return false;
+            }
+        }
+        return true;
+    }
 
     public static ResourceLocation getActualLocation(ResourceLocation location)
     {
@@ -96,93 +124,98 @@ public class ModelLoaderRegistry
      */
     public static IModel getModel(ResourceLocation location) throws Exception
     {
+        AsyncModelLoad.read("ModelLoaderRegistry.getModel", location);
+        IModel cached = cache.get(location);
+        if (cached != null) return cached;
+
+        if (ModelResolution.parallel()) return resolve(location);
+        // outside a parallel load, a miss runs loaders over state written for one thread
+        synchronized (LOCK)
+        {
+            return resolve(location);
+        }
+    }
+
+    private static IModel resolve(ResourceLocation location) throws Exception
+    {
+        return ModelResolution.resolve(location, () -> load(location), model ->
+        {
+            if (cache.get(location) == model)
+            {
+                for (ResourceLocation dep : model.getDependencies())
+                {
+                    getModelOrMissing(dep);
+                }
+            }
+        });
+    }
+
+    private static IModel load(ResourceLocation location) throws Exception
+    {
         IModel model;
 
         IModel cached = cache.get(location);
         if (cached != null) return cached;
 
-        for(ResourceLocation loading : loadingModels)
+        ResourceLocation aliased = aliases.get(location);
+        if (aliased != null) return getModel(aliased);
+
+        ResourceLocation actual = getActualLocation(location);
+        ICustomModelLoader accepted = null;
+        for(ICustomModelLoader loader : loaders)
         {
-            if(location.getClass() == loading.getClass() && location.equals(loading))
-            {
-                throw new LoaderException("circular model dependencies, stack: [" + Joiner.on(", ").join(loadingModels) + "]");
-            }
-        }
-        loadingModels.addLast(location);
-        try
-        {
-            ResourceLocation aliased = aliases.get(location);
-            if (aliased != null) return getModel(aliased);
-
-            ResourceLocation actual = getActualLocation(location);
-            ICustomModelLoader accepted = null;
-            for(ICustomModelLoader loader : loaders)
-            {
-                try
-                {
-                    if(loader.accepts(actual))
-                    {
-                        if(accepted != null)
-                        {
-                            throw new LoaderException(String.format("2 loaders (%s and %s) want to load the same model %s", accepted, loader, location));
-                        }
-                        accepted = loader;
-                    }
-                }
-                catch(Exception e)
-                {
-                    throw new LoaderException(String.format("Exception checking if model %s can be loaded with loader %s, skipping", location, loader), e);
-                }
-            }
-
-            // no custom loaders found, try vanilla ones
-            if(accepted == null)
-            {
-                if(VariantLoader.INSTANCE.accepts(actual))
-                {
-                     accepted = VariantLoader.INSTANCE;
-                }
-                else if(VanillaLoader.INSTANCE.accepts(actual))
-                {
-                    accepted = VanillaLoader.INSTANCE;
-                }
-            }
-
-            if(accepted == null)
-            {
-                throw new LoaderException("no suitable loader found for the model " + location + ", skipping");
-            }
             try
             {
-                model = accepted.loadModel(actual);
+                if(loader.accepts(actual))
+                {
+                    if(accepted != null)
+                    {
+                        throw new LoaderException(String.format("2 loaders (%s and %s) want to load the same model %s", accepted, loader, location));
+                    }
+                    accepted = loader;
+                }
             }
             catch(Exception e)
             {
-                throw new LoaderException(String.format("Exception loading model %s with loader %s, skipping", location, accepted), e);
+                throw new LoaderException(String.format("Exception checking if model %s can be loaded with loader %s, skipping", location, loader), e);
             }
-            if(model == getMissingModel())
-            {
-                throw new LoaderException(String.format("Loader %s returned missing model while loading model %s", accepted, location));
-            }
-            if(model == null)
-            {
-                throw new LoaderException(String.format("Loader %s returned null while loading model %s", accepted, location));
-            }
-            textures.addAll(model.getTextures());
         }
-        finally
+
+        // no custom loaders found, try vanilla ones
+        if(accepted == null)
         {
-            ResourceLocation popLoc = loadingModels.removeLast();
-            if(popLoc != location)
+            if(VariantLoader.INSTANCE.accepts(actual))
             {
-                throw new IllegalStateException("Corrupted loading model stack: " + popLoc + " != " + location);
+                 accepted = VariantLoader.INSTANCE;
+            }
+            else if(VanillaLoader.INSTANCE.accepts(actual))
+            {
+                accepted = VanillaLoader.INSTANCE;
             }
         }
+
+        if(accepted == null)
+        {
+            throw new LoaderException("no suitable loader found for the model " + location + ", skipping");
+        }
+        try
+        {
+            model = accepted.loadModel(actual);
+        }
+        catch(Exception e)
+        {
+            throw new LoaderException(String.format("Exception loading model %s with loader %s, skipping", location, accepted), e);
+        }
+        if(model == getMissingModel())
+        {
+            throw new LoaderException(String.format("Loader %s returned missing model while loading model %s", accepted, location));
+        }
+        if(model == null)
+        {
+            throw new LoaderException(String.format("Loader %s returned null while loading model %s", accepted, location));
+        }
+        textures.addAll(model.getTextures());
         cache.put(location, model);
-        for (ResourceLocation dep : model.getDependencies())
-        {
-            getModelOrMissing(dep);
-        }
         return model;
     }
 
@@ -243,6 +276,7 @@ public class ModelLoaderRegistry
     public static void clearModelCache(IResourceManager manager)
     {
         ModelLoaderRegistry.manager = manager;
+        ModelResolution.forget();
         aliases.clear();
         textures.clear();
         cache.clear();

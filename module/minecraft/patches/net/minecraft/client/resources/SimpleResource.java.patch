@@ -1,11 +1,39 @@
 --- original/net/minecraft/client/resources/SimpleResource.java
 +++ modified/net/minecraft/client/resources/SimpleResource.java
-@@ -64,7 +64,7 @@
+@@ -19,7 +19,7 @@
  
-             try {
-                 bufferedreader = new BufferedReader(new InputStreamReader(this.mcmetaInputStream, StandardCharsets.UTF_8));
--                this.mcmetaJson = new JsonParser().parse(bufferedreader).getAsJsonObject();
-+                this.mcmetaJson = JsonParser.parseReader(bufferedreader).getAsJsonObject();
-             } finally {
-                 IOUtils.closeQuietly(bufferedreader);
-             }
+ @SideOnly(Side.CLIENT)
+ public class SimpleResource implements IResource {
+-    private final Map<String, IMetadataSection> mapMetadataSections = Maps.newHashMap();
++    private final Map<String, IMetadataSection> mapMetadataSections;
+     private final String resourcePackName;
+     private final ResourceLocation srResourceLocation;
+     private final InputStream resourceInputStream;
+@@ -29,6 +29,7 @@
+     private JsonObject mcmetaJson;
+ 
+     public SimpleResource(String resourcePackNameIn, ResourceLocation srResourceLocationIn, InputStream resourceInputStreamIn, InputStream mcmetaInputStreamIn, MetadataSerializer srMetadataSerializerIn) {
++        this.mapMetadataSections = mcmetaInputStreamIn == null ? java.util.Collections.emptyMap() : Maps.newHashMap();
+         this.resourcePackName = resourcePackNameIn;
+         this.srResourceLocation = srResourceLocationIn;
+         this.resourceInputStream = resourceInputStreamIn;
+@@ -63,7 +64,7 @@
+ 
+                 try {
+                     bufferedreader = new BufferedReader(new InputStreamReader(this.mcmetaInputStream, StandardCharsets.UTF_8));
+-                    this.mcmetaJson = new JsonParser().parse(bufferedreader).getAsJsonObject();
++                    this.mcmetaJson = JsonParser.parseReader(bufferedreader).getAsJsonObject();
+                 } finally {
+                     IOUtils.closeQuietly(bufferedreader);
+                 }
+@@ -108,9 +109,7 @@
+ 
+     @Override
+     public void close() throws IOException {
+-        this.resourceInputStream.close();
+-        if (this.mcmetaInputStream != null) {
+-            this.mcmetaInputStream.close();
++        try (InputStream metadata = this.mcmetaInputStream; InputStream resource = this.resourceInputStream) {
+         }
+     }
+ }

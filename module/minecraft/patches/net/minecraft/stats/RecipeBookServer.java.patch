@@ -1,23 +1,145 @@
 --- original/net/minecraft/stats/RecipeBookServer.java
 +++ modified/net/minecraft/stats/RecipeBookServer.java
-@@ -47,8 +47,7 @@
+@@ -1,7 +1,6 @@
+ package net.minecraft.stats;
+ 
+ import com.google.common.collect.Lists;
+-import java.util.Collections;
+ import java.util.List;
+ import net.minecraft.advancements.CriteriaTriggers;
+ import net.minecraft.entity.player.EntityPlayerMP;
+@@ -10,94 +9,66 @@
+ import net.minecraft.nbt.NBTTagCompound;
+ import net.minecraft.nbt.NBTTagList;
+ import net.minecraft.nbt.NBTTagString;
+-import net.minecraft.network.play.server.SPacketRecipeBook;
+ import net.minecraft.util.ResourceLocation;
+-import org.apache.logging.log4j.LogManager;
+-import org.apache.logging.log4j.Logger;
+ 
+ public class RecipeBookServer extends RecipeBook {
+-    private static final Logger LOGGER = LogManager.getLogger();
++    public final java.util.Set<String> unresolved = new java.util.LinkedHashSet<>();
+ 
+-    public void add(List<IRecipe> recipesIn, EntityPlayerMP player) {
+-        List<IRecipe> list = Lists.newArrayList();
++    @Override
++    public void copyFrom(RecipeBook that) {
++        super.copyFrom(that);
++        this.unresolved.clear();
++        if (that instanceof RecipeBookServer) {
++            this.unresolved.addAll(((RecipeBookServer) that).unresolved);
++        }
++    }
+ 
++    public void add(List<IRecipe> recipesIn, EntityPlayerMP player) {
+         for (IRecipe irecipe : recipesIn) {
+             if (!this.recipes.get(getRecipeId(irecipe)) && !irecipe.isDynamic()) {
+                 this.unlock(irecipe);
+-                this.markNew(irecipe);
+-                list.add(irecipe);
+                 CriteriaTriggers.RECIPE_UNLOCKED.trigger(player, irecipe);
+             }
+         }
+-
+-        this.sendPacket(SPacketRecipeBook.State.ADD, player, list);
      }
  
-     private void sendPacket(SPacketRecipeBook.State state, EntityPlayerMP player, List<IRecipe> recipesIn) {
+-    public void remove(List<IRecipe> recipesIn, EntityPlayerMP player) {
+-        List<IRecipe> list = Lists.newArrayList();
+-
++    public void remove(List<IRecipe> recipesIn) {
+         for (IRecipe irecipe : recipesIn) {
+-            if (this.recipes.get(getRecipeId(irecipe))) {
+-                this.lock(irecipe);
+-                list.add(irecipe);
+-            }
++            this.lock(irecipe);
+         }
+-
+-        this.sendPacket(SPacketRecipeBook.State.REMOVE, player, list);
+     }
+ 
+-    private void sendPacket(SPacketRecipeBook.State state, EntityPlayerMP player, List<IRecipe> recipesIn) {
 -        player.connection
 -            .sendPacket(new SPacketRecipeBook(state, recipesIn, Collections.emptyList(), this.isGuiOpen, this.isFilteringCraftable));
-+        net.minecraftforge.common.ForgeHooks.sendRecipeBook(player.connection, state, recipesIn, Collections.emptyList(), this.isGuiOpen, this.isFilteringCraftable);
++    public void remove(List<IRecipe> recipes, EntityPlayerMP player) {
++        this.remove(recipes);
      }
  
++    public void init(EntityPlayerMP player) {}
++
      public NBTTagCompound write() {
-@@ -121,9 +120,6 @@
+         NBTTagCompound nbttagcompound = new NBTTagCompound();
+-        nbttagcompound.setBoolean("isGuiOpen", this.isGuiOpen);
+-        nbttagcompound.setBoolean("isFilteringCraftable", this.isFilteringCraftable);
+         NBTTagList nbttaglist = new NBTTagList();
+ 
+         for (IRecipe irecipe : this.getRecipes()) {
+             nbttaglist.appendTag(new NBTTagString(CraftingManager.REGISTRY.getNameForObject(irecipe).toString()));
+         }
+ 
++        this.unresolved.forEach(name -> nbttaglist.appendTag(new NBTTagString(name)));
+         nbttagcompound.setTag("recipes", nbttaglist);
+-        NBTTagList nbttaglist1 = new NBTTagList();
+-
+-        for (IRecipe irecipe1 : this.getDisplayedRecipes()) {
+-            nbttaglist1.appendTag(new NBTTagString(CraftingManager.REGISTRY.getNameForObject(irecipe1).toString()));
+-        }
+-
+-        nbttagcompound.setTag("toBeDisplayed", nbttaglist1);
+         return nbttagcompound;
      }
  
-     public void init(EntityPlayerMP player) {
+     public void read(NBTTagCompound tag) {
+-        this.isGuiOpen = tag.getBoolean("isGuiOpen");
+-        this.isFilteringCraftable = tag.getBoolean("isFilteringCraftable");
+         NBTTagList nbttaglist = tag.getTagList("recipes", 8);
+ 
+         for (int i = 0; i < nbttaglist.tagCount(); i++) {
+             ResourceLocation resourcelocation = new ResourceLocation(nbttaglist.getStringTagAt(i));
+             IRecipe irecipe = CraftingManager.getRecipe(resourcelocation);
+             if (irecipe == null) {
+-                LOGGER.info("Tried to load unrecognized recipe: {} removed now.", resourcelocation);
++                this.unresolved.add(resourcelocation.toString());
+             } else {
+                 this.unlock(irecipe);
+             }
+         }
+-
+-        NBTTagList nbttaglist1 = tag.getTagList("toBeDisplayed", 8);
+-
+-        for (int j = 0; j < nbttaglist1.tagCount(); j++) {
+-            ResourceLocation resourcelocation1 = new ResourceLocation(nbttaglist1.getStringTagAt(j));
+-            IRecipe irecipe1 = CraftingManager.getRecipe(resourcelocation1);
+-            if (irecipe1 == null) {
+-                LOGGER.info("Tried to load unrecognized recipe: {} removed now.", resourcelocation1);
+-            } else {
+-                this.markNew(irecipe1);
+-            }
+-        }
+     }
+ 
+     private List<IRecipe> getRecipes() {
+@@ -109,21 +80,4 @@
+ 
+         return list;
+     }
+-
+-    private List<IRecipe> getDisplayedRecipes() {
+-        List<IRecipe> list = Lists.newArrayList();
+-
+-        for (int i = this.newRecipes.nextSetBit(0); i >= 0; i = this.newRecipes.nextSetBit(i + 1)) {
+-            list.add(CraftingManager.REGISTRY.getObjectById(i));
+-        }
+-
+-        return list;
+-    }
+-
+-    public void init(EntityPlayerMP player) {
 -        player.connection
 -            .sendPacket(
 -                new SPacketRecipeBook(SPacketRecipeBook.State.INIT, this.getRecipes(), this.getDisplayedRecipes(), this.isGuiOpen, this.isFilteringCraftable)
 -            );
-+        net.minecraftforge.common.ForgeHooks.sendRecipeBook(player.connection, SPacketRecipeBook.State.INIT, this.getRecipes(), this.getDisplayedRecipes(), this.isGuiOpen, this.isFilteringCraftable);
-     }
+-    }
  }

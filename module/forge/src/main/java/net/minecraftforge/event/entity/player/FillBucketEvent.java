@@ -19,6 +19,8 @@
 
 package net.minecraftforge.event.entity.player;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
+import com.cleanroommc.cleanroom.event.Event.WithResult;
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
 import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraft.entity.player.EntityPlayer;
@@ -40,7 +42,7 @@ import javax.annotation.Nullable;
  */
 @Cancelable
 @Event.HasResult
-public class FillBucketEvent extends PlayerEvent
+public class FillBucketEvent extends PlayerEvent implements Cancellable, WithResult
 {
 
     private final ItemStack current;

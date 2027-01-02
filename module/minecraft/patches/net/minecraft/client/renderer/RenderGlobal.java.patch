@@ -1,6 +1,15 @@
 --- original/net/minecraft/client/renderer/RenderGlobal.java
 +++ modified/net/minecraft/client/renderer/RenderGlobal.java
-@@ -498,7 +498,9 @@
+@@ -173,6 +173,8 @@
+         GlStateManager.glTexParameteri(3553, 10242, 10497);
+         GlStateManager.glTexParameteri(3553, 10243, 10497);
+         GlStateManager.bindTexture(0);
++        // the first load's deferred reload takes the icons
++        if (!com.cleanroommc.cleanroom.strata.client.AsyncModelLoad.pending())
+         this.updateDestroyBlockIcons();
+         this.vboEnabled = OpenGlHelper.useVbo();
+         if (this.vboEnabled) {
+@@ -496,7 +498,9 @@
      }
  
      public void renderEntities(Entity renderViewEntity, ICamera camera, float partialTicks) {
@@ -10,7 +19,7 @@
              this.renderEntitiesStartupCounter--;
          } else {
              double d0 = renderViewEntity.prevPosX + (renderViewEntity.posX - renderViewEntity.prevPosX) * partialTicks;
-@@ -515,17 +517,19 @@
+@@ -513,17 +517,19 @@
                      partialTicks
                  );
              this.renderManager
@@ -38,7 +47,7 @@
              Entity entity = this.mc.getRenderViewEntity();
              double d3 = entity.lastTickPosX + (entity.posX - entity.lastTickPosX) * partialTicks;
              double d4 = entity.lastTickPosY + (entity.posY - entity.lastTickPosY) * partialTicks;
-@@ -537,10 +541,13 @@
+@@ -535,10 +541,13 @@
              this.mc.entityRenderer.enableLightmap();
              this.world.profiler.endStartSection("global");
              List<Entity> list = this.world.getLoadedEntityList();
@@ -52,7 +61,7 @@
                  this.countEntitiesRendered++;
                  if (entity1.isInRangeToRender3d(d0, d1, d2)) {
                      this.renderManager.renderEntityStatic(entity1, partialTicks, false);
-@@ -560,6 +567,7 @@
+@@ -558,6 +567,7 @@
                      / 16];
                  if (!classinheritancemultimap.isEmpty()) {
                      for (Entity entity2 : classinheritancemultimap) {
@@ -60,7 +69,7 @@
                          boolean flag = this.renderManager.shouldRender(entity2, camera, d0, d1, d2)
                              || entity2.isRidingOrBeingRiddenBy(this.mc.player);
                          if (flag) {
-@@ -594,6 +602,7 @@
+@@ -592,6 +602,7 @@
                  }
              }
  
@@ -68,7 +77,7 @@
              if (this.isRenderEntityOutlines() && (!list1.isEmpty() || this.entityOutlinesRendered)) {
                  this.world.profiler.endStartSection("entityOutlines");
                  this.entityOutlineFramebuffer.framebufferClear();
-@@ -629,10 +638,12 @@
+@@ -627,10 +638,12 @@
              this.world.profiler.endStartSection("blockentities");
              RenderHelper.enableStandardItemLighting();
  
@@ -81,7 +90,7 @@
                          TileEntityRendererDispatcher.instance.render(tileentity2, partialTicks, -1);
                      }
                  }
-@@ -640,9 +651,11 @@
+@@ -638,9 +651,11 @@
  
              synchronized (this.setTileEntities) {
                  for (TileEntity tileentity : this.setTileEntities) {
@@ -93,7 +102,7 @@
  
              this.preRenderDamagedBlocks();
  
-@@ -817,7 +830,8 @@
+@@ -815,7 +830,8 @@
                  for (int j = -this.renderDistanceChunks; j <= this.renderDistanceChunks; j++) {
                      for (int k = -this.renderDistanceChunks; k <= this.renderDistanceChunks; k++) {
                          RenderChunk renderchunk1 = this.viewFrustum.getRenderChunk(new BlockPos((j << 4) + 8, i, (k << 4) + 8));
@@ -103,7 +112,7 @@
                              renderchunk1.setFrameIndex(frameCount);
                              queue.add(new RenderGlobal.ContainerLocalRenderInformation(renderchunk1, null, 0));
                          }
-@@ -868,7 +882,8 @@
+@@ -866,7 +882,8 @@
                  this.displayListEntitiesDirty = true;
                  BlockPos blockpos2 = renderchunk4.getPosition().add(8, 8, 8);
                  boolean flag3 = blockpos2.distanceSq(blockpos1) < 768.0;
@@ -113,7 +122,7 @@
                      this.chunksToUpdate.add(renderchunk4);
                  } else {
                      this.mc.profiler.startSection("build near");
-@@ -1120,6 +1135,12 @@
+@@ -1118,6 +1135,12 @@
      }
  
      public void renderSky(float partialTicks, int pass) {
@@ -126,7 +135,184 @@
          if (this.mc.world.provider.getDimensionType().getId() == 1) {
              this.renderSkyEnd();
          } else if (this.mc.world.provider.isSurfaceWorld()) {
-@@ -1317,6 +1338,7 @@
+@@ -1126,6 +1149,7 @@
+             float f = (float)vec3d.x;
+             float f1 = (float)vec3d.y;
+             float f2 = (float)vec3d.z;
++
+             if (pass != 2) {
+                 float f3 = (f * 30.0F + f1 * 59.0F + f2 * 11.0F) / 100.0F;
+                 float f4 = (f * 30.0F + f1 * 70.0F) / 100.0F;
+@@ -1141,6 +1165,7 @@
+             GlStateManager.depthMask(false);
+             GlStateManager.enableFog();
+             GlStateManager.color(f, f1, f2);
++
+             if (this.vboEnabled) {
+                 this.skyVBO.bindBuffer();
+                 GlStateManager.glEnableClientState(32884);
+@@ -1155,14 +1180,10 @@
+             GlStateManager.disableFog();
+             GlStateManager.disableAlpha();
+             GlStateManager.enableBlend();
+-            GlStateManager.tryBlendFuncSeparate(
+-                GlStateManager.SourceFactor.SRC_ALPHA,
+-                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+-                GlStateManager.SourceFactor.ONE,
+-                GlStateManager.DestFactor.ZERO
+-            );
++            GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+             RenderHelper.disableStandardItemLighting();
+             float[] afloat = this.world.provider.calcSunriseSunsetColors(this.world.getCelestialAngle(partialTicks), partialTicks);
++
+             if (afloat != null) {
+                 GlStateManager.disableTexture2D();
+                 GlStateManager.shadeModel(7425);
+@@ -1173,6 +1194,7 @@
+                 float f6 = afloat[0];
+                 float f7 = afloat[1];
+                 float f8 = afloat[2];
++
+                 if (pass != 2) {
+                     float f9 = (f6 * 30.0F + f7 * 59.0F + f8 * 11.0F) / 100.0F;
+                     float f10 = (f6 * 30.0F + f7 * 70.0F) / 100.0F;
+@@ -1184,15 +1206,13 @@
+ 
+                 bufferbuilder.begin(6, DefaultVertexFormats.POSITION_COLOR);
+                 bufferbuilder.pos(0.0, 100.0, 0.0).color(f6, f7, f8, afloat[3]).endVertex();
+-                int j = 16;
++                int l1 = 16;
+ 
+-                for (int l = 0; l <= 16; l++) {
+-                    float f21 = l * (float) (Math.PI * 2) / 16.0F;
++                for (int j2 = 0; j2 <= 16; j2++) {
++                    float f21 = (float)j2 * ((float)Math.PI * 2F) / 16.0F;
+                     float f12 = MathHelper.sin(f21);
+                     float f13 = MathHelper.cos(f21);
+-                    bufferbuilder.pos(f12 * 120.0F, f13 * 120.0F, -f13 * 40.0F * afloat[3])
+-                        .color(afloat[0], afloat[1], afloat[2], 0.0F)
+-                        .endVertex();
++                    bufferbuilder.pos((double)(f12 * 120.0F), (double)(f13 * 120.0F), (double)(-f13 * 40.0F * afloat[3])).color(afloat[0], afloat[1], afloat[2], 0.0F).endVertex();
+                 }
+ 
+                 tessellator.draw();
+@@ -1201,9 +1221,7 @@
+             }
+ 
+             GlStateManager.enableTexture2D();
+-            GlStateManager.tryBlendFuncSeparate(
+-                GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO
+-            );
++            GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+             GlStateManager.pushMatrix();
+             float f16 = 1.0F - this.world.getRainStrength(partialTicks);
+             GlStateManager.color(1.0F, 1.0F, 1.0F, f16);
+@@ -1212,30 +1230,32 @@
+             float f17 = 30.0F;
+             this.renderEngine.bindTexture(SUN_TEXTURES);
+             bufferbuilder.begin(7, DefaultVertexFormats.POSITION_TEX);
+-            bufferbuilder.pos(-f17, 100.0, -f17).tex(0.0, 0.0).endVertex();
+-            bufferbuilder.pos(f17, 100.0, -f17).tex(1.0, 0.0).endVertex();
+-            bufferbuilder.pos(f17, 100.0, f17).tex(1.0, 1.0).endVertex();
+-            bufferbuilder.pos(-f17, 100.0, f17).tex(0.0, 1.0).endVertex();
++            bufferbuilder.pos((double)(-f17), 100.0, (double)(-f17)).tex(0.0, 0.0).endVertex();
++            bufferbuilder.pos((double)f17, 100.0, (double)(-f17)).tex(1.0, 0.0).endVertex();
++            bufferbuilder.pos((double)f17, 100.0, (double)f17).tex(1.0, 1.0).endVertex();
++            bufferbuilder.pos((double)(-f17), 100.0, (double)f17).tex(0.0, 1.0).endVertex();
+             tessellator.draw();
+             f17 = 20.0F;
+             this.renderEngine.bindTexture(MOON_PHASES_TEXTURES);
+-            int i = this.world.getMoonPhase();
+-            int k = i % 4;
+-            int i1 = i / 4 % 2;
+-            float f22 = (k + 0) / 4.0F;
+-            float f23 = (i1 + 0) / 2.0F;
+-            float f24 = (k + 1) / 4.0F;
+-            float f14 = (i1 + 1) / 2.0F;
++            int k1 = this.world.getMoonPhase();
++            int i2 = k1 % 4;
++            int k2 = k1 / 4 % 2;
++            float f22 = (float)(i2 + 0) / 4.0F;
++            float f23 = (float)(k2 + 0) / 2.0F;
++            float f24 = (float)(i2 + 1) / 4.0F;
++            float f14 = (float)(k2 + 1) / 2.0F;
+             bufferbuilder.begin(7, DefaultVertexFormats.POSITION_TEX);
+-            bufferbuilder.pos(-f17, -100.0, f17).tex(f24, f14).endVertex();
+-            bufferbuilder.pos(f17, -100.0, f17).tex(f22, f14).endVertex();
+-            bufferbuilder.pos(f17, -100.0, -f17).tex(f22, f23).endVertex();
+-            bufferbuilder.pos(-f17, -100.0, -f17).tex(f24, f23).endVertex();
++            bufferbuilder.pos((double)(-f17), -100.0, (double)f17).tex((double)f24, (double)f14).endVertex();
++            bufferbuilder.pos((double)f17, -100.0, (double)f17).tex((double)f22, (double)f14).endVertex();
++            bufferbuilder.pos((double)f17, -100.0, (double)(-f17)).tex((double)f22, (double)f23).endVertex();
++            bufferbuilder.pos((double)(-f17), -100.0, (double)(-f17)).tex((double)f24, (double)f23).endVertex();
+             tessellator.draw();
+             GlStateManager.disableTexture2D();
+             float f15 = this.world.getStarBrightness(partialTicks) * f16;
++
+             if (f15 > 0.0F) {
+                 GlStateManager.color(f15, f15, f15, f15);
++
+                 if (this.vboEnabled) {
+                     this.starVBO.bindBuffer();
+                     GlStateManager.glEnableClientState(32884);
+@@ -1255,10 +1275,12 @@
+             GlStateManager.popMatrix();
+             GlStateManager.disableTexture2D();
+             GlStateManager.color(0.0F, 0.0F, 0.0F);
+-            double d0 = this.mc.player.getPositionEyes(partialTicks).y - this.world.getHorizon();
+-            if (d0 < 0.0) {
++            double d3 = this.mc.player.getPositionEyes(partialTicks).y - this.world.getHorizon();
++
++            if (d3 < 0.0) {
+                 GlStateManager.pushMatrix();
+                 GlStateManager.translate(0.0F, 12.0F, 0.0F);
++
+                 if (this.vboEnabled) {
+                     this.sky2VBO.bindBuffer();
+                     GlStateManager.glEnableClientState(32884);
+@@ -1272,23 +1294,23 @@
+ 
+                 GlStateManager.popMatrix();
+                 float f18 = 1.0F;
+-                float f19 = -((float)(d0 + 65.0));
++                float f19 = -((float)(d3 + 65.0));
+                 float f20 = -1.0F;
+                 bufferbuilder.begin(7, DefaultVertexFormats.POSITION_COLOR);
+-                bufferbuilder.pos(-1.0, f19, 1.0).color(0, 0, 0, 255).endVertex();
+-                bufferbuilder.pos(1.0, f19, 1.0).color(0, 0, 0, 255).endVertex();
++                bufferbuilder.pos(-1.0, (double)f19, 1.0).color(0, 0, 0, 255).endVertex();
++                bufferbuilder.pos(1.0, (double)f19, 1.0).color(0, 0, 0, 255).endVertex();
+                 bufferbuilder.pos(1.0, -1.0, 1.0).color(0, 0, 0, 255).endVertex();
+                 bufferbuilder.pos(-1.0, -1.0, 1.0).color(0, 0, 0, 255).endVertex();
+                 bufferbuilder.pos(-1.0, -1.0, -1.0).color(0, 0, 0, 255).endVertex();
+                 bufferbuilder.pos(1.0, -1.0, -1.0).color(0, 0, 0, 255).endVertex();
+-                bufferbuilder.pos(1.0, f19, -1.0).color(0, 0, 0, 255).endVertex();
+-                bufferbuilder.pos(-1.0, f19, -1.0).color(0, 0, 0, 255).endVertex();
++                bufferbuilder.pos(1.0, (double)f19, -1.0).color(0, 0, 0, 255).endVertex();
++                bufferbuilder.pos(-1.0, (double)f19, -1.0).color(0, 0, 0, 255).endVertex();
+                 bufferbuilder.pos(1.0, -1.0, -1.0).color(0, 0, 0, 255).endVertex();
+                 bufferbuilder.pos(1.0, -1.0, 1.0).color(0, 0, 0, 255).endVertex();
+-                bufferbuilder.pos(1.0, f19, 1.0).color(0, 0, 0, 255).endVertex();
+-                bufferbuilder.pos(1.0, f19, -1.0).color(0, 0, 0, 255).endVertex();
+-                bufferbuilder.pos(-1.0, f19, -1.0).color(0, 0, 0, 255).endVertex();
+-                bufferbuilder.pos(-1.0, f19, 1.0).color(0, 0, 0, 255).endVertex();
++                bufferbuilder.pos(1.0, (double)f19, 1.0).color(0, 0, 0, 255).endVertex();
++                bufferbuilder.pos(1.0, (double)f19, -1.0).color(0, 0, 0, 255).endVertex();
++                bufferbuilder.pos(-1.0, (double)f19, -1.0).color(0, 0, 0, 255).endVertex();
++                bufferbuilder.pos(-1.0, (double)f19, 1.0).color(0, 0, 0, 255).endVertex();
+                 bufferbuilder.pos(-1.0, -1.0, 1.0).color(0, 0, 0, 255).endVertex();
+                 bufferbuilder.pos(-1.0, -1.0, -1.0).color(0, 0, 0, 255).endVertex();
+                 bufferbuilder.pos(-1.0, -1.0, -1.0).color(0, 0, 0, 255).endVertex();
+@@ -1305,7 +1327,7 @@
+             }
+ 
+             GlStateManager.pushMatrix();
+-            GlStateManager.translate(0.0F, -((float)(d0 - 16.0)), 0.0F);
++            GlStateManager.translate(0.0F, -((float)(d3 - 16.0)), 0.0F);
+             GlStateManager.callList(this.glSkyList2);
+             GlStateManager.popMatrix();
+             GlStateManager.enableTexture2D();
+@@ -1314,6 +1336,7 @@
      }
  
      public void renderClouds(float partialTicks, int pass, double x, double y, double z) {
@@ -134,7 +320,7 @@
          if (this.mc.world.provider.isSurfaceWorld()) {
              if (this.mc.gameSettings.shouldRenderClouds() == 2) {
                  this.renderCloudsFancy(partialTicks, pass, x, y, z);
-@@ -1771,7 +1793,7 @@
+@@ -1767,7 +1790,7 @@
          );
          GlStateManager.enableBlend();
          GlStateManager.color(1.0F, 1.0F, 1.0F, 0.5F);
@@ -143,7 +329,7 @@
          GlStateManager.enablePolygonOffset();
          GlStateManager.alphaFunc(516, 0.1F);
          GlStateManager.enableAlpha();
-@@ -1806,7 +1828,13 @@
+@@ -1802,7 +1825,13 @@
                  double d4 = blockpos.getY() - d1;
                  double d5 = blockpos.getZ() - d2;
                  Block block = this.world.getBlockState(blockpos).getBlock();
@@ -158,7 +344,7 @@
                      if (d3 * d3 + d4 * d4 + d5 * d5 > 1024.0) {
                          iterator.remove();
                      } else {
-@@ -2035,11 +2063,13 @@
+@@ -2031,11 +2060,13 @@
          int j = pos.getY();
          int k = pos.getZ();
          this.markBlocksForUpdate(i - 1, j - 1, k - 1, i + 1, j + 1, k + 1, (flags & 8) != 0);
@@ -172,7 +358,7 @@
      }
  
      /** On the client, re-renders all blocks in this range, inclusive. On the server, does nothing. */
-@@ -2496,7 +2526,7 @@
+@@ -2492,7 +2523,7 @@
              case 2001:
                  Block block = Block.getBlockById(data & 4095);
                  if (block.getDefaultState().getMaterial() != Material.AIR) {

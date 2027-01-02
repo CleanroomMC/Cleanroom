@@ -19,6 +19,9 @@
 
 package net.minecraftforge.fml.common;
 
+import com.cleanroommc.cleanroom.discovery.ModSource;
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.io.File;
 import java.lang.reflect.Constructor;
 import java.util.Map;
@@ -34,10 +37,15 @@ import com.google.common.collect.Maps;
 
 import javax.annotation.Nullable;
 
+@HideFromUserdev
 public class ModContainerFactory
 {
     public static Map<Type, Constructor<? extends ModContainer>> modTypes = Maps.newHashMap();
     private static final ModContainerFactory INSTANCE = new ModContainerFactory();
+
+    static {
+        ModSource.customContainers = true;
+    }
 
     private ModContainerFactory() {
         // We always know about Mod type

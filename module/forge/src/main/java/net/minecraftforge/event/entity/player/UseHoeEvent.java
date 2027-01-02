@@ -19,6 +19,8 @@
 
 package net.minecraftforge.event.entity.player;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
+import com.cleanroommc.cleanroom.event.Event.WithResult;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.BlockPos;
@@ -39,7 +41,7 @@ import javax.annotation.Nonnull;
  */
 @Cancelable
 @Event.HasResult
-public class UseHoeEvent extends PlayerEvent
+public class UseHoeEvent extends PlayerEvent implements Cancellable, WithResult
 {
 
     private final ItemStack current;

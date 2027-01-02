@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common.discovery.json;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -34,6 +36,7 @@ import net.minecraftforge.fml.common.FMLLog;
 import net.minecraftforge.fml.common.discovery.asm.ModAnnotation.EnumHolder;
 
 //Package private, modders shouldn't access this. Do it through ASMDataTable.
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.boot.bedrock.SourceIndex")
 class ASMInfo
 {
     String name;

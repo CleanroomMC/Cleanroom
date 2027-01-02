@@ -15,11 +15,10 @@
              }
          });
  
-@@ -142,43 +144,21 @@
-             ItemStack itemstack = inventoryIn.getStackInSlot(0);
+@@ -143,42 +145,21 @@
              if (!itemstack.isEmpty() && itemstack.isItemEnchantable()) {
                  if (!this.world.isRemote) {
--                    int l = 0;
+                     int l = 0;
 +                    float power = 0;
  
                      for (int j = -1; j <= 1; j++) {
@@ -66,7 +65,7 @@
                                  }
                              }
                          }
-@@ -187,12 +167,13 @@
+@@ -187,12 +168,13 @@
                      this.rand.setSeed(this.xpSeed);
  
                      for (int i1 = 0; i1 < 3; i1++) {
@@ -81,7 +80,7 @@
                      }
  
                      for (int j1 = 0; j1 < 3; j1++) {
-@@ -346,9 +327,8 @@
+@@ -344,9 +326,8 @@
                      return ItemStack.EMPTY;
                  }
  

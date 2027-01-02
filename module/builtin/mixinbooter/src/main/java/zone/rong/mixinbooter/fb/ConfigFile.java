@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
@@ -59,12 +60,14 @@ final class ConfigFile {
 
     Entry find(String category, String name, String type) {
         if (category != null) {
-            Entry entry = this.categories.getOrDefault(category.toLowerCase(Locale.ROOT), Map.of()).get(name);
-            return entry != null && (type == null || type.equals(entry.type())) ? entry : null;
+            Entry entry = this.categories
+                    .getOrDefault(category.toLowerCase(Locale.ROOT), Collections.emptyMap())
+                    .get(name);
+            return entry != null && (type == null || type.equals(entry.type)) ? entry : null;
         }
         Entry found = null;
-        for (Entry entry : this.entries.getOrDefault(name, List.of())) {
-            if (type != null && !type.equals(entry.type())) {
+        for (Entry entry : this.entries.getOrDefault(name, Collections.emptyList())) {
+            if (type != null && !type.equals(entry.type)) {
                 continue;
             }
             if (found == null) {
@@ -72,7 +75,7 @@ final class ConfigFile {
             } else {
                 if (this.ambiguous.add(name)) {
                     logger().warn("{}.cfg has {} in both {} and {}, using the first.", this.name, name,
-                            found.category(), entry.category());
+                            found.category, entry.category);
                 }
                 break;
             }
@@ -131,9 +134,9 @@ final class ConfigFile {
     }
 
     private void add(Entry entry) {
-        this.categories.computeIfAbsent(entry.category().toLowerCase(Locale.ROOT), k -> new HashMap<>())
-                .putIfAbsent(entry.name(), entry);
-        this.entries.computeIfAbsent(entry.name(), k -> new ArrayList<>()).add(entry);
+        this.categories.computeIfAbsent(entry.category.toLowerCase(Locale.ROOT), k -> new HashMap<>())
+                .putIfAbsent(entry.name, entry);
+        this.entries.computeIfAbsent(entry.name, k -> new ArrayList<>()).add(entry);
     }
 
     private static String name(Matcher matcher, int quoted) {
@@ -145,18 +148,33 @@ final class ConfigFile {
         return MixinService.getService().getLogger(Tags.MOD_NAME + "|FBAPI");
     }
 
-    record Entry(String category, String name, String type, String value, List<String> list, boolean primitiveList) {
+    static final class Entry {
+
+        private final String category, name, type, value;
+        private final List<String> list;
+        private final boolean primitiveList;
+
+        private Entry(String category, String name, String type, String value, List<String> list,
+                      boolean primitiveList) {
+            this.category = category;
+            this.name = name;
+            this.type = type;
+            this.value = value;
+            this.list = list;
+            this.primitiveList = primitiveList;
+        }
 
         Boolean meets(String condition, String other) {
             switch (condition) {
-                case "TRUE", "FALSE" -> {
+                case "TRUE":
+                case "FALSE":
                     if (this.value == null ||
                             !this.value.equalsIgnoreCase("true") && !this.value.equalsIgnoreCase("false")) {
                         return null;
                     }
                     return Boolean.parseBoolean(this.value) == condition.equals("TRUE");
-                }
-                case "EQUALS", "NOT_EQUALS" -> {
+                case "EQUALS":
+                case "NOT_EQUALS": {
                     if (this.value == null) {
                         return null;
                     }
@@ -165,20 +183,28 @@ final class ConfigFile {
                             number.compareTo(compared) == 0 : this.value.equals(other);
                     return equal == condition.equals("EQUALS");
                 }
-                case "GREATER", "GREATER_OR_EQUAL", "LESS", "LESS_OR_EQUAL" -> {
+                case "GREATER":
+                case "GREATER_OR_EQUAL":
+                case "LESS":
+                case "LESS_OR_EQUAL": {
                     BigDecimal number = this.value == null ? null : number(this.value), compared = number(other);
                     if (number == null || compared == null) {
                         return null;
                     }
                     int comparison = number.compareTo(compared);
-                    return switch (condition) {
-                        case "GREATER" -> comparison > 0;
-                        case "GREATER_OR_EQUAL" -> comparison >= 0;
-                        case "LESS" -> comparison < 0;
-                        default -> comparison <= 0;
-                    };
+                    switch (condition) {
+                        case "GREATER":
+                            return comparison > 0;
+                        case "GREATER_OR_EQUAL":
+                            return comparison >= 0;
+                        case "LESS":
+                            return comparison < 0;
+                        default:
+                            return comparison <= 0;
+                    }
                 }
-                case "EMPTY", "NOT_EMPTY" -> {
+                case "EMPTY":
+                case "NOT_EMPTY": {
                     boolean empty;
                     if (this.list != null) {
                         empty = this.list.isEmpty();
@@ -189,12 +215,10 @@ final class ConfigFile {
                     }
                     return empty == condition.equals("EMPTY");
                 }
-                case "CONTAINS" -> {
+                case "CONTAINS":
                     return this.list == null || !this.primitiveList ? null : this.list.contains(other.trim());
-                }
-                default -> {
+                default:
                     return null;
-                }
             }
         }
 

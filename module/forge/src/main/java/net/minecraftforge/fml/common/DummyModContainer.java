@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.io.File;
 import java.net.URL;
 import java.security.cert.Certificate;
@@ -36,6 +38,7 @@ import com.google.common.eventbus.EventBus;
 
 import javax.annotation.Nullable;
 
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.mod.ModHandle")
 public class DummyModContainer implements ModContainer
 {
     private ModMetadata md;

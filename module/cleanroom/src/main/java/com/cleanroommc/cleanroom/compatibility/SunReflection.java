@@ -16,7 +16,7 @@ import java.lang.reflect.Modifier;
 
 /**
  * Stand-in for the removed {@code sun.reflect.Reflection}.
- * {@link CompatibilityTransformer} redirects calls here with their original names and descriptors.
+ * {@link JavaCompatibilityModule} redirects calls here with their original names and descriptors.
  */
 @SuppressWarnings("unused")
 public final class SunReflection {
@@ -26,11 +26,12 @@ public final class SunReflection {
     private SunReflection() { }
 
     public static Class<?> getCallerClass() {
-        // Java 8 returned the caller of the method that called this. The delegation adds one frame.
+        // Java 8 returned the caller of the method that called this
+        // The delegation adds one frame
         return getCallerClass(3);
     }
 
-    // Frame 0 is this class, as it was for sun.reflect.Reflection.
+    // Frame 0 is this class, as it was for sun.reflect.Reflection
     public static Class<?> getCallerClass(int depth) {
         return WALKER.walk(s -> s.skip(depth).findFirst()).map(StackWalker.StackFrame::getDeclaringClass).orElse(null);
     }
@@ -44,18 +45,16 @@ public final class SunReflection {
     }
 
     public static void ensureMemberAccess(Class<?> currentClass, Class<?> memberClass, Object target, int modifiers)
-        throws IllegalAccessException {
+            throws IllegalAccessException {
         if (!verifyMemberAccess(currentClass, memberClass, target, modifiers)) {
-            throw new IllegalAccessException(
-                "Class " + currentClass.getName() + " can not access a member of class " + memberClass.getName() +
-                    " with modifiers \"" + Modifier.toString(modifiers) + "\""
-            );
+            throw new IllegalAccessException("Class " + currentClass.getName() + " can not access a member of class "
+                            + memberClass.getName() + " with modifiers \"" + Modifier.toString(modifiers) + "\"");
         }
     }
 
-    // Java 8's rules, which predate modules and nestmates.
-    public static boolean verifyMemberAccess(
-        Class<?> currentClass, Class<?> memberClass, Object target, int modifiers) {
+    // Java 8's rules, which predate modules and nestmates
+    public static boolean verifyMemberAccess(Class<?> currentClass, Class<?> memberClass, Object target,
+            int modifiers) {
         if (currentClass == memberClass) {
             return true;
         }
@@ -67,17 +66,17 @@ public final class SunReflection {
             return true;
         }
         boolean isProtected = Modifier.isProtected(modifiers);
-        if (!(isProtected && isSubclassOf(currentClass, memberClass)) &&
-            (Modifier.isPrivate(modifiers) || !samePackage)) {
+        if (!(isProtected && isSubclassOf(currentClass, memberClass))
+                && (Modifier.isPrivate(modifiers) || !samePackage)) {
             return false;
         }
 
-        // A protected member reached through a subclass also needs the target to be of the caller's own type.
-        return !isProtected ||
-            target == null ||
-            samePackage ||
-            target.getClass() == currentClass ||
-            isSubclassOf(target.getClass(), currentClass);
+        // A protected member reached through a subclass also needs the target to be of the caller's own type
+        return !isProtected
+                || target == null
+                || samePackage
+                || target.getClass() == currentClass
+                || isSubclassOf(target.getClass(), currentClass);
     }
 
     public static synchronized void registerFieldsToFilter(Class<?> containingClass, String... fieldNames) { }

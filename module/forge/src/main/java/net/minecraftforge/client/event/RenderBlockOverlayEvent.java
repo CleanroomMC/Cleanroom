@@ -19,6 +19,7 @@
 
 package net.minecraftforge.client.event;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
@@ -30,7 +31,7 @@ import net.minecraftforge.fml.common.eventhandler.Event;
  * Called when a block's texture is going to be overlaid on the player's HUD. Cancel this event to prevent the overlay.
  */
 @Cancelable
-public class RenderBlockOverlayEvent extends Event {
+public class RenderBlockOverlayEvent extends Event implements Cancellable {
 
     public static enum OverlayType {
         FIRE, BLOCK, WATER

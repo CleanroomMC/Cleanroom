@@ -1,0 +1,34 @@
+--- original/net/minecraft/util/Util.java
++++ modified/net/minecraft/util/Util.java
+@@ -1,7 +1,6 @@
+ package net.minecraft.util;
+ 
+ import java.util.List;
+-import java.util.Locale;
+ import java.util.concurrent.ExecutionException;
+ import java.util.concurrent.FutureTask;
+ import javax.annotation.Nullable;
+@@ -12,22 +11,7 @@
+ public class Util {
+     @SideOnly(Side.CLIENT)
+     public static Util.EnumOS getOSType() {
+-        String s = System.getProperty("os.name").toLowerCase(Locale.ROOT);
+-        if (s.contains("win")) {
+-            return Util.EnumOS.WINDOWS;
+-        } else if (s.contains("mac")) {
+-            return Util.EnumOS.OSX;
+-        } else if (s.contains("solaris")) {
+-            return Util.EnumOS.SOLARIS;
+-        } else if (s.contains("sunos")) {
+-            return Util.EnumOS.SOLARIS;
+-        } else if (s.contains("linux")) {
+-            return Util.EnumOS.LINUX;
+-        } else if (s.contains("unix")) {
+-            return Util.EnumOS.LINUX;
+-        } else {
+-            return Util.EnumOS.UNKNOWN;
+-        }
++        return com.cleanroommc.cleanroom.client.PlatformHooks.osType();
+     }
+ 
+     /** Run a task and return the result, catching any execution exceptions and logging them to the specified logger */

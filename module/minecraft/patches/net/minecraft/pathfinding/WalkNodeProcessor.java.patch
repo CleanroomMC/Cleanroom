@@ -8,7 +8,7 @@
  
      @Override
      public void init(IBlockAccess sourceIn, EntityLiving mob) {
-@@ -282,6 +283,7 @@
+@@ -269,6 +270,7 @@
          PathNodeType pathnodetype = PathNodeType.BLOCKED;
          double d0 = entitylivingIn.width / 2.0;
          BlockPos blockpos = new BlockPos(entitylivingIn);
@@ -16,7 +16,7 @@
          pathnodetype = this.getPathNodeType(
              blockaccessIn,
              x,
-@@ -296,6 +298,8 @@
+@@ -283,6 +285,8 @@
              pathnodetype,
              blockpos
          );
@@ -24,8 +24,8 @@
 +
          if (enumset.contains(PathNodeType.FENCE)) {
              return PathNodeType.FENCE;
-         }
-@@ -400,6 +404,8 @@
+         } else {
+@@ -382,6 +386,8 @@
              if (pathnodetype1 == PathNodeType.DAMAGE_CACTUS) {
                  pathnodetype = PathNodeType.DAMAGE_CACTUS;
              }
@@ -33,8 +33,8 @@
 +            if (pathnodetype1 == PathNodeType.DAMAGE_OTHER) pathnodetype = PathNodeType.DAMAGE_OTHER;
          }
  
-         return this.checkNeighborBlocks(blockaccessIn, x, y, z, pathnodetype);
-@@ -411,13 +417,15 @@
+         pathnodetype = this.checkNeighborBlocks(blockaccessIn, x, y, z, pathnodetype);
+@@ -394,13 +400,15 @@
              for (int i = -1; i <= 1; i++) {
                  for (int j = -1; j <= 1; j++) {
                      if (i != 0 || j != 0) {
@@ -55,7 +55,7 @@
                      }
                  }
              }
-@@ -432,6 +440,10 @@
+@@ -415,6 +423,10 @@
          IBlockState iblockstate = p_189553_1_.getBlockState(blockpos);
          Block block = iblockstate.getBlock();
          Material material = iblockstate.getMaterial();
@@ -65,4 +65,4 @@
 +
          if (material == Material.AIR) {
              return PathNodeType.OPEN;
-         }
+         } else if (block == Blocks.TRAPDOOR || block == Blocks.IRON_TRAPDOOR || block == Blocks.WATERLILY) {

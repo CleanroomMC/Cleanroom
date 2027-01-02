@@ -9,4 +9,4 @@
 +
          if (!jsonelement.isJsonObject()) {
              return Maps.newHashMap();
-         }
+         } else {

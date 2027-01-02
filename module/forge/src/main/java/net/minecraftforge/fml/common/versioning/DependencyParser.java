@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common.versioning;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -32,6 +34,7 @@ import net.minecraftforge.fml.common.FMLLog;
 import net.minecraftforge.fml.common.LoaderException;
 import net.minecraftforge.fml.relauncher.Side;
 
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.mod.Mods.isLoaded(id, range)")
 public final class DependencyParser
 {
     public static class DependencyInfo

@@ -1,0 +1,15 @@
+[
+  { "id": "minecraft", "name": "Minecraft", "version": "1.12.2" },
+  { "id": "mcp", "name": "Minecraft Coder Pack", "version": "9.42" },
+  { "id": "cleanroom", "name": "Cleanroom", "version": "@{VERSION}" },
+  { "id": "cleanmix", "name": "CleanMix", "version": "@{CLEANMIX_VERSION}" },
+  { "id": "mixinbooter", "name": "MixinBooter", "version": "12.8" },
+  { "id": "configanytime", "name": "ConfigAnytime", "version": "3.0" },
+  { "id": "scala", "name": "Scala Language Provider", "version": "3.10.0" },
+  { "id": "kirino_engine", "name": "Kirino Engine", "version": "epoch-1.a7" },
+  { "id": "kirino_ecs", "name": "Kirino ECS", "version": "epoch-2.a1" },
+  { "id": "kirino_gl", "name": "Kirino GL", "version": "epoch-2.a3" },
+  { "id": "FML", "name": "Forge Mod Loader", "version": "8.0.99.99" },
+  { "id": "forge", "name": "Minecraft Forge", "version": "14.23.5.2864" },
+  { "id": "fermiumbooter", "name": "FermiumBooter", "version": "1.7.1" }
+]

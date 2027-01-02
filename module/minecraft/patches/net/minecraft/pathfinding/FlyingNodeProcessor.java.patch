@@ -1,6 +1,6 @@
 --- original/net/minecraft/pathfinding/FlyingNodeProcessor.java
 +++ modified/net/minecraft/pathfinding/FlyingNodeProcessor.java
-@@ -236,6 +236,7 @@
+@@ -230,6 +230,7 @@
          EnumSet<PathNodeType> enumset = EnumSet.noneOf(PathNodeType.class);
          PathNodeType pathnodetype = PathNodeType.BLOCKED;
          BlockPos blockpos = new BlockPos(entitylivingIn);
@@ -8,7 +8,7 @@
          pathnodetype = this.getPathNodeType(
              blockaccessIn,
              x,
-@@ -250,6 +251,8 @@
+@@ -244,6 +245,8 @@
              pathnodetype,
              blockpos
          );
@@ -16,8 +16,8 @@
 +
          if (enumset.contains(PathNodeType.FENCE)) {
              return PathNodeType.FENCE;
-         }
-@@ -279,7 +282,8 @@
+         } else {
+@@ -273,7 +276,8 @@
                  pathnodetype = PathNodeType.DAMAGE_FIRE;
              } else if (pathnodetype1 == PathNodeType.DAMAGE_CACTUS) {
                  pathnodetype = PathNodeType.DAMAGE_CACTUS;

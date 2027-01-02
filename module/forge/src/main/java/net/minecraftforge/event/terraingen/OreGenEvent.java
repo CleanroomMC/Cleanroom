@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.terraingen;
 
+import com.cleanroommc.cleanroom.event.Event.WithResult;
 import java.util.Random;
 
 import net.minecraft.world.biome.BiomeDecorator;
@@ -123,7 +124,7 @@ public class OreGenEvent extends Event
      * This event is fired on the {@link MinecraftForge#ORE_GEN_BUS}.<br>
      **/
     @HasResult
-    public static class GenerateMinable extends OreGenEvent
+    public static class GenerateMinable extends OreGenEvent implements WithResult
     {
         public static enum EventType { COAL, DIAMOND, DIRT, GOLD, GRAVEL, IRON, LAPIS, REDSTONE, QUARTZ, DIORITE, GRANITE, ANDESITE, EMERALD, SILVERFISH, CUSTOM }
 

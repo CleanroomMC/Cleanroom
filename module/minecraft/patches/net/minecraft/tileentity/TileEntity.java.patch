@@ -18,15 +18,15 @@
      }
  
      public NBTTagCompound writeToNBT(NBTTagCompound compound) {
-@@ -74,6 +76,8 @@
-         compound.setInteger("x", this.pos.getX());
-         compound.setInteger("y", this.pos.getY());
-         compound.setInteger("z", this.pos.getZ());
-+        if (this.customTileData != null) compound.setTag("ForgeData", this.customTileData);
-+        if (this.capabilities != null) compound.setTag("ForgeCaps", this.capabilities.serializeNBT());
-         return compound;
+@@ -73,6 +75,8 @@
+             compound.setInteger("x", this.pos.getX());
+             compound.setInteger("y", this.pos.getY());
+             compound.setInteger("z", this.pos.getZ());
++            if (this.customTileData != null) compound.setTag("ForgeData", this.customTileData);
++            if (this.capabilities != null) compound.setTag("ForgeCaps", this.capabilities.serializeNBT());
+             return compound;
+         }
      }
- 
 @@ -81,14 +85,17 @@
      public static TileEntity create(World worldIn, NBTTagCompound compound) {
          TileEntity tileentity = null;

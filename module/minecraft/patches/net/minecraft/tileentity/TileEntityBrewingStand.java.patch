@@ -8,7 +8,7 @@
          ItemStack itemstack = this.brewingItemStacks.get(3);
          if (itemstack.isEmpty()) {
              return false;
-@@ -180,16 +181,17 @@
+@@ -178,16 +179,17 @@
      }
  
      private void brewPotions() {
@@ -31,7 +31,7 @@
              if (itemstack.isEmpty()) {
                  itemstack = itemstack1;
              } else {
-@@ -199,6 +201,7 @@
+@@ -197,6 +199,7 @@
  
          this.brewingItemStacks.set(3, itemstack);
          this.world.playEvent(1035, blockpos, 0);
@@ -39,23 +39,22 @@
      }
  
      public static void registerFixesBrewingStand(DataFixer fixer) {
-@@ -288,14 +291,13 @@
+@@ -286,13 +289,12 @@
      @Override
      public boolean isItemValidForSlot(int index, ItemStack stack) {
          if (index == 3) {
 -            return PotionHelper.isReagent(stack);
 +            return net.minecraftforge.common.brewing.BrewingRecipeRegistry.isValidIngredient(stack);
+         } else {
+             Item item = stack.getItem();
+             return index == 4
+                 ? item == Items.BLAZE_POWDER
+-                : (item == Items.POTIONITEM || item == Items.SPLASH_POTION || item == Items.LINGERING_POTION || item == Items.GLASS_BOTTLE)
+-                    && this.getStackInSlot(index).isEmpty();
++                : net.minecraftforge.common.brewing.BrewingRecipeRegistry.isValidInput(stack) && this.getStackInSlot(index).isEmpty();
          }
- 
-         Item item = stack.getItem();
-         return index == 4
-             ? item == Items.BLAZE_POWDER
--            : (item == Items.POTIONITEM || item == Items.SPLASH_POTION || item == Items.LINGERING_POTION || item == Items.GLASS_BOTTLE)
--                && this.getStackInSlot(index).isEmpty();
-+            : net.minecraftforge.common.brewing.BrewingRecipeRegistry.isValidInput(stack) && this.getStackInSlot(index).isEmpty();
      }
  
-     @Override
 @@ -352,7 +354,26 @@
          }
      }

@@ -1,6 +1,6 @@
 --- original/net/minecraft/entity/passive/HorseArmorType.java
 +++ modified/net/minecraft/entity/passive/HorseArmorType.java
-@@ -48,14 +48,16 @@
+@@ -48,27 +48,46 @@
          return this.textureName;
      }
  
@@ -18,7 +18,13 @@
      public static HorseArmorType getByItem(Item itemIn) {
          if (itemIn == Items.IRON_HORSE_ARMOR) {
              return IRON;
-@@ -66,7 +68,26 @@
+         } else if (itemIn == Items.GOLDEN_HORSE_ARMOR) {
+             return GOLD;
+-        } else if (itemIn == Items.DIAMOND_HORSE_ARMOR) {
+-            return DIAMOND;
+         } else {
+-            return NONE;
++            return itemIn == Items.DIAMOND_HORSE_ARMOR ? DIAMOND : NONE;
          }
      }
  

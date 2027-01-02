@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/resources/DefaultResourcePack.java
++++ modified/net/minecraft/client/resources/DefaultResourcePack.java
+@@ -91,4 +91,8 @@
+     public String getPackName() {
+         return "Default";
+     }
++
++    public ResourceIndex getResourceIndex() {
++        return resourceIndex;
++    }
+ }

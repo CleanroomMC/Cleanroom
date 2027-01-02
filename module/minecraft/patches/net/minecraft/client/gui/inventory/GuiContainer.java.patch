@@ -4,7 +4,7 @@
          RenderHelper.disableStandardItemLighting();
          this.drawGuiContainerForegroundLayer(mouseX, mouseY);
          RenderHelper.enableGUIStandardItemLighting();
-+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.GuiContainerEvent.DrawForeground(this, mouseX, mouseY));
++        com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.client.event.GuiContainerEvent.DrawForeground(this, mouseX, mouseY));
          InventoryPlayer inventoryplayer = this.mc.player.inventory;
          ItemStack itemstack = this.draggedStack.isEmpty() ? inventoryplayer.getItemStack() : this.draggedStack;
          if (!itemstack.isEmpty()) {

@@ -9,27 +9,12 @@
  */
 
 /**
- * Typed, synchronous event channels and mod-owned subscription management.
+ * Cleanroom's event system. Events are records or classes that implement {@link com.cleanroommc.cleanroom.event.Event}.
+ * {@link com.cleanroommc.cleanroom.event.Events} posts them and registers listeners, and
+ * {@link com.cleanroommc.cleanroom.event.EventScope} separates routing namespaces.
  * <p>
- * Forge EventBus 7 events ({@link net.minecraftforge.eventbus.api.event.RecordEvent RecordEvent},
- * {@link net.minecraftforge.eventbus.api.event.MutableEvent MutableEvent}, and
- * {@link net.minecraftforge.eventbus.api.event.InheritableEvent InheritableEvent}) are exposed through
- * {@link com.cleanroommc.cleanroom.event.EventChannel} and
- * {@link com.cleanroommc.cleanroom.event.CancellableEventChannel}, defaulting to
- * {@link net.minecraftforge.eventbus.api.bus.BusGroup#DEFAULT}.
- * <p>
- * Legacy Forge {@link net.minecraftforge.fml.common.eventhandler.Event} subclasses are exposed through
- * {@link com.cleanroommc.cleanroom.event.LegacyEventChannel}, defaulting to
- * {@link net.minecraftforge.common.MinecraftForge#EVENT_BUS}, and support both legacy and Forge 7
- * {@link net.minecraftforge.eventbus.api.listener.SubscribeEvent} annotations and {@code Priority} constants.
- * <p>
- * On cancelable events, Forge 7 {@code @SubscribeEvent} handlers can return {@code true} to cancel.
- * The {@code alwaysCancelling = true} option requires a {@code void} handler.
- * <p>
- * {@link com.cleanroommc.cleanroom.event.SubscriptionGroup} and
- * {@link com.cleanroommc.cleanroom.event.Subscription} track mod ownership across both generations; channel
- * overloads without a {@code SubscriptionGroup} use the owning mod's framework-managed default group and retire when
- * the mod is disabled.
+ * Forge events run on the same routes. A native listener and a Forge {@code @SubscribeEvent} listener on one event
+ * share a single ordering.
  */
 @NullMarked package com.cleanroommc.cleanroom.event;
 

@@ -1,6 +1,22 @@
 --- original/net/minecraft/network/NetHandlerPlayServer.java
 +++ modified/net/minecraft/network/NetHandlerPlayServer.java
-@@ -351,9 +351,11 @@
+@@ -105,7 +105,6 @@
+ import net.minecraft.util.ReportedException;
+ import net.minecraft.util.ResourceLocation;
+ import net.minecraft.util.Rotation;
+-import net.minecraft.util.ServerRecipeBookHelper;
+ import net.minecraft.util.math.BlockPos;
+ import net.minecraft.util.math.MathHelper;
+ import net.minecraft.util.math.Vec3d;
+@@ -158,7 +157,6 @@
+     private int vehicleFloatingTickCount;
+     private int movePacketCounter;
+     private int lastMovePacketCounter;
+-    private ServerRecipeBookHelper field_194309_H = new ServerRecipeBookHelper();
+ 
+     public NetHandlerPlayServer(MinecraftServer server, NetworkManager networkManagerIn, EntityPlayerMP playerIn) {
+         this.server = server;
+@@ -347,9 +345,11 @@
                  }
  
                  entity.setPositionAndRotation(d3, d4, d5, f, f1);
@@ -12,7 +28,29 @@
                      this.netManager.sendPacket(new SPacketMoveVehicle(entity));
                      return;
                  }
-@@ -649,7 +651,11 @@
+@@ -389,17 +389,12 @@
+     }
+ 
+     @Override
+-    public void handleRecipeBookUpdate(CPacketRecipeInfo p_191984_1_) {
+-        PacketThreadUtil.checkThreadAndEnqueue(p_191984_1_, this, this.player.getServerWorld());
+-        if (p_191984_1_.getPurpose() == CPacketRecipeInfo.Purpose.SHOWN) {
+-            this.player.getRecipeBook().markSeen(p_191984_1_.getRecipe());
+-        } else if (p_191984_1_.getPurpose() == CPacketRecipeInfo.Purpose.SETTINGS) {
+-            this.player.getRecipeBook().setGuiOpen(p_191984_1_.isGuiOpen());
+-            this.player.getRecipeBook().setFilteringCraftable(p_191984_1_.isFilteringCraftable());
+-        }
+-    }
++    public void handleRecipeBookUpdate(CPacketRecipeInfo packet) {}
+ 
+     @Override
++    public void func_194308_a(CPacketPlaceRecipe packet) {}
++
++    @Override
+     public void handleSeenAdvancements(CPacketSeenAdvancements p_194027_1_) {
+         PacketThreadUtil.checkThreadAndEnqueue(p_194027_1_, this, this.player.getServerWorld());
+         if (p_194027_1_.getAction() == CPacketSeenAdvancements.Action.OPENED_TAB) {
+@@ -594,7 +589,11 @@
                  double d1 = this.player.posY - (blockpos.getY() + 0.5) + 1.5;
                  double d2 = this.player.posZ - (blockpos.getZ() + 0.5);
                  double d3 = d0 * d0 + d1 * d1 + d2 * d2;
@@ -25,7 +63,7 @@
                      return;
                  } else if (blockpos.getY() >= this.server.getBuildLimit()) {
                      return;
-@@ -690,11 +696,13 @@
+@@ -635,11 +634,13 @@
          EnumFacing enumfacing = packetIn.getDirection();
          this.player.markPlayerActive();
          if (blockpos.getY() < this.server.getBuildLimit() - 1
@@ -43,7 +81,7 @@
                  this.player
                      .interactionManager
                      .processRightClickBlock(
-@@ -752,18 +760,19 @@
+@@ -697,18 +698,19 @@
                  this.player.dismountRidingEntity();
                  if (entity.world == this.player.world) {
                      this.player.setPositionAndUpdate(entity.posX, entity.posY, entity.posZ);
@@ -67,7 +105,7 @@
                      this.server.getPlayerList().updatePermissionLevel(this.player);
                      worldserver1.removeEntityDangerously(this.player);
                      this.player.isDead = false;
-@@ -781,6 +790,7 @@
+@@ -726,6 +728,7 @@
                      this.player.interactionManager.setWorld(worldserver2);
                      this.server.getPlayerList().updateTimeAndWeatherForPlayer(this.player, worldserver2);
                      this.server.getPlayerList().syncPlayerInventory(this.player);
@@ -75,7 +113,7 @@
                  }
              }
          }
-@@ -877,7 +887,9 @@
+@@ -822,7 +825,9 @@
              if (s.startsWith("/")) {
                  this.handleSlashCommand(s);
              } else {
@@ -86,7 +124,7 @@
                  this.server.getPlayerList().sendMessage(itextcomponent, false);
              }
  
-@@ -982,6 +994,7 @@
+@@ -927,6 +932,7 @@
                      this.player.interactOn(entity, enumhand);
                  } else if (packetIn.getAction() == CPacketUseEntity.Action.INTERACT_AT) {
                      EnumHand enumhand1 = packetIn.getHand();
@@ -94,7 +132,7 @@
                      entity.applyPlayerInteraction(this.player, packetIn.getHitVec(), enumhand1);
                  } else if (packetIn.getAction() == CPacketUseEntity.Action.ATTACK) {
                      if (entity instanceof EntityItem || entity instanceof EntityXPOrb || entity instanceof EntityArrow || entity == this.player) {
-@@ -1013,7 +1026,8 @@
+@@ -958,7 +964,8 @@
                          return;
                      }
  
@@ -104,7 +142,7 @@
                      if (this.server.isHardcore()) {
                          this.player.setGameType(GameType.SPECTATOR);
                          this.player.getServerWorld().getGameRules().setOrCreateGameRule("spectatorsGenerateChunks", "false");
-@@ -1051,7 +1065,7 @@
+@@ -996,7 +1003,7 @@
                  ItemStack itemstack2 = this.player
                      .openContainer
                      .slotClick(packetIn.getSlotId(), packetIn.getUsedButton(), packetIn.getClickType(), this.player);
@@ -113,13 +151,31 @@
                      this.player
                          .connection
                          .sendPacket(new SPacketConfirmTransaction(packetIn.getWindowId(), packetIn.getActionNumber(), true));
-@@ -1218,8 +1232,7 @@
+@@ -1024,17 +1031,6 @@
+         }
+     }
+ 
+-    @Override
+-    public void func_194308_a(CPacketPlaceRecipe p_194308_1_) {
+-        PacketThreadUtil.checkThreadAndEnqueue(p_194308_1_, this, this.player.getServerWorld());
+-        this.player.markPlayerActive();
+-        if (!this.player.isSpectator()
+-            && this.player.openContainer.windowId == p_194308_1_.func_194318_a()
+-            && this.player.openContainer.getCanCraft(this.player)) {
+-            this.field_194309_H.func_194327_a(this.player, p_194308_1_.func_194317_b(), p_194308_1_.func_194319_c());
+-        }
+-    }
+-
+     /** Enchants the item identified by the packet given some convoluted conditions (matching window, which should/shouldn't be in use?) */
+     @Override
+     public void processEnchantItem(CPacketEnchantItem packetIn) {
+@@ -1163,8 +1159,7 @@
          PacketThreadUtil.checkThreadAndEnqueue(packetIn, this, this.player.getServerWorld());
          List<String> list = Lists.newArrayList();
  
 -        for (String s : this.server
 -            .getTabCompletions(this.player, packetIn.getMessage(), packetIn.getTargetBlock(), packetIn.hasTargetBlock())) {
-+        for (String s : com.cleanroommc.client.chat.suggestion.TabCompleteHooks.getTabCompletions(this.server, this.player, packetIn)) {
++        for (String s : com.cleanroommc.cleanroom.client.chat.suggestion.TabCompleteHooks.getTabCompletions(this.server, this.player, packetIn)) {
              list.add(s);
          }
  

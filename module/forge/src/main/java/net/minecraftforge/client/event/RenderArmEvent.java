@@ -19,6 +19,7 @@
 
 package net.minecraftforge.client.event;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.RenderPlayer;
 import net.minecraft.util.EnumHandSide;
@@ -35,7 +36,7 @@ import net.minecraftforge.fml.common.eventhandler.Event;
  * Canceling the event causes the arm to not render.
  */
 @Cancelable
-public class RenderArmEvent extends Event
+public class RenderArmEvent extends Event implements Cancellable
 {
     private final RenderPlayer renderer;
     private final AbstractClientPlayer player;

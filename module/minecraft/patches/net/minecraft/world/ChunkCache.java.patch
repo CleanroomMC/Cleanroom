@@ -24,7 +24,7 @@
          return this.chunkArray[i][j].getBiome(pos, this.world.getBiomeProvider());
      }
  
-@@ -126,6 +128,7 @@
+@@ -124,6 +126,7 @@
              } else {
                  int i = (pos.getX() >> 4) - this.chunkX;
                  int j = (pos.getZ() >> 4) - this.chunkZ;
@@ -32,7 +32,7 @@
                  return this.chunkArray[i][j].getLightFor(type, pos);
              }
          } else {
-@@ -136,7 +139,8 @@
+@@ -134,7 +137,8 @@
      /** Checks to see if an air block exists at the provided location. Note that this only checks to see if the blocks material is set to air, meaning it is possible for non-vanilla blocks to still pass this check. */
      @Override
      public boolean isAirBlock(BlockPos pos) {
@@ -42,7 +42,7 @@
      }
  
      @SideOnly(Side.CLIENT)
-@@ -144,6 +148,7 @@
+@@ -142,6 +146,7 @@
          if (pos.getY() >= 0 && pos.getY() < 256) {
              int i = (pos.getX() >> 4) - this.chunkX;
              int j = (pos.getZ() >> 4) - this.chunkZ;
@@ -50,7 +50,7 @@
              return this.chunkArray[i][j].getLightFor(type, pos);
          } else {
              return type.defaultLightValue;
-@@ -160,4 +165,19 @@
+@@ -158,4 +163,19 @@
      public WorldType getWorldType() {
          return this.world.getWorldType();
      }

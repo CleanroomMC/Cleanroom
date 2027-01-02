@@ -13,7 +13,7 @@
                          worldIn.playSound(
                              player,
                              pos,
-@@ -128,9 +128,9 @@
+@@ -126,9 +126,9 @@
                  IBlockState iblockstate1 = this.makeState(this.singleSlab.getVariantProperty(), comparable);
                  AxisAlignedBB axisalignedbb = iblockstate1.getCollisionBoundingBox(worldIn, pos);
                  if (axisalignedbb != Block.NULL_AABB

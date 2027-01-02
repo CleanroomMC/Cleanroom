@@ -19,51 +19,17 @@
 
 package net.minecraftforge.fml.common.launcher;
 
-import java.io.File;
-import java.util.List;
+import com.cleanroommc.cleanroom.bedrock.legacy.BedrockServer;
+import com.cleanroommc.cleanroom.util.CleanroomLog;
 
-import com.cleanroommc.common.CleanroomEnvironment;
-import net.minecraftforge.fml.relauncher.Side;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.core.LoggerContext;
+/**
+ * @deprecated a name launchers still pass for {@link BedrockServer}
+ */
+@Deprecated
+public class FMLServerTweaker extends BedrockServer {
 
-import net.minecraft.launchwrapper.LaunchClassLoader;
-import net.minecraftforge.fml.relauncher.FMLLaunchHandler;
-
-public class FMLServerTweaker extends FMLTweaker {
-
-    public FMLServerTweaker()
-    {
+    public FMLServerTweaker() {
+        CleanroomLog.bedrock().warn("{} is a deprecated name for {}", FMLServerTweaker.class.getName(), BedrockServer.class.getName());
     }
 
-    @Override
-    public void acceptOptions(List<String> args, File gameDir, File assetsDir, String profile)
-    {
-        super.acceptOptions(args, gameDir, assetsDir, profile);
-
-        if (System.getProperty("log4j.configurationFile") == null)
-        {
-            System.setProperty("log4j.configurationFile", "log4j2_server.xml");
-            ((LoggerContext) LogManager.getContext(false)).reconfigure();
-        }
-    }
-
-    @Override
-    public String getLaunchTarget()
-    {
-        return "net.minecraft.server.MinecraftServer";
-    }
-
-    @Override
-    public void injectIntoClassLoader(LaunchClassLoader classLoader)
-    {
-        FMLLaunchHandler.configureForServerLaunch(classLoader, this);
-        FMLLaunchHandler.appendCoreMods();
-    }
-
-    @Override
-    public void setSide()
-    {
-        CleanroomEnvironment.setSide(Side.SERVER);
-    }
 }

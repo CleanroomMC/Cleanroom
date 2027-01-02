@@ -102,7 +102,8 @@ public class FieldRedirectTransformer implements IClassTransformer
                 if (insnNode.getType() == AbstractInsnNode.FIELD_INSN)
                 {
                     FieldInsnNode fi = (FieldInsnNode)insnNode;
-                    if (fieldRef.name.equals(fi.name) && fi.getOpcode() == Opcodes.GETFIELD)
+                    if (fi.getOpcode() == Opcodes.GETFIELD && classNode.name.equals(fi.owner)
+                            && fieldRef.name.equals(fi.name) && this.TYPE.equals(fi.desc))
                     {
                         it.remove();
                         MethodInsnNode replace = new MethodInsnNode(Opcodes.INVOKEVIRTUAL, classNode.name, getMethod.name, getMethod.desc, false);

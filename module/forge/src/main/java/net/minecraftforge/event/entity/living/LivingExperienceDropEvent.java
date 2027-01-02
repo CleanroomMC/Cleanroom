@@ -19,6 +19,7 @@
 
 package net.minecraftforge.event.entity.living;
 
+import com.cleanroommc.cleanroom.event.Event.Cancellable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraftforge.fml.common.eventhandler.Cancelable;
@@ -29,7 +30,7 @@ import net.minecraftforge.fml.common.eventhandler.Cancelable;
  * by canceling the event.
  */
 @Cancelable
-public class LivingExperienceDropEvent extends LivingEvent 
+public class LivingExperienceDropEvent extends LivingEvent implements Cancellable
 {
     private final EntityPlayer attackingPlayer;
     private final int originalExperiencePoints;

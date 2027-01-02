@@ -19,6 +19,7 @@
 
 package net.minecraftforge.fml.client.registry;
 
+import com.cleanroommc.cleanroom.mod.Zones;
 import com.google.common.collect.Maps;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.ResourceLocation;
@@ -53,12 +54,14 @@ public class ClientRegistry
 
     public static <T extends TileEntity> void bindTileEntitySpecialRenderer(Class<T> tileEntityClass, TileEntitySpecialRenderer<? super T> specialRenderer)
     {
+        Zones.RENDERERS.write();
         TileEntityRendererDispatcher.instance.renderers.put(tileEntityClass, specialRenderer);
         specialRenderer.setRendererDispatcher(TileEntityRendererDispatcher.instance);
     }
 
     public static void registerKeyBinding(KeyBinding key)
     {
+        Zones.KEY_BINDINGS.write();
         Minecraft.getMinecraft().gameSettings.keyBindings = ArrayUtils.add(Minecraft.getMinecraft().gameSettings.keyBindings, key);
     }
 

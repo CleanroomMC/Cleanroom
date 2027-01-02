@@ -30,8 +30,6 @@ import java.util.Set;
 
 import net.minecraft.block.BlockPrismarine;
 import net.minecraft.util.NonNullList;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fml.common.ModContainer;
 import org.apache.logging.log4j.Level;
 
 import net.minecraft.block.Block;
@@ -44,14 +42,13 @@ import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.item.crafting.Ingredient;
 import net.minecraft.item.crafting.ShapedRecipes;
 import net.minecraft.item.crafting.ShapelessRecipes;
-import net.minecraftforge.common.MinecraftForge;
 
+import com.cleanroommc.cleanroom.label.legacy.OreLabels;
+import com.cleanroommc.cleanroom.mod.Zones;
 import com.google.common.collect.ImmutableList;
-import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 
 import net.minecraftforge.fml.common.FMLLog;
-import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.registries.GameData;
@@ -62,11 +59,14 @@ public class OreDictionary
 {
     private static final boolean DEBUG = false;
     private static boolean hasInit = false;
-    private static List<String>          idToName = new ArrayList<String>();
-    private static Map<String, Integer>  nameToId = new HashMap<String, Integer>(128);
-    private static List<NonNullList<ItemStack>> idToStack = Lists.newArrayList();
-    private static List<NonNullList<ItemStack>> idToStackUn = Lists.newArrayList();
-    private static Map<Integer, List<Integer>> stackToId = Maps.newHashMapWithExpectedSize((int)(128 * 0.75));
+    // kept for reflection. The lists and nameToId are the facade's own. stackToId stays empty, and the mods that read it
+    // have compatibility patches
+    private static List<String>          idToName = OreLabels.names();
+    private static Map<String, Integer>  nameToId = OreLabels.nameIds();
+    private static List<NonNullList<ItemStack>> idToStack = OreLabels.mirrors();
+    private static List<NonNullList<ItemStack>> idToStackUn = idToStack;
+    private static Map<Integer, List<Integer>> stackToId = Maps.newHashMap();
+
     public static final NonNullList<ItemStack> EMPTY_LIST = NonNullList.create();
 
     /**
@@ -468,17 +468,7 @@ public class OreDictionary
      */
     public static int getOreID(String name)
     {
-        Integer val = nameToId.get(name);
-        if (val == null)
-        {
-            idToName.add(name);
-            val = idToName.size() - 1; //0 indexed
-            nameToId.put(name, val);
-            NonNullList<ItemStack> back = NonNullList.create();
-            idToStack.add(back);
-            idToStackUn.add(back);
-        }
-        return val;
+        return OreLabels.id(name);
     }
 
     /**
@@ -489,7 +479,7 @@ public class OreDictionary
      */
     public static String getOreName(int id)
     {
-        return (id >= 0 && id < idToName.size()) ? idToName.get(id) : "Unknown";
+        return OreLabels.name(id);
     }
 
     /**
@@ -502,33 +492,12 @@ public class OreDictionary
     public static int[] getOreIDs(@Nonnull ItemStack stack)
     {
         if (stack.isEmpty()) throw new IllegalArgumentException("Stack can not be invalid!");
-
-        Set<Integer> set = new HashSet<Integer>();
-
-        // HACK: use the registry name's ID. It is unique and it knows about substitutions. Fallback to a -1 value (what Item.getIDForItem would have returned) in the case where the registry is not aware of the item yet
-        // IT should be noted that -1 will fail the gate further down, if an entry already exists with value -1 for this name. This is what is broken and being warned about.
-        // APPARENTLY it's quite common to do this. OreDictionary should be considered alongside Recipes - you can't make them properly until you've registered with the game.
-        ResourceLocation registryName = stack.getItem().delegate.name();
-        int id;
-        if (registryName == null)
+        if (stack.getItem().delegate.name() == null)
         {
             FMLLog.log.debug("Attempted to find the oreIDs for an unregistered object ({}). This won't work very well.", stack);
             return new int[0];
         }
-        else
-        {
-            id = Item.REGISTRY.getIDForObject(stack.getItem().delegate.get());
-        }
-        List<Integer> ids = stackToId.get(id);
-        if (ids != null) set.addAll(ids);
-        ids = stackToId.get(id | ((stack.getItemDamage() + 1) << 16));
-        if (ids != null) set.addAll(ids);
-
-        Integer[] tmp = set.toArray(new Integer[set.size()]);
-        int[] ret = new int[tmp.length];
-        for (int x = 0; x < tmp.length; x++)
-            ret[x] = tmp[x];
-        return ret;
+        return OreLabels.ids(stack);
     }
 
     /**
@@ -566,7 +535,7 @@ public class OreDictionary
         if (alwaysCreateEntry) {
             return getOres(getOreID(name));
         }
-        return nameToId.get(name) != null ? getOres(getOreID(name)) : EMPTY_LIST;
+        return doesOreNameExist(name) ? getOres(getOreID(name)) : EMPTY_LIST;
     }
 
     /**
@@ -581,7 +550,7 @@ public class OreDictionary
      */
     public static boolean doesOreNameExist(String name)
     {
-        return nameToId.get(name) != null;
+        return OreLabels.exists(name);
     }
 
     /**
@@ -591,7 +560,8 @@ public class OreDictionary
      */
     public static String[] getOreNames()
     {
-        return idToName.toArray(new String[idToName.size()]);
+        List<String> names = OreLabels.allNames();
+        return names.toArray(new String[names.size()]);
     }
 
     /**
@@ -603,7 +573,7 @@ public class OreDictionary
      */
     private static NonNullList<ItemStack> getOres(int id)
     {
-        return idToStackUn.size() > id ? idToStackUn.get(id) : EMPTY_LIST;
+        return idToStack.size() > id ? OreLabels.mirror(id) : EMPTY_LIST;
     }
 
     private static boolean containsMatch(boolean strict, ItemStack[] inputs, @Nonnull ItemStack... targets)
@@ -659,6 +629,7 @@ public class OreDictionary
      */
     private static void registerOreImpl(String name, @Nonnull ItemStack ore)
     {
+        Zones.ORE_DICTIONARY.write();
         if ("Unknown".equals(name)) return; //prevent bad IDs.
         if (ore.isEmpty())
         {
@@ -666,44 +637,7 @@ public class OreDictionary
             return; //prevent bad ItemStacks.
         }
 
-        int oreID = getOreID(name);
-        // HACK: use the registry name's ID. It is unique and it knows about substitutions. Fallback to a -1 value (what Item.getIDForItem would have returned) in the case where the registry is not aware of the item yet
-        // IT should be noted that -1 will fail the gate further down, if an entry already exists with value -1 for this name. This is what is broken and being warned about.
-        // APPARENTLY it's quite common to do this. OreDictionary should be considered alongside Recipes - you can't make them properly until you've registered with the game.
-        ResourceLocation registryName = ore.getItem().delegate.name();
-        int hash;
-        if (registryName == null)
-        {
-            ModContainer modContainer = Loader.instance().activeModContainer();
-            String modContainerName = modContainer == null ? null : modContainer.getName();
-            FMLLog.bigWarning("A broken ore dictionary registration with name {} has occurred. It adds an item (type: {}) which is currently unknown to the game registry. This dictionary item can only support a single value when"
-                    + " registered with ores like this, and NO I am not going to turn this spam off. Just register your ore dictionary entries after the GameRegistry.\n"
-                    + "TO USERS: YES this is a BUG in the mod " + modContainerName + " report it to them!", name, ore.getItem().getClass());
-            hash = -1;
-        }
-        else
-        {
-            hash = Item.REGISTRY.getIDForObject(ore.getItem().delegate.get());
-        }
-        if (ore.getItemDamage() != WILDCARD_VALUE)
-        {
-            hash |= ((ore.getItemDamage() + 1) << 16); // +1 so 0 is significant
-        }
-
-        //Add things to the baked version, and prevent duplicates
-        List<Integer> ids = stackToId.get(hash);
-        if (ids != null && ids.contains(oreID)) return;
-        if (ids == null)
-        {
-            ids = Lists.newArrayList();
-            stackToId.put(hash, ids);
-        }
-        ids.add(oreID);
-
-        //Add to the unbaked version
-        ore = ore.copy();
-        idToStack.get(oreID).add(ore);
-        MinecraftForge.EVENT_BUS.post(new OreRegisterEvent(name, ore));
+        OreLabels.register(name, ore);
     }
 
     public static class OreRegisterEvent extends Event
@@ -729,36 +663,10 @@ public class OreDictionary
         }
     }
 
+    /**
+     * The label index never keys on registry ids, so nothing needs rebaking.
+     */
     public static void rebakeMap()
     {
-        //System.out.println("Baking OreDictionary:");
-        stackToId.clear();
-        for (int id = 0; id < idToStack.size(); id++)
-        {
-            NonNullList<ItemStack> ores = idToStack.get(id);
-            if (ores == null) continue;
-            for (ItemStack ore : ores)
-            {
-                // HACK: use the registry name's ID. It is unique and it knows about substitutions
-                ResourceLocation name = ore.getItem().delegate.name();
-                int hash;
-                if (name == null)
-                {
-                    FMLLog.log.debug("Defaulting unregistered ore dictionary entry for ore dictionary {}: type {} to -1", getOreName(id), ore.getItem().getClass());
-                    hash = -1;
-                }
-                else
-                {
-                    hash = Item.REGISTRY.getIDForObject(ore.getItem().delegate.get());
-                }
-                if (ore.getItemDamage() != WILDCARD_VALUE)
-                {
-                    hash |= ((ore.getItemDamage() + 1) << 16); // +1 so meta 0 is significant
-                }
-                List<Integer> ids = stackToId.computeIfAbsent(hash, k -> Lists.newArrayList());
-                ids.add(id);
-                //System.out.println(id + " " + getOreName(id) + " " + Integer.toHexString(hash) + " " + ore);
-            }
-        }
     }
 }

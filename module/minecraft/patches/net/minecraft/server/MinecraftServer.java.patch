@@ -61,7 +61,7 @@
          for (int i = 0; i < this.worlds.length; i++) {
              int j = 0;
              if (i == 1) {
-@@ -299,8 +294,21 @@
+@@ -299,13 +294,26 @@
                  this.worlds[i].getWorldInfo().setGameType(this.getGameType());
              }
          }
@@ -77,13 +77,18 @@
 +            if (!this.isSinglePlayer()) {
 +                world.getWorldInfo().setGameType(this.getGameType());
 +            }
-+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.world.WorldEvent.Load(world));
++            com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.world.WorldEvent.Load(world));
 +        }
 +
 +        this.playerList.setPlayerManager(new WorldServer[]{ overWorld });
          this.setDifficultyForAllWorlds(this.getDifficulty());
          this.initialWorldChunkLoad();
      }
+ 
+     public void initialWorldChunkLoad() {
+         int i = 16;
+         int j = 4;
+         int k = 192;
 @@ -314,7 +322,7 @@
          this.setUserMessage("menu.generatingTerrain");
          int j1 = 0;
@@ -97,7 +102,7 @@
  
              for (WorldServer worldserver1 : this.worlds) {
                  if (worldserver1 != null) {
-+                    net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.world.WorldEvent.Unload(worldserver1));
++                    com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.world.WorldEvent.Unload(worldserver1));
                      worldserver1.flush();
                  }
              }
@@ -124,10 +129,11 @@
                  this.currentTime = getCurrentTimeMillis();
                  long i = 0L;
                  this.statusResponse.setServerDescription(new TextComponentString(this.motd));
-@@ -492,9 +509,15 @@
+@@ -492,9 +509,16 @@
                      Thread.sleep(Math.max(1L, 50L - i));
                      this.serverIsRunning = true;
                  }
++                com.cleanroommc.cleanroom.common.ServerTasks.finish(this.futureTaskQueue);
 +                net.minecraftforge.fml.common.FMLCommonHandler.instance().handleServerStopping();
 +                net.minecraftforge.fml.common.FMLCommonHandler.instance().expectServerStopped(); // has to come before finalTick to avoid race conditions
              } else {
@@ -140,7 +146,7 @@
          } catch (Throwable throwable1) {
              LOGGER.error("Encountered an unexpected exception", throwable1);
              CrashReport crashreport = null;
-@@ -513,14 +536,16 @@
+@@ -513,14 +537,17 @@
                  LOGGER.error("We were unable to save this crash report to disk.");
              }
  
@@ -155,10 +161,11 @@
              } finally {
 +                net.minecraftforge.fml.common.FMLCommonHandler.instance().handleServerStopped();
 +                this.serverStopped = true;
++                com.cleanroommc.cleanroom.common.ServerTasks.finish(this.futureTaskQueue);
                  this.systemExitNow();
              }
          }
-@@ -542,6 +567,7 @@
+@@ -542,6 +569,7 @@
                  ImageIO.write(bufferedimage, "PNG", new ByteBufOutputStream(bytebuf));
                  ByteBuf bytebuf1 = Base64.encode(bytebuf);
                  response.setFavicon("data:image/png;base64," + bytebuf1.toString(StandardCharsets.UTF_8));
@@ -166,7 +173,7 @@
              } catch (Exception exception) {
                  LOGGER.error("Couldn't load server icon", exception);
              } finally {
-@@ -576,6 +602,7 @@
+@@ -576,6 +604,7 @@
      /** Main function called by run() every loop. */
      public void tick() {
          long i = System.nanoTime();
@@ -174,7 +181,7 @@
          this.tickCounter++;
          if (this.startProfiling) {
              this.startProfiling = false;
-@@ -597,6 +624,7 @@
+@@ -597,6 +626,7 @@
  
              Collections.shuffle(Arrays.asList(agameprofile));
              this.statusResponse.getPlayers().setPlayers(agameprofile);
@@ -182,7 +189,7 @@
          }
  
          if (this.tickCounter % 900 == 0) {
-@@ -620,6 +648,7 @@
+@@ -620,6 +650,7 @@
  
          this.profiler.endSection();
          this.profiler.endSection();
@@ -190,7 +197,7 @@
      }
  
      public void updateTimeLightAndEntities() {
-@@ -631,11 +660,15 @@
+@@ -631,11 +662,15 @@
          }
  
          this.profiler.endStartSection("levels");
@@ -209,7 +216,7 @@
                  this.profiler.func_194340_a(() -> worldserver.getWorldInfo().getWorldName());
                  if (this.tickCounter % 20 == 0) {
                      this.profiler.startSection("timeSync");
-@@ -644,12 +677,13 @@
+@@ -644,12 +679,13 @@
                              new SPacketTimeUpdate(
                                  worldserver.getTotalWorldTime(), worldserver.getWorldTime(), worldserver.getGameRules().getBoolean("doDaylightCycle")
                              ),
@@ -224,7 +231,7 @@
  
                  try {
                      worldserver.tick();
-@@ -667,6 +701,7 @@
+@@ -667,6 +703,7 @@
                      throw new ReportedException(crashreport1);
                  }
  
@@ -232,7 +239,7 @@
                  this.profiler.endSection();
                  this.profiler.startSection("tracker");
                  worldserver.getEntityTracker().tick();
-@@ -674,9 +709,11 @@
+@@ -674,9 +711,11 @@
                  this.profiler.endSection();
              }
  
@@ -245,7 +252,7 @@
          this.profiler.endStartSection("connection");
          this.getNetworkSystem().networkTick();
          this.profiler.endStartSection("players");
-@@ -703,6 +740,15 @@
+@@ -703,6 +742,15 @@
  
      @SideOnly(Side.SERVER)
      public static void main(String[] p_main_0_) {
@@ -261,7 +268,7 @@
          Bootstrap.register();
  
          try {
-@@ -796,7 +842,8 @@
+@@ -796,7 +844,8 @@
      }
  
      public void startServerThread() {
@@ -271,14 +278,16 @@
          this.serverThread.start();
      }
  
-@@ -818,11 +865,12 @@
+@@ -818,13 +867,12 @@
  
      /** Gets the worldServer by the given dimension. */
      public WorldServer getWorld(int dimension) {
 -        if (dimension == -1) {
 -            return this.worlds[1];
+-        } else if (dimension == 1) {
+-            return this.worlds[2];
 -        } else {
--            return dimension == 1 ? this.worlds[2] : this.worlds[0];
+-            return this.worlds[0];
 +        WorldServer ret = net.minecraftforge.common.DimensionManager.getWorld(dimension, true);
 +        if (ret == null) {
 +            net.minecraftforge.common.DimensionManager.initDimension(dimension);
@@ -288,7 +297,7 @@
      }
  
      /** Returns the server's Minecraft version as string. */
-@@ -871,7 +919,7 @@
+@@ -873,7 +921,7 @@
      }
  
      public String getServerModName() {
@@ -297,7 +306,14 @@
      }
  
      /** Adds the server info, including from theWorldServer, to the crash report. */
-@@ -1354,7 +1402,7 @@
+@@ -1350,13 +1398,14 @@
+             ListenableFutureTask<V> listenablefuturetask = ListenableFutureTask.create(callable);
+             synchronized (this.futureTaskQueue) {
+                 this.futureTaskQueue.add(listenablefuturetask);
++                if (this.isServerStopped()) com.cleanroommc.cleanroom.common.ServerTasks.finish(this.futureTaskQueue);
+                 return listenablefuturetask;
+             }
+         } else {
              try {
                  return Futures.immediateFuture(callable.call());
              } catch (Exception exception) {
@@ -306,7 +322,17 @@
              }
          }
      }
-@@ -1408,4 +1456,8 @@
+@@ -1401,13 +1450,13 @@
+ 
+     public void reload() {
+         if (this.isCallingFromMinecraftThread()) {
+-            this.getPlayerList().saveAllPlayerData();
+-            this.worlds[0].getLootTableManager().reloadLootTables();
+-            this.getAdvancementManager().reload();
+-            this.getFunctionManager().reload();
+-            this.getPlayerList().reloadResources();
++            com.cleanroommc.cleanroom.strata.StrataSystem.reload();
+         } else {
              this.addScheduledTask(this::reload);
          }
      }

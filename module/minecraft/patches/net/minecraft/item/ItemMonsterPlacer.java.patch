@@ -1,6 +1,6 @@
 --- original/net/minecraft/item/ItemMonsterPlacer.java
 +++ modified/net/minecraft/item/ItemMonsterPlacer.java
-@@ -197,6 +197,7 @@
+@@ -193,6 +193,7 @@
                      entity.setLocationAndAngles(x, y, z, MathHelper.wrapDegrees(worldIn.rand.nextFloat() * 360.0F), 0.0F);
                      entityliving.rotationYawHead = entityliving.rotationYaw;
                      entityliving.renderYawOffset = entityliving.rotationYaw;

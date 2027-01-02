@@ -19,6 +19,8 @@
 
 package net.minecraftforge.event.terraingen;
 
+import com.cleanroommc.cleanroom.event.Events;
+
 import java.util.Random;
 
 import net.minecraft.util.math.BlockPos;
@@ -27,7 +29,6 @@ import net.minecraft.world.World;
 import net.minecraft.world.gen.IChunkGenerator;
 import net.minecraft.world.gen.MapGenBase;
 import net.minecraft.world.gen.feature.WorldGenerator;
-import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.terraingen.DecorateBiomeEvent.Decorate;
 import net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable;
 import net.minecraftforge.event.terraingen.PopulateChunkEvent.Populate;
@@ -38,21 +39,21 @@ public abstract class TerrainGen
     public static <T extends InitNoiseGensEvent.Context> T getModdedNoiseGenerators(World world, Random rand, T original)
     {
         InitNoiseGensEvent<T> event = new InitNoiseGensEvent<>(world, rand, original);
-        MinecraftForge.TERRAIN_GEN_BUS.post(event);
+        Events.post(event);
         return event.getNewValues();
     }
 
     public static MapGenBase getModdedMapGen(MapGenBase original, InitMapGenEvent.EventType type)
     {
         InitMapGenEvent event = new InitMapGenEvent(type, original);
-        MinecraftForge.TERRAIN_GEN_BUS.post(event);
+        Events.post(event);
         return event.getNewGen();
     }
 
     public static boolean populate(IChunkGenerator chunkProvider, World world, Random rand, int chunkX, int chunkZ, boolean hasVillageGenerated, Populate.EventType type)
     {
         PopulateChunkEvent.Populate event = new PopulateChunkEvent.Populate(chunkProvider, world, rand, chunkX, chunkZ, hasVillageGenerated, type);
-        MinecraftForge.TERRAIN_GEN_BUS.post(event);
+        Events.post(event);
         return event.getResult() != Result.DENY;
     }
 
@@ -69,7 +70,7 @@ public abstract class TerrainGen
     public static boolean decorate(World world, Random rand, ChunkPos chunkPos, BlockPos placementPos, Decorate.EventType type)
     {
         Decorate event = new Decorate(world, rand, chunkPos, placementPos, type);
-        MinecraftForge.TERRAIN_GEN_BUS.post(event);
+        Events.post(event);
         return event.getResult() != Result.DENY;
     }
 
@@ -85,7 +86,7 @@ public abstract class TerrainGen
     public static boolean decorate(World world, Random rand, ChunkPos chunkPos, Decorate.EventType type)
     {
         Decorate event = new Decorate(world, rand, chunkPos, null, type);
-        MinecraftForge.TERRAIN_GEN_BUS.post(event);
+        Events.post(event);
         return event.getResult() != Result.DENY;
     }
 
@@ -98,14 +99,14 @@ public abstract class TerrainGen
     public static boolean generateOre(World world, Random rand, WorldGenerator generator, BlockPos pos, GenerateMinable.EventType type)
     {
         GenerateMinable event = new GenerateMinable(world, rand, generator, pos, type);
-        MinecraftForge.ORE_GEN_BUS.post(event);
+        Events.post(event);
         return event.getResult() != Result.DENY;
     }
 
     public static boolean saplingGrowTree(World world, Random rand, BlockPos pos)
     {
         SaplingGrowTreeEvent event = new SaplingGrowTreeEvent(world, rand, pos);
-        MinecraftForge.TERRAIN_GEN_BUS.post(event);
+        Events.post(event);
         return event.getResult() != Result.DENY;
     }
 }

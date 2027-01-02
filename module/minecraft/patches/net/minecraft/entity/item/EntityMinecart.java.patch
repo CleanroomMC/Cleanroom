@@ -45,7 +45,7 @@
      }
  
      public EntityMinecart(World worldIn, double x, double y, double z) {
-@@ -301,7 +317,8 @@
+@@ -299,7 +315,8 @@
  
              BlockPos blockpos = new BlockPos(k, l, i1);
              IBlockState iblockstate = this.world.getBlockState(blockpos);
@@ -55,7 +55,7 @@
                  this.moveAlongTrack(blockpos, iblockstate);
                  if (iblockstate.getBlock() == Blocks.ACTIVATOR_RAIL) {
                      this.onActivatorRailPass(k, l, i1, iblockstate.getValue(BlockRailPowered.POWERED));
-@@ -328,10 +345,15 @@
+@@ -326,10 +343,15 @@
              }
  
              this.setRotation(this.rotationYaw, this.rotationPitch);
@@ -74,7 +74,7 @@
                  if (!list.isEmpty()) {
                      for (int j1 = 0; j1 < list.size(); j1++) {
                          Entity entity1 = list.get(j1);
-@@ -347,7 +369,7 @@
+@@ -345,7 +367,7 @@
                      }
                  }
              } else {
@@ -83,15 +83,15 @@
                      if (!this.isPassenger(entity) && entity.canBePushed() && entity instanceof EntityMinecart) {
                          entity.applyEntityCollision(this);
                      }
-@@ -355,6 +377,7 @@
+@@ -353,6 +375,7 @@
              }
  
              this.handleWaterMovement();
-+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.entity.minecart.MinecartUpdateEvent(this, this.getCurrentRailPosition()));
++            com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.entity.minecart.MinecartUpdateEvent(this, this.getCurrentRailPosition()));
          }
      }
  
-@@ -369,20 +392,31 @@
+@@ -367,20 +390,31 @@
  
      /** Moves a minecart that is not attached to a rail */
      protected void moveDerailedMinecart() {
@@ -128,7 +128,7 @@
          }
      }
  
-@@ -398,23 +432,24 @@
+@@ -396,23 +430,24 @@
              flag1 = !flag;
          }
  
@@ -159,7 +159,7 @@
                  this.posY++;
          }
  
-@@ -450,7 +485,7 @@
+@@ -448,7 +483,7 @@
              }
          }
  
@@ -168,7 +168,7 @@
              double d17 = Math.sqrt(this.motionX * this.motionX + this.motionZ * this.motionZ);
              if (d17 < 0.03) {
                  this.motionX *= 0.0;
-@@ -485,17 +520,8 @@
+@@ -483,17 +518,8 @@
          this.posX = d18 + d1 * d10;
          this.posZ = d19 + d2 * d10;
          this.setPosition(this.posX, this.posY, this.posZ);
@@ -187,7 +187,7 @@
          if (aint[0][1] != 0
              && MathHelper.floor(this.posX) - pos.getX() == aint[0][0]
              && MathHelper.floor(this.posZ) - pos.getZ() == aint[0][2]) {
-@@ -527,7 +553,12 @@
+@@ -525,7 +551,12 @@
              this.motionZ = d5 * (i - pos.getZ());
          }
  
@@ -201,7 +201,7 @@
              double d15 = Math.sqrt(this.motionX * this.motionX + this.motionZ * this.motionZ);
              if (d15 > 0.01) {
                  double d16 = 0.06;
-@@ -584,9 +615,7 @@
+@@ -582,9 +613,7 @@
  
          IBlockState iblockstate = this.world.getBlockState(new BlockPos(i, j, k));
          if (BlockRailBase.isRailBlock(iblockstate)) {
@@ -212,7 +212,7 @@
              y = j;
              if (blockrailbase$enumraildirection.isAscending()) {
                  y = j + 1;
-@@ -623,9 +652,7 @@
+@@ -621,9 +650,7 @@
  
          IBlockState iblockstate = this.world.getBlockState(new BlockPos(i, j, k));
          if (BlockRailBase.isRailBlock(iblockstate)) {
@@ -223,11 +223,11 @@
              int[][] aint = MATRIX[blockrailbase$enumraildirection.getMetadata()];
              double d0 = i + 0.5 + aint[0][0] * 0.5;
              double d1 = j + 0.0625 + aint[0][1] * 0.5;
-@@ -708,6 +735,11 @@
+@@ -706,6 +733,11 @@
      /** Applies a velocity to the entities, to push them away from eachother. */
      @Override
      public void applyEntityCollision(Entity entityIn) {
-+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.entity.minecart.MinecartCollisionEvent(this, entityIn));
++        com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.entity.minecart.MinecartCollisionEvent(this, entityIn));
 +        if (getCollisionHandler() != null) {
 +            getCollisionHandler().onEntityCollision(this, entityIn);
 +            return;
@@ -235,7 +235,7 @@
          if (!this.world.isRemote) {
              if (!entityIn.noClip && !this.noClip) {
                  if (!this.isPassenger(entityIn)) {
-@@ -748,15 +780,14 @@
+@@ -746,15 +778,14 @@
  
                              double d7 = entityIn.motionX + this.motionX;
                              double d8 = entityIn.motionZ + this.motionZ;
@@ -254,13 +254,13 @@
                                  entityIn.motionX *= 0.2F;
                                  entityIn.motionZ *= 0.2F;
                                  entityIn.addVelocity(this.motionX + d0, 0.0, this.motionZ + d1);
-@@ -877,6 +908,203 @@
+@@ -875,6 +906,203 @@
          this.getDataManager().set(SHOW_BLOCK, showBlock);
      }
  
 +    @Override
 +    public boolean processInitialInteract(EntityPlayer player, net.minecraft.util.EnumHand hand) {
-+        return net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.entity.minecart.MinecartInteractEvent(this, player, hand));
++        return com.cleanroommc.cleanroom.event.Events.post(new net.minecraftforge.event.entity.minecart.MinecartInteractEvent(this, player, hand));
 +    }
 +
 +    /* =================================== FORGE START ===========================================*/

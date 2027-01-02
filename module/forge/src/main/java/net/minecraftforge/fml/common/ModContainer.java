@@ -19,6 +19,8 @@
 
 package net.minecraftforge.fml.common;
 
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
+
 import java.io.File;
 import java.net.URL;
 import java.security.cert.Certificate;
@@ -47,6 +49,7 @@ import javax.annotation.Nullable;
  *
  */
 
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.mod.ModHandle")
 public interface ModContainer
 {
     enum Disableable {

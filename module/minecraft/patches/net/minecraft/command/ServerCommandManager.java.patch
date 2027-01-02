@@ -1,0 +1,10 @@
+--- original/net/minecraft/command/ServerCommandManager.java
++++ modified/net/minecraft/command/ServerCommandManager.java
+@@ -71,7 +71,6 @@
+         this.registerCommand(new CommandExecuteAt());
+         this.registerCommand(new CommandTrigger());
+         this.registerCommand(new AdvancementCommand());
+-        this.registerCommand(new RecipeCommand());
+         this.registerCommand(new CommandSummon());
+         this.registerCommand(new CommandSetBlock());
+         this.registerCommand(new CommandFill());

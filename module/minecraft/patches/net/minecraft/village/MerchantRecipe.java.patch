@@ -1,0 +1,21 @@
+--- original/net/minecraft/village/MerchantRecipe.java
++++ modified/net/minecraft/village/MerchantRecipe.java
+@@ -64,6 +64,18 @@
+         return this.itemToSell;
+     }
+ 
++    public void setItemToBuy(ItemStack stack) {
++        this.itemToBuy = stack;
++    }
++
++    public void setSecondItemToBuy(ItemStack stack) {
++        this.secondItemToBuy = stack;
++    }
++
++    public void setItemToSell(ItemStack stack) {
++        this.itemToSell = stack;
++    }
++
+     public int getToolUses() {
+         return this.toolUses;
+     }

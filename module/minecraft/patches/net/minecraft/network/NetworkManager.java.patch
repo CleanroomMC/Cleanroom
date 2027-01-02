@@ -11,9 +11,11 @@
      @Override
      public void channelActive(ChannelHandlerContext p_channelActive_1_) throws Exception {
          super.channelActive(p_channelActive_1_);
-@@ -178,13 +182,14 @@
+@@ -176,14 +180,16 @@
+     /** Will commit the packet to the channel. If the current thread 'owns' the channel it will write and flush the packet, otherwise it will add a task for the channel eventloop thread to do that. */
      private void dispatchPacket(final Packet<?> inPacket, @Nullable final GenericFutureListener<? extends Future<? super Void>>[] futureListeners) {
          final EnumConnectionState enumconnectionstate = EnumConnectionState.getFromPacket(inPacket);
++        if (enumconnectionstate == null && com.cleanroommc.cleanroom.common.network.PacketHooks.removed(inPacket)) return;
          final EnumConnectionState enumconnectionstate1 = this.channel.attr(PROTOCOL_ATTRIBUTE_KEY).get();
 -        if (enumconnectionstate1 != enumconnectionstate) {
 +
@@ -28,7 +30,7 @@
                  this.setConnectionState(enumconnectionstate);
              }
  
-@@ -198,7 +203,7 @@
+@@ -197,7 +203,7 @@
              this.channel.eventLoop().execute(new Runnable() {
                  @Override
                  public void run() {
@@ -37,7 +39,7 @@
                          NetworkManager.this.setConnectionState(enumconnectionstate);
                      }
  
-@@ -264,6 +269,7 @@
+@@ -263,6 +269,7 @@
      /** Create a new NetworkManager from the server host and connect it to the server */
      @SideOnly(Side.CLIENT)
      public static NetworkManager createNetworkManagerAndConnect(InetAddress address, int serverPort, boolean useNativeTransport) {
@@ -45,7 +47,7 @@
          final NetworkManager networkmanager = new NetworkManager(EnumPacketDirection.CLIENTBOUND);
          Class<? extends SocketChannel> oclass;
          LazyLoadBase<? extends EventLoopGroup> lazyloadbase;
-@@ -390,6 +396,10 @@
+@@ -389,6 +396,10 @@
          }
      }
  

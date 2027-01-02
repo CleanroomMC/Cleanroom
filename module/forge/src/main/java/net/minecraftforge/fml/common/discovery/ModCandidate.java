@@ -23,24 +23,33 @@ import java.io.File;
 import java.util.List;
 import java.util.Set;
 
+import com.cleanroommc.cleanroom.boot.bedrock.SourceIndex;
+import com.cleanroommc.cleanroom.boot.bedrock.SourceScan;
+import com.cleanroommc.cleanroom.discovery.ModSource;
+import com.cleanroommc.cleanroom.util.HideFromUserdev;
 import net.minecraftforge.fml.common.ModContainer;
 
-import com.google.common.collect.Lists;
-import com.google.common.collect.Sets;
-
-
+/**
+ * What old mods see of a {@link ModSource}.
+ */
+@HideFromUserdev(replacement = "com.cleanroommc.cleanroom.boot.bedrock.SourceScan")
 public class ModCandidate
 {
     private final File classPathRoot;
-    private final File resourcePathRoot;
-    private final File modContainer;
+    private final ModSource source;
     private final ContainerType sourceType;
     private final boolean classpath;
     private final boolean isMinecraft;
-    private final Set<String> foundClasses = Sets.newHashSet();
-    private List<ModContainer> mods;
-    private final List<String> packages = Lists.newArrayList();
     private ASMDataTable table;
+
+    public ModCandidate(ModSource source)
+    {
+        this.classPathRoot = source.file();
+        this.source = source;
+        this.sourceType = source.file().isDirectory() ? ContainerType.DIR : ContainerType.JAR;
+        this.isMinecraft = false;
+        this.classpath = true;
+    }
 
     public ModCandidate(File classPathRoot, File modContainer, ContainerType sourceType)
     {
@@ -50,8 +59,7 @@ public class ModCandidate
     public ModCandidate(File classPathRoot, File resourcePathRoot)
     {
         this.classPathRoot = classPathRoot;
-        this.resourcePathRoot = resourcePathRoot;
-        this.modContainer = classPathRoot;
+        this.source = new ModSource(classPathRoot, resourcePathRoot, this);
         this.sourceType = ContainerType.DIR;
         this.isMinecraft = false;
         this.classpath = true;
@@ -60,11 +68,15 @@ public class ModCandidate
     public ModCandidate(File classPathRoot, File modContainer, ContainerType sourceType, boolean isMinecraft, boolean classpath)
     {
         this.classPathRoot = classPathRoot;
-        this.resourcePathRoot = classPathRoot;
-        this.modContainer = modContainer;
+        this.source = new ModSource(modContainer, classPathRoot, this);
         this.sourceType = sourceType;
         this.isMinecraft = isMinecraft;
         this.classpath = classpath;
+    }
+
+    public ModSource source()
+    {
+        return source;
     }
 
     public File getClassPathRoot()
@@ -74,12 +86,12 @@ public class ModCandidate
     
     public File getResourcePathRoot()
     {
-        return resourcePathRoot;
+        return source.resources();
     }
 
     public File getModContainer()
     {
-        return modContainer;
+        return source.file();
     }
 
     public ContainerType getSourceType()
@@ -90,20 +102,21 @@ public class ModCandidate
     public List<ModContainer> explore(ASMDataTable table)
     {
         this.table = table;
-        this.mods = sourceType.findMods(this, table);
-        return this.mods;
+        SourceIndex index = SourceIndex.current();
+        SourceScan scan = index == null ? null : index.source(getModContainer().toPath());
+        if (scan != null)
+        {
+            return source.explore(scan, table);
+        }
+        source.mods(sourceType.findMods(this, table));
+        return source.mods();
     }
 
     public void addClassEntry(String name)
     {
-        String className = name.substring(0, name.lastIndexOf('.')); // strip the .class
-        foundClasses.add(className);
-        className = className.replace('/','.');
-        int pkgIdx = className.lastIndexOf('.');
-        if (pkgIdx > -1)
+        String pkg = source.add(name.substring(0, name.lastIndexOf('.'))); // strip the .class
+        if (pkg != null)
         {
-            String pkg = className.substring(0,pkgIdx);
-            packages.add(pkg);
             this.table.registerPackage(this,pkg);
         }
     }
@@ -120,16 +133,16 @@ public class ModCandidate
     
     public Set<String> getClassList()
     {
-        return foundClasses;
+        return source.classes();
     }
     
     public List<ModContainer> getContainedMods()
     {
-        return mods;
+        return source.mods();
     }
     
     public List<String> getContainedPackages()
     {
-        return packages;
+        return source.packages();
     }
 }
