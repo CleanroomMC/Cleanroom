@@ -35,11 +35,7 @@ import org.lwjgl.system.MemoryStack;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 @ForgeTestRunner.Isolated
@@ -70,7 +66,7 @@ public class ImageTest {
             Compute.instance().registerProgram(location);
             Compute.instance().compilePrograms();
             program = Compute.instance().programs.get(location);
-            assertNotNull(program);
+            assertThat(program).isNotNull();
         }
         return program;
     }
@@ -84,17 +80,19 @@ public class ImageTest {
     }
 
     protected static void assertValues(FloatBuffer expected, FloatBuffer actual) {
-        assertEquals(expected.remaining(), actual.remaining());
+        assertThat(actual.remaining()).isEqualTo(expected.remaining());
         for (int i = 0; i < expected.remaining(); i++) {
-            assertEquals(expected.get(expected.position() + i), actual.get(actual.position() + i), "Element " + i);
+            assertThat(actual.get(actual.position() + i))
+                    .as("Element " + i)
+                    .isEqualTo(expected.get(expected.position() + i));
         }
     }
 
     protected static boolean supports3DImageWrites() {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             var device = stack.mallocPointer(1);
-            assertEquals(CL10.CL_SUCCESS, CL10.clGetCommandQueueInfo(queue.commandQueue, CL10.CL_QUEUE_DEVICE, device,
-                            null));
+            assertThat(CL10.clGetCommandQueueInfo(queue.commandQueue, CL10.CL_QUEUE_DEVICE, device,
+                    null)).isEqualTo(CL10.CL_SUCCESS);
             return Compute.instance().getDevice(device.get(0)).capabilities().cl_khr_3d_image_writes;
         }
     }
@@ -105,9 +103,9 @@ public class ImageTest {
                 BufferFlags.READ_WRITE); Image1DBuffer image = new Image1DBuffer(stack, BufferFlags.READ_WRITE, 7,
                 buffer, ChannelType.FLOAT, ChannelOrder.RGBA)) {
             int[] type = new int[1];
-            assertEquals(CL10.CL_SUCCESS, CL10.clGetMemObjectInfo(image.handle, CL10.CL_MEM_TYPE, type, null));
-            assertEquals(CL12.CL_MEM_OBJECT_IMAGE1D_BUFFER, type[0]);
-            assertSame(buffer, image.parent);
+            assertThat(CL10.clGetMemObjectInfo(image.handle, CL10.CL_MEM_TYPE, type, null)).isEqualTo(CL10.CL_SUCCESS);
+            assertThat(type[0]).isEqualTo(CL12.CL_MEM_OBJECT_IMAGE1D_BUFFER);
+            assertThat(image.parent).isSameAs(buffer);
             FloatBuffer expected = values(stack, 7 * 4);
             FloatBuffer result = stack.mallocFloat(7 * 4);
             queue.buffers.write(stack, buffer, expected, 0, false).images.read(image, 0L, 7L, 0, 0, result).execute();
@@ -118,7 +116,7 @@ public class ImageTest {
                     .read(buffer, result)
                     .execute();
             for (int i = 0; i < result.capacity(); i++) {
-                assertEquals((float) (i % 4 + 1), result.get(i));
+                assertThat(result.get(i)).isEqualTo((float) (i % 4 + 1));
             }
         }
     }
@@ -154,7 +152,7 @@ public class ImageTest {
                     .read(image, new Vector2L(1, 1), new Vector2L(3, 2), 0, 0, result)
                     .execute();
             for (int i = 0; i < result.length; i++) {
-                assertEquals(color[i % 4], result[i]);
+                assertThat(result[i]).isEqualTo(color[i % 4]);
             }
         }
     }
@@ -163,7 +161,7 @@ public class ImageTest {
     @EnumSource(Shape.class)
     public void imageCreationTest(Shape shape) {
         try (MemoryStack stack = MemoryStack.stackPush(); ImageResource resource = createImage(stack, shape)) {
-            assertNotEquals(0, resource.image.handle);
+            assertThat(resource.image.handle).isNotEqualTo(0);
         }
     }
 
@@ -179,7 +177,7 @@ public class ImageTest {
                     .read(resource.image, shape.origin(), shape.region(), 0, 0, result)
                     .execute();
             for (int i = 0; i < result.capacity(); i++) {
-                assertEquals(color.get(i % 4), result.get(i), "Element " + i);
+                assertThat(result.get(i)).as("Element " + i).isEqualTo(color.get(i % 4));
             }
         }
     }
@@ -196,7 +194,7 @@ public class ImageTest {
                     .read(resource.image, shape.origin(), shape.region(), 0, 0, result)
                     .execute();
             for (int i = 0; i < result.length; i++) {
-                assertEquals(color[i % 4], result[i], "Element " + i);
+                assertThat(result[i]).as("Element " + i).isEqualTo(color[i % 4]);
             }
         }
     }
@@ -228,7 +226,7 @@ public class ImageTest {
                     .images
                     .read(resource.image, shape.origin(), shape.region(), 0, 0, result)
                     .execute();
-            assertArrayEquals(expected, result);
+            assertThat(result).isEqualTo(expected);
         }
     }
 
@@ -248,7 +246,7 @@ public class ImageTest {
                     .read(resource.image, shape.origin(), shape.region(), 0, 0, result)
                     .execute();
             for (int i = 0; i < result.capacity(); i++) {
-                assertEquals(i >= 4 && i < 8 ? color.get(i % 4) : 0.F, result.get(i), "Element " + i);
+                assertThat(result.get(i)).as("Element " + i).isEqualTo(i >= 4 && i < 8 ? color.get(i % 4) : 0.F);
             }
         }
     }
@@ -303,10 +301,11 @@ public class ImageTest {
                         for (int c = 0; c < 4; c++) {
                             int index = ((z * readHeight + y) * readWidth + x) * 4 + c;
                             int sourceIndex = ((z * readHeight + y) * readWidth + x - 2) * 4 + c;
-                            assertEquals(x >= 3 && x < 6 && y < regionHeight && z < regionDepth
-                                            ? expected.get(sourceIndex)
-                                            : -1.F,
-                                    result.get(index), String.format("Element (%d;%d;%d;%d)", x, y, z, c));
+                            assertThat(result.get(index))
+                                    .as(String.format("Element (%d;%d;%d;%d)", x, y, z, c))
+                                    .isEqualTo(x >= 3 && x < 6 && y < regionHeight && z < regionDepth
+                                                    ? expected.get(sourceIndex)
+                                                    : -1.F);
                         }
                     }
                 }
@@ -345,7 +344,7 @@ public class ImageTest {
                 }
             }
             for (int i = 0; i < count; i++) {
-                assertEquals(touched[i] ? expected.get(i) : -999.F, result.get(i), "Element " + i);
+                assertThat(result.get(i)).as("Element " + i).isEqualTo(touched[i] ? expected.get(i) : -999.F);
             }
         }
     }
@@ -370,7 +369,7 @@ public class ImageTest {
                     .read(output, result)
                     .execute();
             for (int i = 0; i < result.capacity(); i++) {
-                assertEquals(expected.get(i), result.get(i));
+                assertThat(result.get(i)).isEqualTo(expected.get(i));
             }
         }
     }
@@ -432,7 +431,7 @@ public class ImageTest {
                     .read(resource.image, shape.origin(), shape.coordinates(shape.width - 1, 1, 1), 0, 0, result)
                     .execute();
             for (int i = 0; i < result.capacity(); i++) {
-                assertEquals((float) i, result.get(i), "Element " + i);
+                assertThat(result.get(i)).as("Element " + i).isEqualTo((float) i);
             }
         }
     }
@@ -468,7 +467,7 @@ public class ImageTest {
                     .read(resource.image, from, region, 0, 0, result)
                     .execute();
             for (int i = 0; i < result.capacity(); i++) {
-                assertEquals(color.get(i % 4), result.get(i));
+                assertThat(result.get(i)).isEqualTo(color.get(i % 4));
             }
         }
     }

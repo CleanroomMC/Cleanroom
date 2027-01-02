@@ -19,8 +19,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import net.minecraftforge.fml.common.registry.ForgeTestRunner;
 import org.lwjgl.opengl.GL46;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 @ForgeTestRunner.Isolated
@@ -41,7 +40,7 @@ public class ImageClientTest {
     @EnumSource(value = ImageTest.Shape.class, names = "IMAGE_1D_BUFFER", mode = EnumSource.Mode.EXCLUDE)
     public void sharedImageCreationTest(ImageTest.Shape shape) {
         try (SharedImage resource = createImage(shape)) {
-            assertNotNull(resource.image);
+            assertThat(resource.image).isNotNull();
         }
     }
 
@@ -62,9 +61,9 @@ public class ImageClientTest {
                 case IMAGE_3D, IMAGE_2D_ARRAY ->
                         GL46.glTextureStorage3D(texture.textureID, 1, GL46.GL_RGBA32F, shape.width, shape.height,
                                 shape.depth);
-                case IMAGE_1D_BUFFER -> throw new IllegalArgumentException();
+                default -> throw new IllegalArgumentException();
             }
-            assertEquals(GL46.GL_NO_ERROR, GL46.glGetError());
+            assertThat(GL46.glGetError()).isEqualTo(GL46.GL_NO_ERROR);
             GL46.glFinish();
             Image<?> image = switch (shape) {
                 case IMAGE_1D -> new Image1D(texture, BufferFlags.READ_WRITE);

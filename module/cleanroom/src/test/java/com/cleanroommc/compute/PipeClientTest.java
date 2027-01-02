@@ -17,7 +17,7 @@ import org.lwjgl.system.MemoryStack;
 
 import java.nio.IntBuffer;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
 
 @ForgeTestRunner.Isolated
 @ExtendWith(GLTestExtension.class)
@@ -33,7 +33,7 @@ public class PipeClientTest extends PipeTestCases {
             GL46.glBindBuffer(GL46.GL_SHADER_STORAGE_BUFFER, storage.bufferID);
             GL46.glBufferStorage(GL46.GL_SHADER_STORAGE_BUFFER, 8L * Integer.BYTES, GL46.GL_DYNAMIC_STORAGE_BIT);
             GL46.glBindBuffer(GL46.GL_SHADER_STORAGE_BUFFER, 0);
-            assertEquals(GL46.GL_NO_ERROR, GL46.glGetError());
+            assertThat(GL46.glGetError()).isEqualTo(GL46.GL_NO_ERROR);
             GL46.glFinish();
             try (MemoryStack stack = MemoryStack.stackPush(); Pipe pipe = new Pipe(8,
                     Integer.BYTES); Buffer output = new Buffer(storage,
@@ -58,12 +58,12 @@ public class PipeClientTest extends PipeTestCases {
                         .read(status, statuses)
                         .execute();
                 GL46.glGetNamedBufferSubData(storage.bufferID, 0, result);
-                assertEquals(GL46.GL_NO_ERROR, GL46.glGetError());
+                assertThat(GL46.glGetError()).isEqualTo(GL46.GL_NO_ERROR);
                 for (int i = 0; i < 16; i++) {
-                    assertEquals(0, statuses.get(i));
+                    assertThat(statuses.get(i)).isEqualTo(0);
                 }
                 for (int i = 0; i < 8; i++) {
-                    assertEquals(i * 17 - 3, result.get(i));
+                    assertThat(result.get(i)).isEqualTo(i * 17 - 3);
                 }
             }
         } finally {

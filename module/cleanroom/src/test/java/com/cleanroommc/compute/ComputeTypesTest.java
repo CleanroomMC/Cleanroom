@@ -18,10 +18,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class ComputeTypesTest {
 
@@ -32,7 +30,7 @@ public class ComputeTypesTest {
     @ParameterizedTest
     @EnumSource(OpenCLPrimitive.class)
     public void primitiveRoundTripTest(OpenCLPrimitive primitive) {
-        assertSame(primitive, parse(primitive.toString()));
+        assertThat(parse(primitive.toString())).isSameAs(primitive);
     }
 
     @ParameterizedTest
@@ -45,9 +43,9 @@ public class ComputeTypesTest {
             })
     public void vectorSizeTest(String name, int bytes) {
         OpenCLType vector = parse(name);
-        assertEquals(bytes, vector.sizeof());
-        assertEquals(name, vector.toString());
-        assertEquals(vector, parse(vector.toString()));
+        assertThat(vector.sizeof()).isEqualTo(bytes);
+        assertThat(vector.toString()).isEqualTo(name);
+        assertThat(parse(vector.toString())).isEqualTo(vector);
     }
 
     @ParameterizedTest
@@ -56,39 +54,45 @@ public class ComputeTypesTest {
                     "image2d_depth_t", "image2d_array_depth_t", "image2d_msaa_t", "image2d_array_msaa_t"
             })
     public void imageTypeRoundTripTest(String name) {
-        ImageType image = assertInstanceOf(ImageType.class, parse(name));
-        assertEquals(name, image.toString());
-        assertEquals(image, parse(image.toString()));
-        assertEquals(8, image.sizeof());
+        ImageType image = (ImageType) parse(name);
+        assertThat(image.toString()).isEqualTo(name);
+        assertThat(parse(image.toString())).isEqualTo(image);
+        assertThat(image.sizeof()).isEqualTo(8);
     }
 
     @Test
     public void imageTypeFlagsTest() {
-        assertEquals(new ImageType(1, true, false, false, false), parse("image1d_buffer_t"));
-        assertEquals(new ImageType(2, false, true, true, true), parse("image2d_array_msaa_depth_t"));
-        assertThrows(IllegalArgumentException.class, () -> new ImageType(0, false, false, false, false));
-        assertThrows(IllegalArgumentException.class, () -> new ImageType(4, false, false, false, false));
-        assertThrows(IllegalArgumentException.class, () -> new ImageType(3, false, true, false, false));
-        assertThrows(IllegalArgumentException.class, () -> new ImageType(2, true, false, false, false));
-        assertThrows(IllegalArgumentException.class, () -> new ImageType(1, false, false, true, false));
-        assertThrows(IllegalArgumentException.class, () -> new ImageType(3, false, false, false, true));
+        assertThat(parse("image1d_buffer_t")).isEqualTo(new ImageType(1, true, false, false, false));
+        assertThat(parse("image2d_array_msaa_depth_t")).isEqualTo(new ImageType(2, false, true, true, true));
+        assertThatThrownBy(() -> new ImageType(0, false, false, false,
+                false)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new ImageType(4, false, false, false,
+                false)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new ImageType(3, false, true, false,
+                false)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new ImageType(2, true, false, false,
+                false)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new ImageType(1, false, false, true,
+                false)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new ImageType(3, false, false, false,
+                true)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @ParameterizedTest
     @ValueSource(strings = { "float*", "int4*", "uchar*", "double2*" })
     public void bufferTypeRoundTripTest(String name) {
-        BufferType buffer = assertInstanceOf(BufferType.class, parse(name));
-        assertEquals(8, buffer.sizeof());
-        assertEquals(name, buffer.toString());
-        assertEquals(buffer, parse(buffer.toString()));
+        BufferType buffer = (BufferType) parse(name);
+        assertThat(buffer.sizeof()).isEqualTo(8);
+        assertThat(buffer.toString()).isEqualTo(name);
+        assertThat(parse(buffer.toString())).isEqualTo(buffer);
     }
 
     @Test
     public void pipeTypeTest() {
         PipeType pipe = new PipeType(OpenCLPrimitive.INT);
-        assertEquals("pipe int", pipe.toString());
-        assertEquals(8, pipe.sizeof());
-        assertEquals(pipe, parse("pipe int"));
+        assertThat(pipe.toString()).isEqualTo("pipe int");
+        assertThat(pipe.sizeof()).isEqualTo(8);
+        assertThat(parse("pipe int")).isEqualTo(pipe);
     }
 
     @ParameterizedTest
@@ -96,38 +100,38 @@ public class ComputeTypesTest {
                     "", "unknown", "float1", "float5", "float32", "bool4", "sampler_t2", "image4d_t", "int**"
             })
     public void invalidTypeTest(String name) {
-        assertThrows(JsonParseException.class, () -> parse(name));
+        assertThatThrownBy(() -> parse(name)).isInstanceOf(JsonParseException.class);
     }
 
     @ParameterizedTest
     @ValueSource(strings = { "1", "true", "[]", "{}" })
     public void invalidJsonTest(String json) {
-        assertThrows(JsonParseException.class, () -> gson.fromJson(json, OpenCLType.class));
+        assertThatThrownBy(() -> gson.fromJson(json, OpenCLType.class)).isInstanceOf(JsonParseException.class);
     }
 
     @ParameterizedTest
     @EnumSource(ChannelOrder.class)
     public void channelOrderRoundTripTest(ChannelOrder order) {
-        assertSame(order, ChannelOrder.findFromOpenCL(order.order));
+        assertThat(ChannelOrder.findFromOpenCL(order.order)).isSameAs(order);
     }
 
     @ParameterizedTest
     @EnumSource(ChannelType.class)
     public void channelTypeRoundTripTest(ChannelType type) {
-        assertSame(type, ChannelType.findFromOpenCL(type.type));
+        assertThat(ChannelType.findFromOpenCL(type.type)).isSameAs(type);
     }
 
     @Test
     public void channelSizeTest() {
-        assertEquals(4, ChannelType.UNORM_INT8.sizeof(ChannelOrder.RGBA));
-        assertEquals(8, ChannelType.HALF_FLOAT.sizeof(ChannelOrder.RGBA));
-        assertEquals(16, ChannelType.FLOAT.sizeof(ChannelOrder.RGBA));
-        assertEquals(2, ChannelType.UNORM_SHORT_565.sizeof(ChannelOrder.RGB));
-        assertEquals(2, ChannelType.UNORM_SHORT_555.sizeof(ChannelOrder.RGBx));
-        assertEquals(4, ChannelType.UNORM_INT_101010.sizeof(ChannelOrder.RGB));
-        assertEquals(4, ChannelType.UNORM_INT_101010_2.sizeof(ChannelOrder.RGBA));
-        assertThrows(IllegalArgumentException.class, () -> ChannelType.UNORM_SHORT_565.sizeof(ChannelOrder.RGBA));
-        assertThrows(IllegalArgumentException.class, () -> ChannelType.UNORM_INT_101010_2.sizeof(ChannelOrder.RGB));
+        assertThat(ChannelType.UNORM_INT8.sizeof(ChannelOrder.RGBA)).isEqualTo(4);
+        assertThat(ChannelType.HALF_FLOAT.sizeof(ChannelOrder.RGBA)).isEqualTo(8);
+        assertThat(ChannelType.FLOAT.sizeof(ChannelOrder.RGBA)).isEqualTo(16);
+        assertThat(ChannelType.UNORM_SHORT_565.sizeof(ChannelOrder.RGB)).isEqualTo(2);
+        assertThat(ChannelType.UNORM_SHORT_555.sizeof(ChannelOrder.RGBx)).isEqualTo(2);
+        assertThat(ChannelType.UNORM_INT_101010.sizeof(ChannelOrder.RGB)).isEqualTo(4);
+        assertThat(ChannelType.UNORM_INT_101010_2.sizeof(ChannelOrder.RGBA)).isEqualTo(4);
+        assertThatThrownBy(() -> ChannelType.UNORM_SHORT_565.sizeof(ChannelOrder.RGBA)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ChannelType.UNORM_INT_101010_2.sizeof(ChannelOrder.RGB)).isInstanceOf(IllegalArgumentException.class);
     }
 
     private OpenCLType parse(String type) {

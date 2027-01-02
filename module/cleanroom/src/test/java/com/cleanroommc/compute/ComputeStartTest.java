@@ -14,9 +14,8 @@ import net.minecraftforge.fml.common.registry.ForgeTestRunner;
 
 import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 @ForgeTestRunner.Isolated
@@ -31,15 +30,15 @@ class ComputeStartTest {
         Loader.instance().setupTestHarness(new DummyModContainer(metadata));
 
         ComputeSetup.start(false);
-        assertFalse(Compute.isAvailable());
-        assertThrows(IllegalStateException.class, Compute::instance);
+        assertThat(Compute.isAvailable()).isFalse();
+        assertThatThrownBy(Compute::instance).isInstanceOf(IllegalStateException.class);
 
         ResourceLocation program = new ResourceLocation("cleanroom", "program");
         Events.on(RegisterComputeProgramsEvent.class)
                 .listen(event -> event.registerAll(new ResourceLocation("cleanroom", "missing"), program));
         ComputeSetup.start(false);
         assumeTrue(Compute.isAvailable(), "OpenCL is unavailable.");
-        assertEquals(Set.of(program), Compute.instance().programs.keySet());
+        assertThat(Compute.instance().programs.keySet()).isEqualTo(Set.of(program));
     }
 
 }

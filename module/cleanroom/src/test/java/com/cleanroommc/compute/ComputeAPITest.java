@@ -16,12 +16,9 @@ import net.minecraftforge.fml.common.registry.ForgeTestRunner;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @ForgeTestRunner.Isolated
 @ExtendWith(OpenCLTest.class)
@@ -46,38 +43,41 @@ public class ComputeAPITest {
                 new ResourceLocation("forge", "comment2.h"), new ResourceLocation("forge", "packed.h"),
                 new ResourceLocation("forge", "normal.h"));
         Set<ResourceLocation> headers = new ObjectArraySet<>();
-        assertDoesNotThrow(() -> headers.addAll(ComputeProgram.getHeadersFromFile(good, new ResourceLocation("forge",
-                        "program"))));
+        assertThatCode(() -> headers.addAll(ComputeProgram.getHeadersFromFile(good, new ResourceLocation("forge",
+                        "program")))).doesNotThrowAnyException();
         for (ResourceLocation rl : goodHeaders) {
-            assertTrue(headers.contains(rl));
+            assertThat(headers.contains(rl)).isTrue();
         }
-        assertFalse(headers.contains(new ResourceLocation("forge", "no.h")));
-        assertFalse(headers.contains(new ResourceLocation("forge", "neither.h")));
-        assertThrows(HeaderParsingException.class, () -> ComputeProgram.getHeadersFromFile(bad, new ResourceLocation(
-                                "forge", "program")));
+        assertThat(headers.contains(new ResourceLocation("forge", "no.h"))).isFalse();
+        assertThat(headers.contains(new ResourceLocation("forge", "neither.h"))).isFalse();
+        assertThatThrownBy(() -> ComputeProgram.getHeadersFromFile(bad, new ResourceLocation("forge",
+                        "program"))).isInstanceOf(HeaderParsingException.class);
     }
 
     @Test
     public void compileTest() {
-        assertDoesNotThrow(() -> Compute.instance().registerProgram(new ResourceLocation("cleanroom", "program")));
-        assertDoesNotThrow(() -> Compute.instance().compilePrograms());
+        assertThatCode(() -> Compute.instance()
+                .registerProgram(new ResourceLocation("cleanroom", "program"))).doesNotThrowAnyException();
+        assertThatCode(() -> Compute.instance().compilePrograms()).doesNotThrowAnyException();
     }
 
     @Test
     public void commandQueueTest() {
-        assertDoesNotThrow(() -> Compute.instance().registerProgram(new ResourceLocation("cleanroom", "program")));
-        assertDoesNotThrow(() -> Compute.instance().compilePrograms());
+        assertThatCode(() -> Compute.instance()
+                .registerProgram(new ResourceLocation("cleanroom", "program"))).doesNotThrowAnyException();
+        assertThatCode(() -> Compute.instance().compilePrograms()).doesNotThrowAnyException();
         AtomicReference<CommandQueue> tmp = new AtomicReference<>();
-        assertDoesNotThrow(() -> tmp.set(Compute.instance().queueDispatch.dispatch("queue")));
+        assertThatCode(() -> tmp.set(Compute.instance().queueDispatch.dispatch("queue"))).doesNotThrowAnyException();
         CommandQueue queue = tmp.get();
-        assertNotNull(queue);
-        assertDoesNotThrow(queue::close);
+        assertThat(queue).isNotNull();
+        assertThatCode(queue::close).doesNotThrowAnyException();
     }
 
     @ParameterizedTest
     @ValueSource(strings = { "/", "/* *", "#include /* *", "// trailing /" })
     void trailingLookaheadDoesNotReadPastSource(String source) {
-        assertDoesNotThrow(() -> ComputeProgram.getHeadersFromFile(source, new ResourceLocation("test", "program")));
+        assertThatCode(() -> ComputeProgram.getHeadersFromFile(source, new ResourceLocation("test",
+                        "program"))).doesNotThrowAnyException();
     }
 
     @ParameterizedTest
@@ -86,8 +86,8 @@ public class ComputeAPITest {
                     "#\n#include <test/header.h>", "# include <test/header.h>"
             })
     void findsIncludeAfterShortDirective(String source) {
-        assertEquals(Set.of(new ResourceLocation("test", "header.h")), ComputeProgram.getHeadersFromFile(source,
-                        new ResourceLocation("test", "program")));
+        assertThat(ComputeProgram.getHeadersFromFile(source, new ResourceLocation("test", "program"))).isEqualTo(Set.of(
+                new ResourceLocation("test", "header.h")));
     }
 
 }

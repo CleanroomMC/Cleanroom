@@ -227,6 +227,7 @@ public class ComputeProgram implements Closeable {
                         i++;
                     }
                 }
+                default -> throw new IllegalStateException("Unknown state " + state);
             }
         }
         return headers;

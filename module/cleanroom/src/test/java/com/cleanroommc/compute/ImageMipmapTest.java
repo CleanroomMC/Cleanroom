@@ -31,8 +31,8 @@ import org.lwjgl.system.MemoryStack;
 
 import java.nio.FloatBuffer;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 @ForgeTestRunner.Isolated
@@ -71,7 +71,7 @@ public class ImageMipmapTest {
             FloatBuffer baseResult = stack.mallocFloat(base.capacity());
             FloatBuffer mipResult = stack.mallocFloat(mip.capacity());
             Object region = shape.coordinates(width, height, depth);
-            assertEquals(2, resource.image.mipmaps);
+            assertThat(resource.image.mipmaps).isEqualTo(2);
             queue.images
                     .write(stack, resource.image, shape.origin(), 0, shape.region(), 0, 0, base, false)
                     .images
@@ -119,7 +119,7 @@ public class ImageMipmapTest {
         Compute.instance().registerProgram(location);
         Compute.instance().compilePrograms();
         ComputeProgram program = Compute.instance().programs.get(location);
-        assertNotNull(program);
+        assertThat(program).isNotNull();
         Kernel kernel = program.kernel("sample_mipmap");
         ImageTest.Shape shape = ImageTest.Shape.IMAGE_2D;
         try (MemoryStack stack = MemoryStack.stackPush(); ImageTest.ImageResource resource = createImage(stack,
@@ -149,7 +149,7 @@ public class ImageMipmapTest {
                     .read(output, result)
                     .execute();
             for (int i = 0; i < 4; i++) {
-                assertEquals(expected, result.get(i), .0001F);
+                assertThat(result.get(i)).isCloseTo(expected, within(.0001F));
             }
         }
     }

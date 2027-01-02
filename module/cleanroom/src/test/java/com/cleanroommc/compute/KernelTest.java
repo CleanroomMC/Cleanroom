@@ -19,8 +19,8 @@ import org.lwjgl.system.MemoryStack;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 @ForgeTestRunner.Isolated
 @ExtendWith(OpenCLTest.class)
@@ -46,7 +46,7 @@ public class KernelTest {
     public void testSingleExecution() {
         final float[] values = new float[] { 1.F, 2.F, 3.F, 4.F, 5.F, 6.F, 2.F, 3.F, 1.F, 6.F, 7.F };
         float[] results = new float[values.length];
-        assertDoesNotThrow(() -> {
+        assertThatCode(() -> {
             try (MemoryStack stack = MemoryStack.stackPush()) {
                 Buffer buffer = new Buffer(stack, values.length * 4, BufferFlags.READ_WRITE);
                 Kernel kernel = program.kernel("test");
@@ -61,9 +61,9 @@ public class KernelTest {
                         .execute();
                 buffer.close();
             }
-        });
+        }).doesNotThrowAnyException();
         for (int i = 0; i < values.length; i++) {
-            assertEquals(values[i] + 1.F, results[i]);
+            assertThat(results[i]).isEqualTo(values[i] + 1.F);
         }
     }
 
@@ -71,7 +71,7 @@ public class KernelTest {
     public void testConsequentExecution() {
         final float[] values = new float[] { 1.F, 2.F, 3.F, 4.F, 5.F, 6.F, 2.F, 3.F, 1.F, 6.F, 7.F };
         float[] results = new float[values.length];
-        assertDoesNotThrow(() -> {
+        assertThatCode(() -> {
             try (MemoryStack stack = MemoryStack.stackPush()) {
                 Buffer buffer = new Buffer(stack, values.length * 4, BufferFlags.READ_WRITE);
                 Kernel kernel = program.kernel("test");
@@ -90,9 +90,9 @@ public class KernelTest {
                         .execute();
                 buffer.close();
             }
-        });
+        }).doesNotThrowAnyException();
         for (int i = 0; i < values.length; i++) {
-            assertEquals(values[i] + 3.F, results[i]);
+            assertThat(results[i]).isEqualTo(values[i] + 3.F);
         }
     }
 
@@ -100,7 +100,7 @@ public class KernelTest {
     public void testSingleExecutionStackless() {
         final float[] values = new float[] { 1.F, 2.F, 3.F, 4.F, 5.F, 6.F, 2.F, 3.F, 1.F, 6.F, 7.F };
         float[] results = new float[values.length];
-        assertDoesNotThrow(() -> {
+        assertThatCode(() -> {
             Buffer buffer = new Buffer(values.length * 4, BufferFlags.READ_WRITE);
             Kernel kernel = program.kernel("test");
             KernelParameterList paramList = new KernelParameterList(kernel);
@@ -113,9 +113,9 @@ public class KernelTest {
                     .read(buffer, results)
                     .execute();
             buffer.close();
-        });
+        }).doesNotThrowAnyException();
         for (int i = 0; i < values.length; i++) {
-            assertEquals(values[i] + 1.F, results[i]);
+            assertThat(results[i]).isEqualTo(values[i] + 1.F);
         }
     }
 
@@ -123,7 +123,7 @@ public class KernelTest {
     public void testConsequentExecutionStackless() {
         final float[] values = new float[] { 1.F, 2.F, 3.F, 4.F, 5.F, 6.F, 2.F, 3.F, 1.F, 6.F, 7.F };
         float[] results = new float[values.length];
-        assertDoesNotThrow(() -> {
+        assertThatCode(() -> {
             Buffer buffer = new Buffer(values.length * 4, BufferFlags.READ_WRITE);
             Kernel kernel = program.kernel("test");
             KernelParameterList paramList = new KernelParameterList(kernel);
@@ -140,9 +140,9 @@ public class KernelTest {
                     .read(buffer, results)
                     .execute();
             buffer.close();
-        });
+        }).doesNotThrowAnyException();
         for (int i = 0; i < values.length; i++) {
-            assertEquals(values[i] + 3.F, results[i]);
+            assertThat(results[i]).isEqualTo(values[i] + 3.F);
         }
     }
 
@@ -151,7 +151,7 @@ public class KernelTest {
         final byte[] vals1 = new byte[] { 1, 2, 3, 2, 4, 5, 1, 3, 2, 6, 7, 1, 8, 9, 10 };
         final byte[] vals2 = new byte[] { 3, 2, 1, 4, 5, 0, 1, 4, 3, 2, 1, 0 };
         byte[] results = new byte[vals1.length * vals2.length];
-        assertDoesNotThrow(() -> {
+        assertThatCode(() -> {
             long secondOffset = Buffer.alignSubBufferOffset(vals1.length);
             Buffer parent = new Buffer(Math.addExact(secondOffset, vals2.length), BufferFlags.READ_WRITE);
             Buffer v1 = new Buffer(parent, 0, vals1.length, BufferFlags.READ_WRITE);
@@ -183,11 +183,11 @@ public class KernelTest {
 
             parent.close();
             output.close();
-        });
+        }).doesNotThrowAnyException();
 
         for (int x = 0; x < vals1.length; x++) {
             for (int y = 0; y < vals2.length; y++) {
-                assertEquals(vals1[x] + vals2[y], results[(x * vals2.length) + y]);
+                assertThat(results[(x * vals2.length) + y]).isEqualTo((byte) (vals1[x] + vals2[y]));
             }
         }
     }
@@ -199,7 +199,7 @@ public class KernelTest {
         final short[] arg2 = new short[] { 1, 2, 3, 4 };
         short[] results = new short[6];
 
-        assertDoesNotThrow(() -> {
+        assertThatCode(() -> {
             Buffer out = new Buffer(results.length * 2, BufferFlags.READ_WRITE);
             Kernel kernel = program.kernel("shortTest");
             KernelParameterList parameters = new KernelParameterList(kernel);
@@ -208,10 +208,10 @@ public class KernelTest {
             parameters.add(out);
             queue.kernels.dispatch(kernel, parameters).buffers.read(out, results).execute();
             out.close();
-        });
+        }).doesNotThrowAnyException();
 
         for (int i = 1; i <= 6; i++) {
-            assertEquals(i, results[i - 1]);
+            assertThat(results[i - 1]).isEqualTo((short) i);
         }
     }
 

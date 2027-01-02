@@ -2,30 +2,30 @@ package com.cleanroommc.compute.kernels.params;
 
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ArrayParameterPaddingTest {
 
     @Test
     void threeComponentsHaveFourComponentStorage() {
-        assertArrayEquals(new int[] { 1, 2, 3, 0 }, new ArrayIntParameter(1, 2, 3).values());
-        assertArrayEquals(new short[] { 1, 2, 3, 0 }, new ArrayShortParameter((short) 1, (short) 2,
-                        (short) 3).values());
-        assertArrayEquals(new long[] { 1, 2, 3, 0 }, new ArrayLongParameter(1, 2, 3).values());
-        assertArrayEquals(new float[] { 1, 2, 3, 0 }, new ArrayFloatParameter(1, 2, 3).values());
-        assertArrayEquals(new double[] { 1, 2, 3, 0 }, new ArrayDoubleParameter(1, 2, 3).values());
+        assertThat(new ArrayIntParameter(1, 2, 3).values()).isEqualTo(new int[] { 1, 2, 3, 0 });
+        assertThat(new ArrayShortParameter((short) 1, (short) 2, (short) 3).values()).isEqualTo(new short[] {
+                        1, 2, 3, 0
+                });
+        assertThat(new ArrayLongParameter(1, 2, 3).values()).isEqualTo(new long[] { 1, 2, 3, 0 });
+        assertThat(new ArrayFloatParameter(1, 2, 3).values()).isEqualTo(new float[] { 1, 2, 3, 0 });
+        assertThat(new ArrayDoubleParameter(1, 2, 3).values()).isEqualTo(new double[] { 1, 2, 3, 0 });
     }
 
     @Test
     void paddingDoesNotModifyTheInput() {
         int[] original = { 1, 2, 3 };
         new ArrayIntParameter(original);
-        assertArrayEquals(new int[] { 1, 2, 3 }, original);
-        assertEquals(2, new ArrayIntParameter(1, 2).values().length);
-        assertEquals(4, new ArrayIntParameter(1, 2, 3, 4).values().length);
-        assertThrows(IllegalArgumentException.class, () -> new ArrayIntParameter(new int[5]));
+        assertThat(original).isEqualTo(new int[] { 1, 2, 3 });
+        assertThat(new ArrayIntParameter(1, 2).values().length).isEqualTo(2);
+        assertThat(new ArrayIntParameter(1, 2, 3, 4).values().length).isEqualTo(4);
+        assertThatThrownBy(() -> new ArrayIntParameter(new int[5])).isInstanceOf(IllegalArgumentException.class);
     }
 
 }

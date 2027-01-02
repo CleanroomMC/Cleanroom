@@ -27,11 +27,9 @@ import org.lwjgl.system.MemoryStack;
 
 import java.nio.FloatBuffer;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 @ForgeTestRunner.Isolated
@@ -50,7 +48,7 @@ public class SamplerTest {
         Compute.instance().registerProgram(location);
         Compute.instance().compilePrograms();
         program = Compute.instance().programs.get(location);
-        assertNotNull(program);
+        assertThat(program).isNotNull();
     }
 
     @AfterAll
@@ -64,18 +62,18 @@ public class SamplerTest {
     @EnumSource(AddressingMode.class)
     public void samplerPropertiesTest(AddressingMode addressing) {
         try (Sampler sampler = new Sampler(true, addressing, FilteringMode.NEAREST, null, 0, 0)) {
-            assertNotEquals(0, sampler.handle);
+            assertThat(sampler.handle).isNotEqualTo(0);
             int[] value = new int[1];
-            assertEquals(CL10.CL_SUCCESS, CL10.clGetSamplerInfo(sampler.handle, CL10.CL_SAMPLER_NORMALIZED_COORDS,
-                            value, null));
-            assertEquals(CL10.CL_TRUE, value[0]);
-            assertEquals(CL10.CL_SUCCESS, CL10.clGetSamplerInfo(sampler.handle, CL10.CL_SAMPLER_ADDRESSING_MODE, value,
-                            null));
-            assertEquals(addressing.addressingMode, value[0]);
-            assertEquals(CL10.CL_SUCCESS, CL10.clGetSamplerInfo(sampler.handle, CL10.CL_SAMPLER_FILTER_MODE, value,
-                            null));
-            assertEquals(FilteringMode.NEAREST.filteringMode, value[0]);
-            assertFalse(sampler.isClosed());
+            assertThat(CL10.clGetSamplerInfo(sampler.handle, CL10.CL_SAMPLER_NORMALIZED_COORDS, value,
+                    null)).isEqualTo(CL10.CL_SUCCESS);
+            assertThat(value[0]).isEqualTo(CL10.CL_TRUE);
+            assertThat(CL10.clGetSamplerInfo(sampler.handle, CL10.CL_SAMPLER_ADDRESSING_MODE, value,
+                    null)).isEqualTo(CL10.CL_SUCCESS);
+            assertThat(value[0]).isEqualTo(addressing.addressingMode);
+            assertThat(CL10.clGetSamplerInfo(sampler.handle, CL10.CL_SAMPLER_FILTER_MODE, value,
+                    null)).isEqualTo(CL10.CL_SUCCESS);
+            assertThat(value[0]).isEqualTo(FilteringMode.NEAREST.filteringMode);
+            assertThat(sampler.isClosed()).isFalse();
         }
     }
 
@@ -116,8 +114,8 @@ public class SamplerTest {
 
     @Test
     public void samplerInvalidLodTest() {
-        assertThrows(IllegalStateException.class, () -> new Sampler(true, AddressingMode.EDGE, FilteringMode.NEAREST,
-                        FilteringMode.LINEAR, 2, 1));
+        assertThatThrownBy(() -> new Sampler(true, AddressingMode.EDGE, FilteringMode.NEAREST, FilteringMode.LINEAR, 2,
+                1)).isInstanceOf(IllegalStateException.class);
     }
 
     protected ImageTest.ImageResource createImage(MemoryStack stack) {
@@ -155,7 +153,7 @@ public class SamplerTest {
                     .read(output, result)
                     .execute();
             for (int c = 0; c < 4; c++) {
-                assertEquals(border ? 0.F : expected + c, result.get(c), .0001F);
+                assertThat(result.get(c)).isCloseTo(border ? 0.F : expected + c, within(.0001F));
             }
         }
     }

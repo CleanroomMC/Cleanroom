@@ -21,10 +21,8 @@ import org.lwjgl.system.MemoryStack;
 
 import java.nio.IntBuffer;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 public abstract class PipeTestCases {
@@ -39,12 +37,12 @@ public abstract class PipeTestCases {
         queue = Compute.instance().queueDispatch.dispatch("pipe_test", false, false, true);
         try (MemoryStack stack = MemoryStack.stackPush()) {
             var handle = stack.mallocPointer(1);
-            assertEquals(CL10.CL_SUCCESS, CL10.clGetCommandQueueInfo(queue.commandQueue, CL10.CL_QUEUE_DEVICE, handle,
-                            null));
+            assertThat(CL10.clGetCommandQueueInfo(queue.commandQueue, CL10.CL_QUEUE_DEVICE, handle,
+                    null)).isEqualTo(CL10.CL_SUCCESS);
             if (Compute.instance().getDevice(handle.get(0)).capabilities().OpenCL30) {
                 int[] supported = new int[1];
-                assertEquals(CL10.CL_SUCCESS, CL10.clGetDeviceInfo(handle.get(0), CL30.CL_DEVICE_PIPE_SUPPORT,
-                                supported, null));
+                assertThat(CL10.clGetDeviceInfo(handle.get(0), CL30.CL_DEVICE_PIPE_SUPPORT, supported,
+                        null)).isEqualTo(CL10.CL_SUCCESS);
                 assumeTrue(supported[0] != 0, "The selected OpenCL 3.0 device does not support pipes.");
             }
         }
@@ -64,7 +62,7 @@ public abstract class PipeTestCases {
             Compute.instance().registerProgram(location);
             Compute.instance().compilePrograms();
             program = Compute.instance().programs.get(location);
-            assertNotNull(program);
+            assertThat(program).isNotNull();
         }
         return program;
     }
@@ -72,24 +70,26 @@ public abstract class PipeTestCases {
     @Test
     public void pipePropertiesTest() {
         try (Pipe pipe = new Pipe(8, OpenCLPrimitive.INT, OpenCLPrimitive.FLOAT)) {
-            assertNotEquals(0, pipe.handle);
-            assertEquals(8, pipe.capacity);
-            assertEquals(8, pipe.packetSize);
+            assertThat(pipe.handle).isNotEqualTo(0);
+            assertThat(pipe.capacity).isEqualTo(8);
+            assertThat(pipe.packetSize).isEqualTo(8);
             int[] value = new int[1];
-            assertEquals(CL10.CL_SUCCESS, CL20.clGetPipeInfo(pipe.handle, CL20.CL_PIPE_PACKET_SIZE, value, null));
-            assertEquals(8, value[0]);
-            assertEquals(CL10.CL_SUCCESS, CL20.clGetPipeInfo(pipe.handle, CL20.CL_PIPE_MAX_PACKETS, value, null));
-            assertEquals(8, value[0]);
+            assertThat(CL20.clGetPipeInfo(pipe.handle, CL20.CL_PIPE_PACKET_SIZE, value,
+                    null)).isEqualTo(CL10.CL_SUCCESS);
+            assertThat(value[0]).isEqualTo(8);
+            assertThat(CL20.clGetPipeInfo(pipe.handle, CL20.CL_PIPE_MAX_PACKETS, value,
+                    null)).isEqualTo(CL10.CL_SUCCESS);
+            assertThat(value[0]).isEqualTo(8);
         }
     }
 
     @Test
     public void pipeInvalidCapacityTest() {
-        assertThrows(IllegalArgumentException.class, () -> new Pipe(0, 4));
-        assertThrows(IllegalArgumentException.class, () -> new Pipe(-1, 4));
-        assertThrows(IllegalArgumentException.class, () -> new Pipe(4, 0));
-        assertThrows(IllegalArgumentException.class, () -> new Pipe(4, -1));
-        assertThrows(IllegalArgumentException.class, () -> new Pipe(4, new OpenCLPrimitive[0]));
+        assertThatThrownBy(() -> new Pipe(0, 4)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new Pipe(-1, 4)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new Pipe(4, 0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new Pipe(4, -1)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new Pipe(4, new OpenCLPrimitive[0])).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -121,7 +121,7 @@ public abstract class PipeTestCases {
                     .buffers
                     .read(output, result)
                     .execute();
-            assertNotEquals(0, result.get(0));
+            assertThat(result.get(0)).isNotEqualTo(0);
         }
     }
 
@@ -140,9 +140,9 @@ public abstract class PipeTestCases {
                     .read(output, result)
                     .execute();
             for (int i = 0; i < 4; i++) {
-                assertEquals(0, result.get(i));
+                assertThat(result.get(i)).isEqualTo(0);
             }
-            assertNotEquals(0, result.get(4));
+            assertThat(result.get(4)).isNotEqualTo(0);
         }
     }
 
@@ -175,10 +175,10 @@ public abstract class PipeTestCases {
                         .read(status, statuses)
                         .execute();
                 for (int i = 0; i < count * 2; i++) {
-                    assertEquals(0, statuses.get(i), "Pipe operation " + i);
+                    assertThat(statuses.get(i)).as("Pipe operation " + i).isEqualTo(0);
                 }
                 for (int i = 0; i < count; i++) {
-                    assertEquals(i * 17 - 3, results.get(i), "Packet " + i);
+                    assertThat(results.get(i)).as("Packet " + i).isEqualTo(i * 17 - 3);
                 }
             }
         }

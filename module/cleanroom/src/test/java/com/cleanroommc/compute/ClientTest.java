@@ -22,8 +22,8 @@ import org.lwjgl.system.MemoryStack;
 
 import java.nio.ByteBuffer;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 @ForgeTestRunner.Isolated
 @ExtendWith(GLTestExtension.class)
@@ -45,7 +45,7 @@ public class ClientTest {
     public void testSingleExecution() {
         final float[] values = new float[] { 1.F, 2.F, 3.F, 4.F, 5.F, 6.F, 2.F, 3.F, 1.F, 6.F, 7.F };
         float[] results = new float[values.length];
-        assertDoesNotThrow(() -> {
+        assertThatCode(() -> {
             try (MemoryStack stack = MemoryStack.stackPush()) {
                 GLBuffer glBuffer = new GLBuffer();
                 GL20.glBindBuffer(GL46.GL_SHADER_STORAGE_BUFFER, glBuffer.bufferID);
@@ -62,9 +62,9 @@ public class ClientTest {
                         .execute();
                 buffer.close();
             }
-        });
+        }).doesNotThrowAnyException();
         for (int i = 0; i < values.length; i++) {
-            assertEquals(values[i] + 1.F, results[i]);
+            assertThat(results[i]).isEqualTo(values[i] + 1.F);
         }
     }
 
@@ -72,7 +72,7 @@ public class ClientTest {
     public void testConsequentExecution() {
         final float[] values = new float[] { 1.F, 2.F, 3.F, 4.F, 5.F, 6.F, 2.F, 3.F, 1.F, 6.F, 7.F };
         float[] results = new float[values.length];
-        assertDoesNotThrow(() -> {
+        assertThatCode(() -> {
             try (MemoryStack stack = MemoryStack.stackPush()) {
                 GLBuffer glBuffer = new GLBuffer();
                 GL20.glBindBuffer(GL46.GL_SHADER_STORAGE_BUFFER, glBuffer.bufferID);
@@ -93,9 +93,9 @@ public class ClientTest {
                         .execute();
                 buffer.close();
             }
-        });
+        }).doesNotThrowAnyException();
         for (int i = 0; i < values.length; i++) {
-            assertEquals(values[i] + 3.F, results[i]);
+            assertThat(results[i]).isEqualTo(values[i] + 3.F);
         }
     }
 
@@ -117,7 +117,7 @@ public class ClientTest {
                     .read(clBuffer, results)
                     .execute();
             for (int i = 0; i < values.length; i++) {
-                assertEquals(values[i] + 1.F, results[i]);
+                assertThat(results[i]).isEqualTo(values[i] + 1.F);
             }
         }
     }
@@ -126,7 +126,7 @@ public class ClientTest {
     public void testConsequentExecutionStackless() {
         final float[] values = new float[] { 1.F, 2.F, 3.F, 4.F, 5.F, 6.F, 2.F, 3.F, 1.F, 6.F, 7.F };
         float[] results = new float[values.length];
-        assertDoesNotThrow(() -> {
+        assertThatCode(() -> {
             GLBuffer glBuffer = new GLBuffer();
             GL20.glBindBuffer(GL46.GL_SHADER_STORAGE_BUFFER, glBuffer.bufferID);
             GL46.glBufferStorage(GL46.GL_SHADER_STORAGE_BUFFER, values, GL46.GL_DYNAMIC_STORAGE_BIT);
@@ -145,9 +145,9 @@ public class ClientTest {
                     .read(buffer, results)
                     .execute();
             buffer.close();
-        });
+        }).doesNotThrowAnyException();
         for (int i = 0; i < values.length; i++) {
-            assertEquals(values[i] + 3.F, results[i]);
+            assertThat(results[i]).isEqualTo(values[i] + 3.F);
         }
     }
 
@@ -156,7 +156,7 @@ public class ClientTest {
         final byte[] vals1 = new byte[] { 1, 2, 3, 2, 4, 5, 1, 3, 2, 6, 7, 1, 8, 9, 10 };
         final byte[] vals2 = new byte[] { 3, 2, 1, 4, 5, 0, 1, 4, 3, 2, 1, 0 };
         byte[] results = new byte[vals1.length * vals2.length];
-        assertDoesNotThrow(() -> {
+        assertThatCode(() -> {
             GLBuffer glBuffer1 = new GLBuffer();
             GLBuffer glBuffer2 = new GLBuffer();
             GL20.glBindBuffer(GL46.GL_SHADER_STORAGE_BUFFER, glBuffer1.bufferID);
@@ -192,11 +192,11 @@ public class ClientTest {
                 }
 
             }
-        });
+        }).doesNotThrowAnyException();
 
         for (int x = 0; x < vals1.length; x++) {
             for (int y = 0; y < vals2.length; y++) {
-                assertEquals(vals1[x] + vals2[y], results[(x * vals2.length) + y]);
+                assertThat(results[(x * vals2.length) + y]).isEqualTo((byte) (vals1[x] + vals2[y]));
             }
         }
     }

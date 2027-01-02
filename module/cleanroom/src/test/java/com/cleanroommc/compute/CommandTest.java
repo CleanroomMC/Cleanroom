@@ -22,10 +22,9 @@ import org.lwjgl.system.MemoryStack;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 @ForgeTestRunner.Isolated
 @ExtendWith(OpenCLTest.class)
@@ -47,9 +46,9 @@ class CommandTest {
             try (CommandQueue.Event write = queue.buffers.write(buffer, new int[] { 7 })) {
                 queue.buffers.read(buffer, first, write).execute();
                 queue.buffers.read(buffer, second, write).execute();
-                assertFalse(write.isClosed());
+                assertThat(write.isClosed()).isFalse();
             }
-            assertArrayEquals(new int[] { 7, 7 }, new int[] { first[0], second[0] });
+            assertThat(new int[] { first[0], second[0] }).isEqualTo(new int[] { 7, 7 });
         }
         queue.close();
     }
@@ -70,8 +69,8 @@ class CommandTest {
                     .read(buffer, result)
                     .execute();
         }
-        assertEquals(1, result[0]);
-        assertEquals(1, result[items - 1]);
+        assertThat(result[0]).isEqualTo(1);
+        assertThat(result[items - 1]).isEqualTo(1);
         queue.close();
     }
 
@@ -85,10 +84,10 @@ class CommandTest {
             int pointer = stack.getPointer();
             Kernel broken = new Kernel(kernel.kernel(), kernel.argumentCount(), kernel.arguments(), 4, false, false,
                     false);
-            ComputeException failure = assertThrows(ComputeException.class, () -> queue.kernels.dispatch(stack, broken,
-                            parameters, null, new long[] { 1, 1, 1, 1 }));
-            assertEquals(-53, failure.status()); // CL_INVALID_WORK_DIMENSION
-            assertEquals(pointer, stack.getPointer());
+            ComputeException failure = catchThrowableOfType(ComputeException.class, () -> queue.kernels.dispatch(stack,
+                            broken, parameters, null, new long[] { 1, 1, 1, 1 }));
+            assertThat(failure.status()).isEqualTo(-53); // CL_INVALID_WORK_DIMENSION
+            assertThat(stack.getPointer()).isEqualTo(pointer);
         }
         queue.close();
     }
@@ -105,12 +104,12 @@ class CommandTest {
             FloatBuffer exact = BufferUtils.createFloatBuffer((3 * 128 + 64) / Float.BYTES);
             queue.images.read(stack, image, origin, size, 128, 0, exact, true).execute();
             FloatBuffer small = exact.slice(0, exact.capacity() - 1);
-            assertThrows(IllegalArgumentException.class, () -> queue.images.read(stack, image, origin, size, 128, 0,
-                            small, true));
-            assertThrows(IllegalArgumentException.class, () -> new Image2D(stack, BufferFlags.READ_WRITE, 4, 4, 0,
-                            ChannelType.FLOAT, ChannelOrder.RGBA, stack.malloc(4 * 16)));
-            assertThrows(IllegalArgumentException.class, () -> new Buffer(IntBuffer.allocate(4),
-                            BufferFlags.READ_WRITE));
+            assertThatThrownBy(() -> queue.images.read(stack, image, origin, size, 128, 0, small,
+                    true)).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new Image2D(stack, BufferFlags.READ_WRITE, 4, 4, 0, ChannelType.FLOAT,
+                    ChannelOrder.RGBA, stack.malloc(4 * 16))).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new Buffer(IntBuffer.allocate(4),
+                    BufferFlags.READ_WRITE)).isInstanceOf(IllegalArgumentException.class);
         }
         queue.close();
     }

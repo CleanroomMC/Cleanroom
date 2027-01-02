@@ -348,6 +348,7 @@ public final class ComputeSetup {
                 properties.put(APPLEGLSharing.CL_CONTEXT_PROPERTY_USE_CGL_SHAREGROUP_APPLE);
                 properties.put(display);
             }
+            default -> throw new IllegalStateException("Can't share with OpenGL on this platform.");
         }
     }
 

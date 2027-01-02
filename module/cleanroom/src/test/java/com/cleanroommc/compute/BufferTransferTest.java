@@ -17,10 +17,8 @@ import org.lwjgl.system.MemoryStack;
 
 import java.nio.ByteBuffer;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 @ForgeTestRunner.Isolated
@@ -58,7 +56,7 @@ public class BufferTransferTest {
                     .read(buffer, view(result, type))
                     .execute();
             for (int i = 0; i < 64; i++) {
-                assertEquals(expected.get(i), result.get(i), "Byte " + i);
+                assertThat(result.get(i)).as("Byte " + i).isEqualTo(expected.get(i));
             }
         }
     }
@@ -70,7 +68,7 @@ public class BufferTransferTest {
             float[] expected = new float[] { -1.F, 0.F, .125F, 4.F, -16.F, 32.F, 128.F, 1024.F };
             float[] result = new float[expected.length];
             queue.buffers.write(stack, buffer, expected).buffers.read(buffer, result).execute();
-            assertArrayEquals(expected, result);
+            assertThat(result).isEqualTo(expected);
         }
     }
 
@@ -89,7 +87,7 @@ public class BufferTransferTest {
                     .read(buffer, result)
                     .execute();
             for (int i = 0; i < 32; i++) {
-                assertEquals((byte) (i < 28 ? 0 : i - 27), result.get(i));
+                assertThat(result.get(i)).isEqualTo((byte) (i < 28 ? 0 : i - 27));
             }
         }
     }
@@ -99,9 +97,9 @@ public class BufferTransferTest {
         int alignment = Math.toIntExact(Buffer.alignSubBufferOffset(1));
         for (Device device : Compute.instance().devices) {
             int[] bits = new int[1];
-            assertEquals(CL10.CL_SUCCESS, CL10.clGetDeviceInfo(device.handle(), CL10.CL_DEVICE_MEM_BASE_ADDR_ALIGN,
-                            bits, null));
-            assertEquals(0L, (long) alignment * Byte.SIZE % Integer.toUnsignedLong(bits[0]));
+            assertThat(CL10.clGetDeviceInfo(device.handle(), CL10.CL_DEVICE_MEM_BASE_ADDR_ALIGN, bits,
+                    null)).isEqualTo(CL10.CL_SUCCESS);
+            assertThat((long) alignment * Byte.SIZE % Integer.toUnsignedLong(bits[0])).isEqualTo(0L);
         }
         try (MemoryStack stack = MemoryStack.stackPush(); Buffer parent = new Buffer(stack, alignment + 16,
                 BufferFlags.READ_WRITE); Buffer child = new Buffer(stack, parent, alignment, 16,
@@ -120,7 +118,7 @@ public class BufferTransferTest {
                     .read(parent, result)
                     .execute();
             for (int i = 0; i < result.capacity(); i++) {
-                assertEquals(i < alignment ? (byte) 0 : expected.get(i - alignment), result.get(i));
+                assertThat(result.get(i)).isEqualTo(i < alignment ? (byte) 0 : expected.get(i - alignment));
             }
         }
     }
@@ -128,24 +126,24 @@ public class BufferTransferTest {
     @Test
     public void subBufferAlignmentTest() {
         long alignment = Buffer.alignSubBufferOffset(1);
-        assertEquals(0, Buffer.alignSubBufferOffset(0));
-        assertEquals(alignment, Buffer.alignSubBufferOffset(alignment));
-        assertEquals(2 * alignment, Buffer.alignSubBufferOffset(alignment + 1));
-        assertThrows(IllegalArgumentException.class, () -> Buffer.alignSubBufferOffset(-1));
+        assertThat(Buffer.alignSubBufferOffset(0)).isEqualTo(0);
+        assertThat(Buffer.alignSubBufferOffset(alignment)).isEqualTo(alignment);
+        assertThat(Buffer.alignSubBufferOffset(alignment + 1)).isEqualTo(2 * alignment);
+        assertThatThrownBy(() -> Buffer.alignSubBufferOffset(-1)).isInstanceOf(IllegalArgumentException.class);
         try (MemoryStack stack = MemoryStack.stackPush(); Buffer parent = new Buffer(alignment + 3,
                 BufferFlags.READ_WRITE); Buffer child = new Buffer(parent, alignment, 3, BufferFlags.READ_WRITE)) {
-            assertNotEquals(0L, child.handle);
-            assertEquals(3L, child.size);
+            assertThat(child.handle).isNotEqualTo(0L);
+            assertThat(child.size).isEqualTo(3L);
             if (alignment > 1) {
-                assertThrows(IllegalArgumentException.class, () -> new Buffer(parent, alignment - 1, 3,
-                                BufferFlags.READ_WRITE));
-                assertThrows(IllegalArgumentException.class, () -> new Buffer(stack, parent, alignment - 1, 3,
-                                BufferFlags.READ_WRITE));
+                assertThatThrownBy(() -> new Buffer(parent, alignment - 1, 3,
+                        BufferFlags.READ_WRITE)).isInstanceOf(IllegalArgumentException.class);
+                assertThatThrownBy(() -> new Buffer(stack, parent, alignment - 1, 3,
+                        BufferFlags.READ_WRITE)).isInstanceOf(IllegalArgumentException.class);
             }
-            assertThrows(IllegalArgumentException.class, () -> new Buffer(parent, alignment, 4,
-                            BufferFlags.READ_WRITE));
-            assertThrows(IllegalArgumentException.class, () -> new Buffer(stack, parent, alignment, Long.MAX_VALUE,
-                            BufferFlags.READ_WRITE));
+            assertThatThrownBy(() -> new Buffer(parent, alignment, 4,
+                    BufferFlags.READ_WRITE)).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new Buffer(stack, parent, alignment, Long.MAX_VALUE,
+                    BufferFlags.READ_WRITE)).isInstanceOf(IllegalArgumentException.class);
         }
     }
 

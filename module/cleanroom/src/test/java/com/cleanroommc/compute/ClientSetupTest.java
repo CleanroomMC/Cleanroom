@@ -10,7 +10,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import net.minecraftforge.fml.common.registry.ForgeTestRunner;
 import org.lwjgl.system.Configuration;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 @ForgeTestRunner.Isolated
 @ExtendWith(GLTestExtension.class)
@@ -22,8 +22,8 @@ public class ClientSetupTest {
         GLTestExtension.submit(() -> {
             GLTestExtension.assumeGL46();
             Logger testLogger = LogManager.getLogger("TestLogger");
-            assertDoesNotThrow(() -> Configuration.OPENCL_EXPLICIT_INIT.set(true));
-            assertDoesNotThrow(() -> ComputeSetup.initOpenCL(testLogger, true));
+            assertThatCode(() -> Configuration.OPENCL_EXPLICIT_INIT.set(true)).doesNotThrowAnyException();
+            assertThatCode(() -> ComputeSetup.initOpenCL(testLogger, true)).doesNotThrowAnyException();
         }).join();
     }
 
