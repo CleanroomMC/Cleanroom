@@ -25,6 +25,7 @@ import com.cleanroommc.cleanroom.boot.cleanmix.CleanMixService;
 import com.cleanroommc.cleanroom.boot.transform.ByteTransformer;
 import com.cleanroommc.cleanroom.boot.util.LaunchProgress;
 import com.cleanroommc.cleanroom.compatibility.JavaCompatibilityModule;
+import com.cleanroommc.cleanroom.compute.ComputeConfig;
 import com.cleanroommc.cleanroom.config.ClientConfig;
 import com.cleanroommc.cleanroom.config.CompatibilityConfig;
 import com.cleanroommc.cleanroom.config.FixesConfig;
@@ -204,6 +205,7 @@ public final class LegacyLaunch {
         ConfigManager.register(ClientConfig.class);
         ConfigManager.register(CompatibilityConfig.class);
         ConfigManager.register(FixesConfig.class);
+        ConfigManager.register(ComputeConfig.class);
         loader.legacyVerdicts(Verdicts.load(loader.index(), home.toPath()));
         JavaCompatibilityModule.install(loader);
         loader.register(EventGetters.TRANSFORMER);

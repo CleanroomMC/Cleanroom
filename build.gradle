@@ -128,6 +128,7 @@ tasks.withType(Checkstyle).configureEach {
 conventions {
     header {
         exclude(*unformatted, *builtin)
+        exclude 'com/cleanroommc/cleanroom/compute/**' // Has its own licence, see LICENSE.md there
     }
 }
 
@@ -295,10 +296,11 @@ dependencies {
     bootLibrary 'org.lwjgl:lwjgl-openal'
     bootLibrary 'org.lwjgl:lwjgl-stb'
     bootLibrary 'org.lwjgl:lwjgl-sdl'
+    bootLibrary 'org.lwjgl:lwjgl-opencl' // OpenCL does not have natives
     // TODO
-    compileOnly 'com.cleanroommc:lwjgly-spi:2.9.0'
+    compileOnly 'com.cleanroommc:lwjgly-spi:2.10.0'
     // merges into LWJGL 3's classes, so it lives on the same loader
-    bootLibrary 'com.cleanroommc:lwjgly:2.9.0'
+    bootLibrary 'com.cleanroommc:lwjgly:2.10.0'
     lwjglNative "org.lwjgl:lwjgl:${lwjgl_version}"
     lwjglNative "org.lwjgl:lwjgl-jemalloc:${lwjgl_version}"
     lwjglNative "org.lwjgl:lwjgl-opengl:${lwjgl_version}"

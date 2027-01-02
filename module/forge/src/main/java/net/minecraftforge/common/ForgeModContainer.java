@@ -19,6 +19,7 @@
 
 package net.minecraftforge.common;
 
+import com.cleanroommc.cleanroom.compute.ComputeSetup;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.biome.Biome;
 import static net.minecraftforge.common.config.Configuration.CATEGORY_CLIENT;
@@ -34,6 +35,7 @@ import java.security.cert.Certificate;
 import java.util.*;
 
 import net.minecraftforge.client.GuiIngameForge;
+import net.minecraftforge.fml.relauncher.FMLLaunchHandler;
 import org.apache.commons.io.IOUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -577,6 +579,7 @@ public class ForgeModContainer extends DummyModContainer implements WorldAccessC
     {
         registerAllBiomesAndGenerateEvents();
         ForgeChunkManager.loadConfiguration();
+        ComputeSetup.start(FMLLaunchHandler.side().isClient());
     }
 
     private static void registerAllBiomesAndGenerateEvents()
