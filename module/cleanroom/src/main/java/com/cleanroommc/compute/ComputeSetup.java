@@ -1,5 +1,7 @@
 package com.cleanroommc.compute;
 
+import com.cleanroommc.cleanroom.client.sdl.SDL;
+import com.cleanroommc.cleanroom.client.sdl.Window;
 import com.cleanroommc.cleanroom.event.Events;
 import com.cleanroommc.compute.errors.ComputeException;
 import com.cleanroommc.compute.events.RegisterComputeProgramsEvent;
@@ -290,6 +292,7 @@ public final class ComputeSetup {
                 if (ctx == 0) {
                     throw new IllegalStateException("Can't acquire WGL context.");
                 }
+                ctx = gameContext(ctx);
                 display = WGL.wglGetCurrentDC();
                 if (display == 0) {
                     throw new IllegalStateException("Can't acquire WGL display.");
@@ -322,6 +325,7 @@ public final class ComputeSetup {
                     properties.put(display);
                     return;
                 }
+                ctx = gameContext(ctx);
                 display = GLX12.glXGetCurrentDisplay();
                 if (display == 0) {
                     throw new IllegalStateException("Can't acquire GLX display.");
@@ -345,6 +349,15 @@ public final class ComputeSetup {
                 properties.put(display);
             }
         }
+    }
+
+    /**
+     * Mods load on a context that goes away with the splash screen, and a driver that shares it crashes afterwards.
+     */
+    @SideOnly(Side.CLIENT)
+    private static long gameContext(long current) {
+        Window window = SDL.window();
+        return window == null || window.glContext() == 0 ? current : window.glContext();
     }
 
     /**

@@ -129,6 +129,14 @@ public final class Window {
         }
     }
 
+    /**
+     * @return the context the game draws with, 0 if this window has none. While the splash screen runs it is current on
+     *         another thread.
+     */
+    public long glContext() {
+        return this.glContext;
+    }
+
     public long handle() {
         this.ensureOpen();
         return handle;
